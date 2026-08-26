@@ -1,0 +1,15 @@
+<mat-sidenav-container class="app-layout">
+  <mat-sidenav mode="side" opened class="app-layout__sidenav">
+    <mat-nav-list>
+      <!-- Itens reais de navegação por papel entram na Fase 2/3 -->
+      <a mat-list-item routerLink="/">VetRemoto</a>
+    </mat-nav-list>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar color="primary">VetRemoto</mat-toolbar>
+    <main class="app-layout__content">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

@@ -1,0 +1,16 @@
+.mfa-card {
+  width: 100%;
+  max-width: 380px;
+}
+
+.mfa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.mfa-error {
+  color: var(--mat-sys-error);
+  font-size: 0.875rem;
+  margin: 0 0 0.5rem;
+}

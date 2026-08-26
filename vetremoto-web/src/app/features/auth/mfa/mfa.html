@@ -1,0 +1,32 @@
+<mat-card class="mfa-card">
+  <mat-card-header>
+    <mat-card-title>Verificação em duas etapas</mat-card-title>
+    <mat-card-subtitle>Informe o código enviado a você</mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    @if (!challengeId) {
+      <p class="mfa-error" role="alert">
+        Sessão de verificação expirada. <a routerLink="/auth/login">Volte ao login</a>.
+      </p>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="submit()" class="mfa-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Código</mat-label>
+          <input matInput formControlName="otpCode" autocomplete="one-time-code" required />
+          @if (form.controls.otpCode.hasError('required')) {
+            <mat-error>O código é obrigatório.</mat-error>
+          }
+        </mat-form-field>
+
+        @if (authStore.error(); as errorMessage) {
+          <p class="mfa-error" role="alert">{{ errorMessage }}</p>
+        }
+
+        <button mat-flat-button color="primary" type="submit" [disabled]="authStore.isLoading()">
+          Verificar
+        </button>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>

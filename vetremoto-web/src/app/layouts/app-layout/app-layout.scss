@@ -1,0 +1,11 @@
+.app-layout {
+  height: 100vh;
+
+  &__sidenav {
+    width: 240px;
+  }
+
+  &__content {
+    padding: 1.5rem;
+  }
+}
