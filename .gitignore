@@ -1,1 +1,7 @@
 .vscode/settings.json
+
+# Maven build output
+backend/target/
+
+# Armazenamento local do stub de FileStorageService (dev) — nunca deve ir para o repo
+backend/data/
