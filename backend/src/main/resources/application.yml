@@ -42,6 +42,9 @@ spring:
       fail-on-unknown-properties: false
     default-property-inclusion: non_null
     time-zone: America/Sao_Paulo
+    # DTOs em Java usam camelCase; specs OpenAPI usam snake_case — esta
+    # estrategia converte automaticamente nos dois sentidos (request/response).
+    property-naming-strategy: SNAKE_CASE
 
 # ============================================================
 # Actuator — health publico; metrics/info restritos

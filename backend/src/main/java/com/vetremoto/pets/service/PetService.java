@@ -1,0 +1,161 @@
+package com.vetremoto.pets.service;
+
+import com.vetremoto.appointment.service.AppointmentService;
+import com.vetremoto.appointment.domain.Veterinarian;
+import com.vetremoto.pets.domain.Pet;
+import com.vetremoto.pets.domain.PetStatus;
+import com.vetremoto.pets.domain.Tutor;
+import com.vetremoto.pets.dto.CreatePetRequest;
+import com.vetremoto.pets.dto.UpdatePetRequest;
+import com.vetremoto.pets.event.PetActivatedEvent;
+import com.vetremoto.pets.event.PetDeactivatedEvent;
+import com.vetremoto.pets.repository.PetRepository;
+import com.vetremoto.pets.repository.TutorRepository;
+import com.vetremoto.shared.exception.BusinessRuleException;
+import com.vetremoto.shared.exception.ForbiddenException;
+import com.vetremoto.shared.exception.ResourceNotFoundException;
+import com.vetremoto.shared.security.SecurityUtils;
+import com.vetremoto.shared.security.SecurityUtils;
+import com.vetremoto.shared.tenant.TenantContext;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class PetService {
+
+    private final PetRepository petRepository;
+    private final TutorRepository tutorRepository;
+    private final AppointmentService appointmentService;
+    private final ApplicationEventPublisher eventPublisher;
+
+    @Transactional
+    public Pet createPet(CreatePetRequest request) {
+        Tutor tutor = resolveOrCreateCurrentTutor();
+        String dedupKey = computeDeduplicationKey(tutor.getId(), request.name(), request.species().name(),
+                request.birthDateApprox());
+
+        List<Pet> candidates = petRepository.findByDeduplicationKey(dedupKey);
+        if (!candidates.isEmpty()) {
+            throw new PetDuplicateSuspectedException(candidates);
+        }
+
+        Pet pet = new Pet();
+        pet.setTenantId(tutor.getTenantId());
+        pet.setTutorId(tutor.getId());
+        pet.setName(request.name());
+        pet.setSpecies(request.species());
+        pet.setBreed(request.breed());
+        pet.setSex(request.sex());
+        pet.setBirthDateApprox(request.birthDateApprox());
+        pet.setWeightKg(request.weightKg());
+        pet.setSize(request.size());
+        pet.setMicrochip(request.microchip());
+        pet.setStatus(PetStatus.active);
+        pet.setDeduplicationKey(dedupKey);
+
+        pet = petRepository.save(pet);
+        eventPublisher.publishEvent(new PetActivatedEvent(pet.getTenantId(), pet.getId()));
+        return pet;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Pet> listMyPets(Pageable pageable) {
+        Tutor tutor = resolveOrCreateCurrentTutor();
+        return petRepository.findByTutorId(tutor.getId(), pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Pet getPetOwnedByCurrentTutor(UUID petId) {
+        Pet pet = getPetOrThrow(petId);
+        Tutor tutor = resolveOrCreateCurrentTutor();
+        if (!pet.getTutorId().equals(tutor.getId())) {
+            throw new ForbiddenException("Este pet nao pertence ao tutor autenticado.");
+        }
+        return pet;
+    }
+
+    /** Detalhe de pet: tutor dono OU veterinario com atendimento vinculado a este pet. */
+    @Transactional(readOnly = true)
+    public Pet getPetForCurrentActor(UUID petId) {
+        Pet pet = getPetOrThrow(petId);
+
+        if (SecurityUtils.hasRole("veterinarian")) {
+            Veterinarian vet = appointmentService.currentVeterinarian();
+            if (appointmentService.vetHasAppointmentForPet(vet.getId(), petId)) {
+                return pet;
+            }
+            throw new ForbiddenException("Nenhum atendimento vincula este veterinario a este pet.");
+        }
+
+        Tutor tutor = resolveOrCreateCurrentTutor();
+        if (!pet.getTutorId().equals(tutor.getId())) {
+            throw new ForbiddenException("Este pet nao pertence ao tutor autenticado.");
+        }
+        return pet;
+    }
+
+    @Transactional
+    public Pet updatePet(UUID petId, UpdatePetRequest request) {
+        Pet pet = getPetOwnedByCurrentTutor(petId);
+
+        if (request.name() != null) pet.setName(request.name());
+        if (request.breed() != null) pet.setBreed(request.breed());
+        if (request.sex() != null) pet.setSex(request.sex());
+        if (request.birthDateApprox() != null) pet.setBirthDateApprox(request.birthDateApprox());
+        if (request.weightKg() != null) pet.setWeightKg(request.weightKg());
+        if (request.size() != null) pet.setSize(request.size());
+        if (request.microchip() != null) pet.setMicrochip(request.microchip());
+        if (request.photoS3Key() != null) pet.setPhotoS3Key(request.photoS3Key());
+
+        return petRepository.save(pet);
+    }
+
+    @Transactional
+    public void deactivatePet(UUID petId) {
+        Pet pet = getPetOwnedByCurrentTutor(petId);
+        if (appointmentService.hasBlockingAppointment(petId)) {
+            throw new BusinessRuleException(
+                    "Pet possui atendimento em andamento ou na fila — nao pode ser inativado.");
+        }
+        pet.setStatus(PetStatus.inactive);
+        petRepository.save(pet);
+        eventPublisher.publishEvent(new PetDeactivatedEvent(pet.getTenantId(), pet.getId()));
+    }
+
+    private Pet getPetOrThrow(UUID petId) {
+        return petRepository.findById(petId)
+                .orElseThrow(() -> new ResourceNotFoundException("Pet", petId));
+    }
+
+    private Tutor resolveOrCreateCurrentTutor() {
+        UUID userId = SecurityUtils.getCurrentUserId();
+        return tutorRepository.findByUserId(userId).orElseGet(() -> {
+            Tutor tutor = new Tutor();
+            tutor.setTenantId(TenantContext.getRequired());
+            tutor.setUserId(userId);
+            return tutorRepository.save(tutor);
+        });
+    }
+
+    private String computeDeduplicationKey(UUID tutorId, String name, String species, Object birthDateApprox) {
+        String raw = tutorId + "|" + name.trim().toLowerCase() + "|" + species + "|" + birthDateApprox;
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(raw.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (Exception e) {
+            throw new IllegalStateException("Falha ao calcular deduplication_key", e);
+        }
+    }
+}

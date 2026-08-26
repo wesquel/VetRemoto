@@ -1,0 +1,55 @@
+package com.vetremoto.billing.service;
+
+import com.vetremoto.billing.domain.Plan;
+import com.vetremoto.billing.domain.PlanVisibility;
+import com.vetremoto.billing.dto.CreatePlanRequest;
+import com.vetremoto.billing.dto.UpdatePlanRequest;
+import com.vetremoto.billing.repository.PlanRepository;
+import com.vetremoto.shared.exception.ResourceNotFoundException;
+import com.vetremoto.shared.security.SecurityUtils;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class PlanService {
+
+    private final PlanRepository planRepository;
+
+    @Transactional(readOnly = true)
+    public List<Plan> list() {
+        // platform_admin ve todos; municipal_manager so os "available" (ver roadmap 4D).
+        if (SecurityUtils.isGlobalScope()) {
+            return planRepository.findAll();
+        }
+        return planRepository.findByVisibility(PlanVisibility.available);
+    }
+
+    @Transactional
+    public Plan create(CreatePlanRequest request) {
+        Plan plan = new Plan();
+        plan.setName(request.name());
+        plan.setMinLives(request.minLives());
+        plan.setMaxLives(request.maxLives());
+        plan.setBasePrice(request.basePrice());
+        plan.setInternalNotes(request.internalNotes());
+        return planRepository.save(plan);
+    }
+
+    @Transactional
+    public Plan update(UUID id, UpdatePlanRequest request) {
+        Plan plan = planRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Plan", id));
+
+        if (request.maxLives() != null) plan.setMaxLives(request.maxLives());
+        if (request.basePrice() != null) plan.setBasePrice(request.basePrice());
+        if (request.visibility() != null) plan.setVisibility(request.visibility());
+        if (request.internalNotes() != null) plan.setInternalNotes(request.internalNotes());
+
+        return planRepository.save(plan);
+    }
+}

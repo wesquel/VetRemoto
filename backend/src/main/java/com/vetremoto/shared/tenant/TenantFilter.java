@@ -37,6 +37,7 @@ import java.util.UUID;
 public class TenantFilter extends OncePerRequestFilter {
 
     private static final String TENANT_CLAIM = "tenant_id";
+    private static final String GLOBAL_SCOPE_CLAIM = "is_global_scope";
 
     @Override
     protected void doFilterInternal(
@@ -80,6 +81,9 @@ public class TenantFilter extends OncePerRequestFilter {
                 // TenantContext permanece vazio (Optional.empty) — intencional.
                 log.debug("JWT sem tenant_id — ator de escopo global.");
             }
+
+            boolean isGlobalScope = Boolean.TRUE.equals(jwt.getClaimAsBoolean(GLOBAL_SCOPE_CLAIM));
+            TenantContext.setGlobalScope(isGlobalScope);
         }
     }
 

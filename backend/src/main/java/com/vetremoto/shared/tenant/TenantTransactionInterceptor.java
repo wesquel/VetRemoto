@@ -48,6 +48,7 @@ public class TenantTransactionInterceptor {
     @Around("@annotation(org.springframework.transaction.annotation.Transactional)")
     public Object setTenantContext(ProceedingJoinPoint joinPoint) throws Throwable {
         TenantContext.get().ifPresent(this::applyTenantToSession);
+        applyGlobalScopeToSession(TenantContext.isGlobalScope());
         return joinPoint.proceed();
     }
 
@@ -56,5 +57,16 @@ public class TenantTransactionInterceptor {
         // Revertido automaticamente no COMMIT/ROLLBACK — nao vaza entre conexoes.
         jdbcTemplate.execute("SET LOCAL app.current_tenant_id = '" + tenantId + "'");
         log.trace("SET LOCAL app.current_tenant_id = '{}'", tenantId);
+    }
+
+    /**
+     * Tabelas com politica RLS dupla (tenant OU escopo global — ex.: contracts,
+     * usage_events, invoices, audit_logs, user_roles) dependem desta GUC para que
+     * platform_admin/auditor enxerguem dados de todos os tenants. Setada em toda
+     * transacao (default {@code false} — fail closed quando nao ha contexto).
+     */
+    private void applyGlobalScopeToSession(boolean isGlobalScope) {
+        jdbcTemplate.execute("SET LOCAL app.is_global_scope = '" + isGlobalScope + "'");
+        log.trace("SET LOCAL app.is_global_scope = '{}'", isGlobalScope);
     }
 }

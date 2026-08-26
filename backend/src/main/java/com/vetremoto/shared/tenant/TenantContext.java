@@ -29,6 +29,18 @@ public final class TenantContext {
 
     private static final ThreadLocal<UUID> TENANT_ID = new ThreadLocal<>();
 
+    /**
+     * Escopo global (platform_admin, auditor global). Populado pelo {@link TenantFilter}
+     * a partir da claim {@code is_global_scope} do JWT para requisicoes autenticadas.
+     *
+     * <p><b>Seguranca:</b> o default (ausencia de valor) e sempre {@code false} — uma
+     * requisicao sem contexto explicito nunca enxerga dados de outros tenants "por
+     * acidente". Apenas {@link #runAsGlobalSystem(Runnable)} liga este escopo fora de
+     * uma requisicao HTTP autenticada, e faz isso de forma explicita e temporaria
+     * (jobs {@code @Scheduled} de sistema).</p>
+     */
+    private static final ThreadLocal<Boolean> GLOBAL_SCOPE = new ThreadLocal<>();
+
     private TenantContext() {
         // Classe utilitaria — nao instanciavel.
     }
@@ -39,6 +51,44 @@ public final class TenantContext {
      */
     public static void set(UUID tenantId) {
         TENANT_ID.set(tenantId);
+    }
+
+    /**
+     * Define o escopo global da requisicao corrente (claim {@code is_global_scope} do JWT).
+     * Chamado exclusivamente pelo {@link TenantFilter}.
+     */
+    public static void setGlobalScope(boolean isGlobalScope) {
+        GLOBAL_SCOPE.set(isGlobalScope);
+    }
+
+    /**
+     * Retorna se a requisicao/tarefa corrente tem escopo global.
+     * Default {@code false} quando nao definido (fail closed).
+     */
+    public static boolean isGlobalScope() {
+        return Boolean.TRUE.equals(GLOBAL_SCOPE.get());
+    }
+
+    /**
+     * Executa {@code task} com escopo global ligado, restaurando o estado anterior ao final.
+     *
+     * <p>Uso exclusivo de tarefas de sistema sem {@code SecurityContext} (jobs
+     * {@code @Scheduled} de billing que precisam enxergar todos os tenants). Nunca usar
+     * para "consertar" uma requisicao HTTP sem autenticacao — isso seria uma escalada de
+     * privilegio silenciosa.</p>
+     */
+    public static void runAsGlobalSystem(Runnable task) {
+        Boolean previous = GLOBAL_SCOPE.get();
+        GLOBAL_SCOPE.set(true);
+        try {
+            task.run();
+        } finally {
+            if (previous == null) {
+                GLOBAL_SCOPE.remove();
+            } else {
+                GLOBAL_SCOPE.set(previous);
+            }
+        }
     }
 
     /**
@@ -73,5 +123,6 @@ public final class TenantContext {
      */
     public static void clear() {
         TENANT_ID.remove();
+        GLOBAL_SCOPE.remove();
     }
 }

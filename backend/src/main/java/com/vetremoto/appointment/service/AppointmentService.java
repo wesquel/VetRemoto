@@ -1,0 +1,165 @@
+package com.vetremoto.appointment.service;
+
+import com.vetremoto.appointment.domain.Appointment;
+import com.vetremoto.appointment.domain.AppointmentStatus;
+import com.vetremoto.appointment.domain.AppointmentStatusTransition;
+import com.vetremoto.appointment.domain.Veterinarian;
+import com.vetremoto.appointment.dto.CreateAppointmentRequest;
+import com.vetremoto.appointment.repository.AppointmentRepository;
+import com.vetremoto.appointment.repository.VeterinarianRepository;
+import com.vetremoto.pets.domain.Pet;
+import com.vetremoto.pets.domain.Tutor;
+import com.vetremoto.pets.repository.PetRepository;
+import com.vetremoto.pets.repository.TutorRepository;
+import com.vetremoto.shared.exception.BusinessRuleException;
+import com.vetremoto.shared.exception.ForbiddenException;
+import com.vetremoto.shared.exception.ResourceNotFoundException;
+import com.vetremoto.shared.security.SecurityUtils;
+import com.vetremoto.shared.tenant.TenantContext;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class AppointmentService {
+
+    private static final List<AppointmentStatus> BLOCKING_STATUSES =
+            List.of(AppointmentStatus.queued, AppointmentStatus.in_progress);
+
+    private final AppointmentRepository appointmentRepository;
+    private final PetRepository petRepository;
+    private final TutorRepository tutorRepository;
+    private final VeterinarianRepository veterinarianRepository;
+
+    @Transactional
+    public Appointment createAppointment(CreateAppointmentRequest request) {
+        Tutor tutor = tutorRepository.findByUserId(SecurityUtils.getCurrentUserId())
+                .orElseThrow(() -> new ForbiddenException("Tutor sem pets cadastrados."));
+
+        Pet pet = petRepository.findById(request.petId())
+                .orElseThrow(() -> new ResourceNotFoundException("Pet", request.petId()));
+
+        if (!pet.getTutorId().equals(tutor.getId())) {
+            throw new ForbiddenException("Este pet nao pertence ao tutor autenticado.");
+        }
+
+        Appointment appointment = new Appointment();
+        appointment.setTenantId(TenantContext.getRequired());
+        appointment.setPetId(pet.getId());
+        appointment.setReasonText(request.reasonText());
+        appointment.setTriageClassification(request.triageClassification());
+        appointment.setAppointmentType(request.appointmentType());
+        appointment.setScheduledAt(request.scheduledAt());
+        appointment.setStatus(AppointmentStatus.queued);
+
+        // emergency_redirect: cria o registro normalmente, apenas fica marcado para triagem — nao bloqueia.
+        return appointmentRepository.save(appointment);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Appointment> listForCurrentCitizen(Pageable pageable) {
+        Tutor tutor = tutorRepository.findByUserId(SecurityUtils.getCurrentUserId())
+                .orElseThrow(() -> new ForbiddenException("Tutor sem pets cadastrados."));
+        List<UUID> petIds = petRepository.findIdsByTutorId(tutor.getId());
+        if (petIds.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        return appointmentRepository.findByPetIdIn(petIds, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Appointment> listForCurrentVeterinarian(Pageable pageable) {
+        Veterinarian vet = currentVeterinarian();
+        return appointmentRepository.findOwnAndQueueForVet(vet.getId(), AppointmentStatus.queued, pageable);
+    }
+
+    /** {@code municipal_admin}: fila geral do tenant — RLS ja restringe ao tenant do ator. */
+    @Transactional(readOnly = true)
+    public Page<Appointment> listForTenantStaff(Pageable pageable) {
+        return appointmentRepository.findAll(pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Appointment getAppointment(UUID id) {
+        return appointmentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment", id));
+    }
+
+    /**
+     * Detalhe com checagem de posse: citizen dono do pet, veterinario atribuido
+     * (ou item ainda na fila, nao atribuido), ou {@code municipal_admin}/{@code platform_admin}
+     * (RLS ja restringe ao tenant do ator).
+     */
+    @Transactional(readOnly = true)
+    public Appointment getAppointmentForCurrentActor(UUID id) {
+        Appointment appointment = getAppointment(id);
+
+        if (SecurityUtils.hasRole("citizen")) {
+            Tutor tutor = tutorRepository.findByUserId(SecurityUtils.getCurrentUserId()).orElse(null);
+            Pet pet = petRepository.findById(appointment.getPetId()).orElse(null);
+            boolean owns = tutor != null && pet != null && pet.getTutorId().equals(tutor.getId());
+            if (!owns) {
+                throw new ForbiddenException("Este atendimento nao pertence ao tutor autenticado.");
+            }
+        } else if (SecurityUtils.hasRole("veterinarian") && !SecurityUtils.hasRole("municipal_admin")) {
+            Veterinarian vet = currentVeterinarian();
+            boolean visible = appointment.getVetId() == null
+                    ? appointment.getStatus() == AppointmentStatus.queued
+                    : appointment.getVetId().equals(vet.getId());
+            if (!visible) {
+                throw new ForbiddenException("Atendimento atribuido a outro veterinario.");
+            }
+        }
+        // municipal_admin/platform_admin: RLS ja restringe ao tenant; sem checagem adicional.
+
+        return appointment;
+    }
+
+    @Transactional
+    public Appointment updateStatus(UUID id, AppointmentStatus newStatus) {
+        Appointment appointment = getAppointment(id);
+        if (!AppointmentStatusTransition.isAllowed(appointment.getStatus(), newStatus)) {
+            throw new BusinessRuleException(
+                    "Transicao invalida: %s -> %s".formatted(appointment.getStatus(), newStatus));
+        }
+        appointment.setStatus(newStatus);
+        return appointmentRepository.save(appointment);
+    }
+
+    /** Auto-atribuicao pelo veterinario ("claim" da fila) — ver gap documentado no plano. */
+    @Transactional
+    public Appointment claimForCurrentVet(UUID id) {
+        Veterinarian vet = currentVeterinarian();
+        Appointment appointment = getAppointment(id);
+
+        if (appointment.getVetId() != null) {
+            throw new BusinessRuleException("Atendimento ja possui veterinario atribuido.");
+        }
+        if (appointment.getStatus() != AppointmentStatus.queued) {
+            throw new BusinessRuleException("So e possivel atribuir atendimentos na fila (status=queued).");
+        }
+
+        appointment.setVetId(vet.getId());
+        return appointmentRepository.save(appointment);
+    }
+
+    public boolean hasBlockingAppointment(UUID petId) {
+        return appointmentRepository.existsByPetIdAndStatusIn(petId, BLOCKING_STATUSES);
+    }
+
+    /** Usado pelo modulo de Pets para liberar a visualizacao de um pet ao vet atribuido. */
+    public boolean vetHasAppointmentForPet(UUID vetId, UUID petId) {
+        return appointmentRepository.existsByPetIdAndVetId(petId, vetId);
+    }
+
+    public Veterinarian currentVeterinarian() {
+        return veterinarianRepository.findByUserId(SecurityUtils.getCurrentUserId())
+                .orElseThrow(() -> new ForbiddenException("Usuario nao e um veterinario cadastrado."));
+    }
+}
