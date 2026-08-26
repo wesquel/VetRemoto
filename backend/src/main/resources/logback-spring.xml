@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Logs estruturados JSON (roadmap 5.2). Perfil dev: texto legivel no console
+    (mais facil de acompanhar durante desenvolvimento). Perfis test/prod: JSON
+    via LogstashEncoder, incluindo os campos de MDC request_id/tenant_id/user_id
+    (ver RequestContextFilter e TenantFilter) — prontos para qualquer coletor
+    de logs (CloudWatch Logs, ELK, etc.) na Fase 6.
+-->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <springProfile name="dev">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder>
+                <pattern>%d{HH:mm:ss.SSS} %clr(%5p) [%X{request_id:-*}] --- [%15.15t] %clr(%-40.40logger{39}){cyan} : %m%n%wEx</pattern>
+            </encoder>
+        </appender>
+    </springProfile>
+
+    <springProfile name="test,prod">
+        <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+            <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+                <includeMdcKeyName>request_id</includeMdcKeyName>
+                <includeMdcKeyName>tenant_id</includeMdcKeyName>
+                <includeMdcKeyName>user_id</includeMdcKeyName>
+                <includeMdcKeyName>duration_ms</includeMdcKeyName>
+                <customFields>{"app":"vetremoto-backend"}</customFields>
+            </encoder>
+        </appender>
+    </springProfile>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

@@ -24,6 +24,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     boolean existsByPetIdAndVetId(UUID petId, UUID vetId);
 
+    /** Usado pelo gauge de metricas {@code vetremoto.appointments.queue.size} (roadmap 5.2). */
+    long countByAppointmentTypeAndStatus(AppointmentType type, AppointmentStatus status);
+
     /** Visao do veterinario: propria agenda (atribuidos a ele) + fila geral ainda nao atribuida. */
     @Query("""
             SELECT a FROM Appointment a

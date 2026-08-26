@@ -24,8 +24,11 @@ public class LocalFileStorageService implements FileStorageService {
 
     @Override
     public String store(UUID tenantId, String ownerType, UUID ownerId, String filename, byte[] content) {
-        String key = "%s/%s/%s/%s-%s".formatted(
-                tenantId, ownerType, ownerId, UUID.randomUUID(), filename);
+        // Chave nunca inclui o nome original do arquivo (regra do roadmap 5.3) —
+        // evita vazar nomes de arquivo do usuario na chave e elimina qualquer risco
+        // de path traversal (".."), ja que o nome do cliente nunca vira parte do path.
+        String extension = extractExtension(filename);
+        String key = "%s/%s/%s/%s%s".formatted(tenantId, ownerType, ownerId, UUID.randomUUID(), extension);
 
         Path target = BASE_DIR.resolve(key);
         try {
@@ -37,6 +40,23 @@ public class LocalFileStorageService implements FileStorageService {
 
         log.debug("Arquivo armazenado localmente (stub S3): key={}", key);
         return key;
+    }
+
+    /**
+     * Extrai apenas a extensao (ex.: {@code .jpg}) do nome original, sem jamais
+     * propagar qualquer outra parte do nome do cliente. Limitada a poucos
+     * caracteres alfanumericos — nunca contem {@code /}, {@code \} ou {@code ..}.
+     */
+    private String extractExtension(String filename) {
+        if (filename == null) {
+            return "";
+        }
+        int dot = filename.lastIndexOf('.');
+        if (dot < 0 || dot == filename.length() - 1) {
+            return "";
+        }
+        String ext = filename.substring(dot + 1).replaceAll("[^a-zA-Z0-9]", "");
+        return ext.isEmpty() ? "" : "." + ext.substring(0, Math.min(ext.length(), 10)).toLowerCase();
     }
 
     @Override

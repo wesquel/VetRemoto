@@ -11,10 +11,14 @@ import com.vetremoto.pets.event.PetActivatedEvent;
 import com.vetremoto.pets.event.PetDeactivatedEvent;
 import com.vetremoto.pets.repository.PetRepository;
 import com.vetremoto.pets.repository.TutorRepository;
+import com.vetremoto.shared.domain.FileEntity;
+import com.vetremoto.shared.domain.FileOwnerType;
 import com.vetremoto.shared.exception.BusinessRuleException;
 import com.vetremoto.shared.exception.ForbiddenException;
 import com.vetremoto.shared.exception.ResourceNotFoundException;
-import com.vetremoto.shared.security.SecurityUtils;
+import com.vetremoto.shared.integration.FileStorageService;
+import com.vetremoto.shared.integration.FileValidationService;
+import com.vetremoto.shared.repository.FileRepository;
 import com.vetremoto.shared.security.SecurityUtils;
 import com.vetremoto.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +27,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -38,6 +43,9 @@ public class PetService {
     private final TutorRepository tutorRepository;
     private final AppointmentService appointmentService;
     private final ApplicationEventPublisher eventPublisher;
+    private final FileValidationService fileValidationService;
+    private final FileStorageService fileStorageService;
+    private final FileRepository fileRepository;
 
     @Transactional
     public Pet createPet(CreatePetRequest request) {
@@ -116,9 +124,51 @@ public class PetService {
         if (request.weightKg() != null) pet.setWeightKg(request.weightKg());
         if (request.size() != null) pet.setSize(request.size());
         if (request.microchip() != null) pet.setMicrochip(request.microchip());
-        if (request.photoS3Key() != null) pet.setPhotoS3Key(request.photoS3Key());
 
         return petRepository.save(pet);
+    }
+
+    /**
+     * Upload de foto do pet. A chave de armazenamento e sempre gerada no servidor
+     * ({@link FileStorageService#store}) — o cliente nunca envia nem escolhe uma
+     * chave S3 diretamente (ver gap corrigido na Fase 5: {@code UpdatePetRequest}
+     * antes aceitava um {@code photoS3Key} arbitrario do cliente).
+     */
+    @Transactional
+    public Pet uploadPhoto(UUID petId, MultipartFile file) {
+        Pet pet = getPetOwnedByCurrentTutor(petId);
+
+        byte[] content;
+        try {
+            content = file.getBytes();
+        } catch (java.io.IOException e) {
+            throw new BusinessRuleException("Falha ao ler o arquivo enviado.");
+        }
+
+        String mimeType = fileValidationService.validateImage(content);
+        String s3Key = fileStorageService.store(pet.getTenantId(), "pet", pet.getId(), file.getOriginalFilename(), content);
+
+        FileEntity fileEntity = new FileEntity();
+        fileEntity.setTenantId(pet.getTenantId());
+        fileEntity.setOwnerType(FileOwnerType.pet);
+        fileEntity.setOwnerId(pet.getId());
+        fileEntity.setS3Key(s3Key);
+        fileEntity.setMimeType(mimeType);
+        fileEntity.setChecksum(sha256(content));
+        fileEntity.setUploadedBy(SecurityUtils.getCurrentUserId());
+        fileRepository.save(fileEntity);
+
+        pet.setPhotoS3Key(s3Key);
+        return petRepository.save(pet);
+    }
+
+    private String sha256(byte[] content) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(content));
+        } catch (Exception e) {
+            throw new IllegalStateException("Falha ao calcular checksum da foto", e);
+        }
     }
 
     @Transactional

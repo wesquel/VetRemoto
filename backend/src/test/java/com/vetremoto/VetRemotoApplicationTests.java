@@ -1,21 +1,18 @@
 package com.vetremoto;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
 
 /**
  * Teste de contexto do Spring Boot.
  *
  * <p>Valida que a aplicacao sobe corretamente com todas as configuracoes
- * do perfil {@code test} (Testcontainers para PostgreSQL + Redis mock).</p>
+ * do perfil {@code test} (Testcontainers para PostgreSQL + Redis reais —
+ * ver {@link AbstractIntegrationTest}).</p>
  *
  * <p>IMPORTANTE: usa perfil {@code test}, nunca {@code dev} ou {@code prod},
  * para garantir isolamento entre ambientes.</p>
  */
-@SpringBootTest
-@ActiveProfiles("test")
-class VetRemotoApplicationTests {
+class VetRemotoApplicationTests extends AbstractIntegrationTest {
 
     @Test
     void contextLoads() {

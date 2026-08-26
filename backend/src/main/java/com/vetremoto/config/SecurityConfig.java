@@ -1,5 +1,7 @@
 package com.vetremoto.config;
 
+import com.vetremoto.shared.idempotency.IdempotencyFilter;
+import com.vetremoto.shared.ratelimit.RateLimitFilter;
 import com.vetremoto.shared.tenant.TenantFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +14,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.firewall.HttpFirewall;
+import org.springframework.security.web.firewall.StrictHttpFirewall;
 
 /**
  * Configuracao de seguranca central da aplicacao VetRemoto.
@@ -36,11 +40,37 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final TenantFilter tenantFilter;
+    private final RateLimitFilter rateLimitFilter;
+    private final IdempotencyFilter idempotencyFilter;
     private final JwtDecoder jwtDecoder;
 
-    public SecurityConfig(TenantFilter tenantFilter, JwtDecoder jwtDecoder) {
+    public SecurityConfig(TenantFilter tenantFilter, RateLimitFilter rateLimitFilter,
+                           IdempotencyFilter idempotencyFilter, JwtDecoder jwtDecoder) {
         this.tenantFilter = tenantFilter;
+        this.rateLimitFilter = rateLimitFilter;
+        this.idempotencyFilter = idempotencyFilter;
         this.jwtDecoder = jwtDecoder;
+    }
+
+    /**
+     * Explicita o {@link StrictHttpFirewall} (na pratica ja e o default do Spring
+     * Security) — rejeita URLs/headers malformados (barras codificadas, {@code ..}
+     * em segmentos de path, etc.) antes mesmo de chegar aos filtros da aplicacao.
+     */
+    @Bean
+    public HttpFirewall httpFirewall() {
+        StrictHttpFirewall firewall = new StrictHttpFirewall();
+        firewall.setAllowUrlEncodedSlash(false);
+        firewall.setAllowUrlEncodedDoubleSlash(false);
+        firewall.setAllowBackSlash(false);
+        firewall.setAllowUrlEncodedPercent(false);
+        return firewall;
+    }
+
+    @Bean
+    public org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer webSecurityCustomizer(
+            HttpFirewall firewall) {
+        return web -> web.httpFirewall(firewall);
     }
 
     @Bean
@@ -55,6 +85,10 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
                     .requestMatchers("/actuator/health").permitAll()
                     .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                    // /actuator/metrics e /actuator/prometheus expoem dados operacionais
+                    // sensiveis (volumetria por tenant, etc.) — mesmo publico de /audit-logs.
+                    .requestMatchers("/actuator/metrics/**", "/actuator/prometheus")
+                        .hasAnyRole("auditor", "platform_admin")
                     .anyRequest().authenticated()
             )
             // Resource Server com decoder customizado (RSA em memoria no MVP).
@@ -70,7 +104,13 @@ public class SecurityConfig {
             // UsernamePasswordAuthenticationFilter) para autenticar — encadear apos
             // este ultimo fazia o TenantFilter executar ANTES da autenticacao,
             // deixando o TenantContext sempre vazio em toda rota protegida.
-            .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class);
+            .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class)
+            // RateLimitFilter roda ANTES da autenticacao — protege ate /auth/login
+            // contra brute force, nao so rotas ja autenticadas.
+            .addFilterBefore(rateLimitFilter, BearerTokenAuthenticationFilter.class)
+            // Depois do TenantFilter: envolve o restante da cadeia (Controller
+            // incluido) para poder cachear a resposta inteira nos POSTs sensiveis.
+            .addFilterAfter(idempotencyFilter, TenantFilter.class);
 
         return http.build();
     }

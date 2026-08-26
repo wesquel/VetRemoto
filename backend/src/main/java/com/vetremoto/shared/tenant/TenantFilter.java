@@ -5,6 +5,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -38,6 +39,8 @@ public class TenantFilter extends OncePerRequestFilter {
 
     private static final String TENANT_CLAIM = "tenant_id";
     private static final String GLOBAL_SCOPE_CLAIM = "is_global_scope";
+    private static final String MDC_TENANT_ID = "tenant_id";
+    private static final String MDC_USER_ID = "user_id";
 
     @Override
     protected void doFilterInternal(
@@ -53,6 +56,8 @@ public class TenantFilter extends OncePerRequestFilter {
             // Sem isso, uma thread reutilizada pelo pool do servidor herdaria
             // silenciosamente o tenant_id de uma requisicao anterior.
             TenantContext.clear();
+            MDC.remove(MDC_TENANT_ID);
+            MDC.remove(MDC_USER_ID);
         }
     }
 
@@ -72,6 +77,7 @@ public class TenantFilter extends OncePerRequestFilter {
                 try {
                     UUID tenantId = UUID.fromString(tenantIdStr);
                     TenantContext.set(tenantId);
+                    MDC.put(MDC_TENANT_ID, tenantIdStr);
                     log.debug("TenantContext definido: tenant_id={}", tenantId);
                 } catch (IllegalArgumentException e) {
                     log.warn("tenant_id invalido no JWT: '{}' — requisicao sera rejeitada pelo servico.", tenantIdStr);
@@ -84,6 +90,10 @@ public class TenantFilter extends OncePerRequestFilter {
 
             boolean isGlobalScope = Boolean.TRUE.equals(jwt.getClaimAsBoolean(GLOBAL_SCOPE_CLAIM));
             TenantContext.setGlobalScope(isGlobalScope);
+
+            if (jwt.getSubject() != null) {
+                MDC.put(MDC_USER_ID, jwt.getSubject());
+            }
         }
     }
 

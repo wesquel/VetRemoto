@@ -7,6 +7,13 @@ spring:
   profiles:
     active: dev
 
+  # Upload — limite real de tamanho, validacao de tipo (magic bytes) fica em
+  # FileValidationService (nao confia na extensao do nome do arquivo).
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+
   # JPA / Hibernate
   jpa:
     open-in-view: false           # Desabilitado: evita lazy loading fora de transacao
@@ -53,13 +60,21 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, info
+        include: health, info, metrics, prometheus
   endpoint:
     health:
       show-details: when-authorized
   info:
     env:
       enabled: true
+
+# ============================================================
+# Rate limiting — janela fixa via Redis, por IP e por ator autenticado
+# ============================================================
+vetremoto:
+  ratelimit:
+    max-requests: 100
+    window-seconds: 60
 
 info:
   app:

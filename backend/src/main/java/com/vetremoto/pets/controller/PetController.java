@@ -19,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
@@ -74,6 +75,15 @@ public class PetController {
     public ResponseEntity<ApiResponse<PetResponse>> updatePet(
             @PathVariable UUID id, @Valid @RequestBody UpdatePetRequest request) {
         Pet pet = petService.updatePet(id, request);
+        return ResponseEntity.ok(ApiResponse.ok(toResponse(pet)));
+    }
+
+    @PostMapping(value = "/{id}/photo", consumes = "multipart/form-data")
+    @PreAuthorize("hasRole('citizen')")
+    @Operation(summary = "Upload da foto do pet (JPEG/PNG, ate 5MB)")
+    public ResponseEntity<ApiResponse<PetResponse>> uploadPhoto(
+            @PathVariable UUID id, @RequestParam("file") MultipartFile file) {
+        Pet pet = petService.uploadPhoto(id, file);
         return ResponseEntity.ok(ApiResponse.ok(toResponse(pet)));
     }
 

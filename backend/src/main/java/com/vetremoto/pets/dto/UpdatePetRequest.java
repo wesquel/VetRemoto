@@ -25,8 +25,6 @@ public record UpdatePetRequest(
         @Pattern(regexp = "pequeno|medio|grande", message = "size deve ser pequeno, medio ou grande")
         String size,
 
-        @Size(max = 40) String microchip,
-
-        String photoS3Key
+        @Size(max = 40) String microchip
 ) {
 }
