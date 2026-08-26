@@ -1,0 +1,674 @@
+openapi: 3.0.3
+
+info:
+  title: VetRemoto API — Domínio de Uso e Billing
+  version: "1.0.0"
+  description: |
+    Endpoints do domínio **Uso / Billing** — planos, contratos, apuração
+    de vidas ativas, faturas e relatórios de consumo. Consumido
+    principalmente pelo Painel do Administrador da Plataforma e,
+    parcialmente, pelo dashboard executivo do Gestor Municipal.
+
+    ## Nuance de multi-tenancy neste domínio (leitura obrigatória)
+    Nos domínios de Pets, Prontuário e Triagem/Agendamento, `tenant_id`
+    nunca aparece em path ou body — o ator sempre opera dentro do seu
+    próprio tenant, resolvido invisivelmente pelo token.
+
+    Este domínio é a **exceção deliberada**: o Admin da Plataforma tem
+    escopo **global** (não pertence a um único tenant) e precisa
+    endereçar explicitamente qual município está consultando/alterando.
+    Por isso, `tenantId` aparece como parâmetro de path em várias
+    operações abaixo.
+
+    Isso não reabre a porta para vazamento entre municípios: a API impõe,
+    no backend, que **atores com escopo de tenant único** (`municipal_admin`,
+    `municipal_manager`) só podem passar, em `tenantId`, o mesmo
+    `tenant_id` presente no próprio token — qualquer valor diferente
+    retorna `403 Forbidden`, mesmo que o `tenantId` do path seja
+    sintaticamente válido. Apenas atores de escopo global
+    (`platform_admin`) podem endereçar qualquer `tenantId`.
+
+    ## Identificadores
+    Todo `id` é `string` no formato `uuid` (UUIDv7 gerado na aplicação).
+
+  contact:
+    name: Equipe de Plataforma VetRemoto
+
+servers:
+  - url: https://api.vetremoto.com.br/api/v1
+    description: Produção
+  - url: https://staging-api.vetremoto.com.br/api/v1
+    description: Homologação
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Plans
+    description: Catálogo de planos comerciais.
+  - name: Contracts
+    description: Vínculo entre um município e um plano, com vigência.
+  - name: Usage
+    description: Apuração de vidas ativas — por município e agregada globalmente.
+  - name: Invoices
+    description: Faturas geradas a partir do fechamento mensal.
+  - name: ConsumptionReports
+    description: Relatórios de consumo disponibilizados ao Gestor Municipal antes do fechamento.
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  /plans:
+    get:
+      tags: [Plans]
+      operationId: listPlans
+      summary: Listar planos comerciais
+      x-required-roles: [platform_admin, municipal_manager]
+      description: >
+        `platform_admin` vê todos os planos, incluindo `legacy`.
+        `municipal_manager` vê apenas planos com `visibility = available`
+        (para avaliar opções de upgrade do próprio município).
+      parameters:
+        - name: visibility
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PlanVisibility'
+      responses:
+        '200':
+          description: >
+            Catálogo de planos. Não paginado — o número de planos
+            comerciais é pequeno por natureza.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlanResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Plans]
+      operationId: createPlan
+      summary: Criar um novo plano comercial
+      x-required-roles: [platform_admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePlanRequest'
+            example:
+              name: "Medium"
+              min_lives: 10001
+              max_lives: 25000
+              base_price: 18500.00
+      responses:
+        '201':
+          description: Plano criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Já existe um plano com este nome.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /plans/{planId}:
+    parameters:
+      - name: planId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    patch:
+      tags: [Plans]
+      operationId: updatePlan
+      summary: Atualizar um plano existente
+      x-required-roles: [platform_admin]
+      description: >
+        O nome do plano é imutável após criação (evita quebrar referências
+        históricas em relatórios). Alterar `max_lives`/`base_price` de um
+        plano em uso por municípios ativos afeta o cálculo de billing a
+        partir do próximo ciclo de fechamento — a confirmação desse
+        impacto é responsabilidade da UI antes de chamar este endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePlanRequest'
+      responses:
+        '200':
+          description: Plano atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tenants/{tenantId}/contracts:
+    parameters:
+      - $ref: '#/components/parameters/TenantIdParam'
+    get:
+      tags: [Contracts]
+      operationId: listTenantContracts
+      summary: Listar histórico de contratos de um município
+      x-required-roles: [platform_admin, municipal_admin, municipal_manager]
+      description: >
+        Retorna todo o histórico (não apenas o vigente), ordenado do mais
+        recente para o mais antigo — alimenta a aba "Contrato" do drawer
+        de município no painel do Administrador.
+      responses:
+        '200':
+          description: Histórico de contratos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContractResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags: [Contracts]
+      operationId: createTenantContract
+      summary: Criar novo contrato (upgrade/renovação de plano)
+      x-required-roles: [platform_admin]
+      description: >
+        Nunca atualiza um contrato existente: encerra o contrato
+        atualmente vigente (`is_current = false`, `end_date` preenchido) e
+        cria um novo registro com `is_current = true`, preservando o
+        histórico completo para auditoria de billing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContractRequest'
+      responses:
+        '201':
+          description: Novo contrato criado e definido como vigente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tenants/{tenantId}/usage:
+    parameters:
+      - $ref: '#/components/parameters/TenantIdParam'
+    get:
+      tags: [Usage]
+      operationId: getTenantUsage
+      summary: Consultar apuração de vidas ativas de um município
+      x-required-roles: [platform_admin, municipal_admin, municipal_manager]
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: Mês de referência (primeiro dia do mês). Padrão&#58; mês corrente.
+          schema:
+            type: string
+            format: date
+            example: "2026-07-01"
+      responses:
+        '200':
+          description: Snapshot de uso do período.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageSnapshotResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Nenhum snapshot encontrado para o período informado (ainda não fechado).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /usage/global:
+    get:
+      tags: [Usage]
+      operationId: getGlobalUsage
+      summary: Métricas agregadas globais (Dashboard do Admin da Plataforma)
+      x-required-roles: [platform_admin]
+      description: >
+        Alimenta os três Big Numbers do Dashboard Global (municípios
+        ativos, vidas ativas globais, MRR estimado) e a série histórica do
+        gráfico "Crescimento de vidas ativas vs. limite contratado".
+      parameters:
+        - name: months
+          in: query
+          required: false
+          description: Quantidade de meses de histórico retornados na série temporal.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 24
+            default: 6
+      responses:
+        '200':
+          description: Métricas globais agregadas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlobalUsageResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /tenants/{tenantId}/invoices:
+    parameters:
+      - $ref: '#/components/parameters/TenantIdParam'
+    get:
+      tags: [Invoices]
+      operationId: listTenantInvoices
+      summary: Listar faturas de um município
+      x-required-roles: [platform_admin, municipal_admin, municipal_manager]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/InvoiceStatus'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Lista paginada de faturas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /invoices/{invoiceId}:
+    parameters:
+      - name: invoiceId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      tags: [Invoices]
+      operationId: getInvoice
+      summary: Detalhar uma fatura
+      x-required-roles: [platform_admin, municipal_admin, municipal_manager]
+      responses:
+        '200':
+          description: Fatura encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /consumption-reports:
+    post:
+      tags: [ConsumptionReports]
+      operationId: generateConsumptionReports
+      summary: Gerar relatório(s) de consumo (fluxo pré-fechamento)
+      x-required-roles: [platform_admin]
+      description: |
+        Implementa o fluxo "Gerar Relatório de Consumo" do painel do
+        Administrador da Plataforma: dispara, de forma assíncrona, a
+        geração e o envio por e-mail do relatório de consumo ao Gestor
+        Municipal de um ou mais municípios, **antes** do fechamento oficial
+        da fatura do período — evitando surpresas de fatura.
+
+        Se `tenant_ids` for omitido ou vazio, gera para **todos** os
+        municípios com uso no período informado.
+
+        A operação retorna imediatamente `202 Accepted` com um
+        identificador de lote; o status de cada relatório individual é
+        consultado em `GET /consumption-reports/{batchId}`.
+
+        Regra de negócio: o fechamento (`usage_snapshots_monthly.status =
+        'closed'`) de um período é bloqueado pela aplicação até que exista
+        pelo menos uma execução bem-sucedida deste fluxo para aquele
+        período.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConsumptionReportBatchRequest'
+            example:
+              period: "2026-07-01"
+              tenant_ids: []
+      responses:
+        '202':
+          description: Geração iniciada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsumptionReportBatchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: O período informado já está com o fechamento (`closed`) concluído.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /consumption-reports/{batchId}:
+    parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      tags: [ConsumptionReports]
+      operationId: getConsumptionReportBatch
+      summary: Consultar status de um lote de geração de relatórios
+      x-required-roles: [platform_admin]
+      responses:
+        '200':
+          description: Status do lote e de cada relatório individual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsumptionReportBatchResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    TenantIdParam:
+      name: tenantId
+      in: path
+      required: true
+      description: >
+        Ver nota sobre a exceção deliberada de multi-tenancy neste
+        domínio, na descrição geral desta especificação.
+      schema:
+        $ref: '#/components/schemas/UUID'
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 0, default: 0 }
+
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+
+    UUID:
+      type: string
+      format: uuid
+      example: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+
+    PlanVisibility:
+      type: string
+      enum: [available, legacy]
+
+    InvoiceStatus:
+      type: string
+      enum: [pending, paid, overdue, cancelled]
+
+    PlanResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        name: { type: string, example: "Medium" }
+        min_lives: { type: integer, example: 10001 }
+        max_lives: { type: integer, nullable: true, example: 25000 }
+        base_price: { type: number, format: double, example: 18500.00 }
+        visibility: { $ref: '#/components/schemas/PlanVisibility' }
+        internal_notes: { type: string, nullable: true }
+        tenants_using_count:
+          type: integer
+          description: Quantidade de municípios atualmente neste plano (contrato vigente).
+        created_at: { type: string, format: date-time }
+
+    CreatePlanRequest:
+      type: object
+      required: [name, min_lives, base_price]
+      properties:
+        name: { type: string, maxLength: 60 }
+        min_lives: { type: integer, minimum: 0 }
+        max_lives: { type: integer, nullable: true, minimum: 1 }
+        base_price: { type: number, format: double, minimum: 0 }
+        internal_notes: { type: string, maxLength: 500, nullable: true }
+
+    UpdatePlanRequest:
+      type: object
+      properties:
+        max_lives: { type: integer, nullable: true, minimum: 1 }
+        base_price: { type: number, format: double, minimum: 0 }
+        visibility: { $ref: '#/components/schemas/PlanVisibility' }
+        internal_notes: { type: string, maxLength: 500, nullable: true }
+
+    ContractResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        tenant_id: { $ref: '#/components/schemas/UUID' }
+        plan_id: { $ref: '#/components/schemas/UUID' }
+        plan_name: { type: string }
+        contracted_lives: { type: integer }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, nullable: true }
+        is_current: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    CreateContractRequest:
+      type: object
+      required: [plan_id, contracted_lives, start_date]
+      properties:
+        plan_id: { $ref: '#/components/schemas/UUID' }
+        contracted_lives: { type: integer, minimum: 1 }
+        start_date: { type: string, format: date }
+
+    UsageSnapshotResponse:
+      type: object
+      properties:
+        tenant_id: { $ref: '#/components/schemas/UUID' }
+        period: { type: string, format: date }
+        active_lives_count: { type: integer }
+        contracted_lives: { type: integer }
+        amount_due: { type: number, format: double }
+        status:
+          type: string
+          enum: [open, closed]
+        closed_at: { type: string, format: date-time, nullable: true }
+
+    GlobalUsageResponse:
+      type: object
+      properties:
+        active_tenants_count: { type: integer, example: 147 }
+        active_tenants_delta: { type: integer, example: 6, description: "Variação absoluta no mês corrente." }
+        global_active_lives: { type: integer, example: 38240 }
+        global_active_lives_delta_pct: { type: number, format: float, example: 3.2 }
+        estimated_mrr: { type: number, format: double, example: 187400.00 }
+        estimated_mrr_delta_pct: { type: number, format: float, example: 4.8 }
+        history:
+          type: array
+          description: Série histórica usada no gráfico combo (barras + limite contratado).
+          items:
+            type: object
+            properties:
+              period: { type: string, format: date }
+              active_lives_count: { type: integer }
+              contracted_lives_aggregate: { type: integer }
+
+    InvoiceResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        tenant_id: { $ref: '#/components/schemas/UUID' }
+        usage_snapshot_period: { type: string, format: date }
+        amount: { type: number, format: double }
+        due_date: { type: string, format: date }
+        status: { $ref: '#/components/schemas/InvoiceStatus' }
+        paid_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total_elements: { type: integer }
+        total_pages: { type: integer }
+
+    InvoiceListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    CreateConsumptionReportBatchRequest:
+      type: object
+      required: [period]
+      properties:
+        period:
+          type: string
+          format: date
+          description: Mês de referência (primeiro dia do mês).
+        tenant_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/UUID'
+          description: Vazio/omitido = todos os municípios com uso no período.
+
+    ConsumptionReportItem:
+      type: object
+      properties:
+        tenant_id: { $ref: '#/components/schemas/UUID' }
+        tenant_name: { type: string }
+        status:
+          type: string
+          enum: [pending, sent, failed]
+        sent_to_email: { type: string, nullable: true }
+
+    ConsumptionReportBatchResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        period: { type: string, format: date }
+        status:
+          type: string
+          enum: [processing, completed, completed_with_errors]
+        total: { type: integer }
+        sent: { type: integer }
+        failed: { type: integer }
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsumptionReportItem'
+        created_at: { type: string, format: date-time }
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        validation_errors:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    BadRequest:
+      description: Payload inválido (Bean Validation).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Token JWT ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: >
+        Usuário autenticado não tem permissão sobre este recurso — inclui
+        o caso de um ator de escopo único de tenant tentar endereçar um
+        `tenantId` diferente do seu próprio.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Recurso não encontrado.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

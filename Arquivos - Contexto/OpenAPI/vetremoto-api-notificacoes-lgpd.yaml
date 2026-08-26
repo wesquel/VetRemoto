@@ -1,0 +1,430 @@
+openapi: 3.0.3
+
+info:
+  title: VetRemoto API — Domínio de Notificações e LGPD
+  version: "1.0.0"
+  description: |
+    Cobre dois assuntos relacionados por serem, ambos, comunicação direta
+    com o titular dos dados: **Notificações** (avisos operacionais ao
+    usuário) e **Consentimento/Exercício de Direitos do Titular** (LGPD).
+
+    ## Multi-tenancy invisível
+    `tenant_id` e `user_id` do ator autenticado nunca são enviados pelo
+    cliente — derivados do token JWT, como nos demais domínios
+    tenant-escopados.
+
+  contact:
+    name: Equipe de Plataforma VetRemoto
+
+servers:
+  - url: https://api.vetremoto.com.br/api/v1
+    description: Produção
+  - url: https://staging-api.vetremoto.com.br/api/v1
+    description: Homologação
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Notifications
+    description: Avisos operacionais entregues ao usuário (app, SMS, WhatsApp, e-mail).
+  - name: Consents
+    description: Registro de aceite de termos, política de privacidade e outras bases legais.
+  - name: DataSubjectRequests
+    description: Exercício de direitos do titular perante a LGPD (acesso, correção, portabilidade, eliminação).
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      operationId: listMyNotifications
+      summary: Listar as próprias notificações
+      x-required-roles: [citizen, veterinarian, municipal_admin, municipal_manager, coordinator, receptionist]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/NotificationStatus'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Lista paginada das notificações do usuário autenticado, mais recente primeiro.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /notifications/{notificationId}/read:
+    parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    patch:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Marcar uma notificação como lida
+      x-required-roles: [citizen, veterinarian, municipal_admin, municipal_manager, coordinator, receptionist]
+      description: Permitido apenas para o destinatário (`user_id`) da própria notificação.
+      responses:
+        '200':
+          description: Notificação marcada como lida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /consents:
+    get:
+      tags: [Consents]
+      operationId: listMyConsents
+      summary: Listar o próprio histórico de consentimentos
+      x-required-roles: [citizen, veterinarian]
+      responses:
+        '200':
+          description: Histórico de consentimentos aceitos pelo usuário autenticado.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [Consents]
+      operationId: recordConsent
+      summary: Registrar o aceite de um consentimento
+      x-required-roles: [citizen, veterinarian]
+      description: >
+        Chamado no momento em que o usuário aceita termos de uso, política
+        de privacidade, gravação de vídeo, ou contato via WhatsApp.
+        `ip_address` é capturado pelo backend a partir da requisição, não
+        enviado pelo cliente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConsentRequest'
+            example:
+              consent_type: "video_recording"
+              version: "2026-06-01"
+      responses:
+        '201':
+          description: Consentimento registrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /data-subject-requests:
+    get:
+      tags: [DataSubjectRequests]
+      operationId: listDataSubjectRequests
+      summary: Listar solicitações de titular
+      x-required-roles: [citizen, municipal_admin, auditor, platform_admin]
+      description: >
+        `citizen` vê apenas as próprias solicitações. Papéis
+        administrativos (`municipal_admin`, `auditor`, `platform_admin`)
+        veem a fila de atendimento a titulares do(s) tenant(s) sob seu
+        escopo, para processar dentro do SLA.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DsrStatus'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Lista paginada de solicitações.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSubjectRequestListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags: [DataSubjectRequests]
+      operationId: createDataSubjectRequest
+      summary: Abrir uma solicitação de exercício de direitos (LGPD)
+      x-required-roles: [citizen, veterinarian]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDataSubjectRequestRequest'
+            example:
+              request_type: "elimination"
+      responses:
+        '201':
+          description: Solicitação registrada, com SLA de resposta calculado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSubjectRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /data-subject-requests/{requestId}:
+    parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      tags: [DataSubjectRequests]
+      operationId: getDataSubjectRequest
+      summary: Detalhar uma solicitação
+      x-required-roles: [citizen, municipal_admin, auditor, platform_admin]
+      responses:
+        '200':
+          description: Solicitação encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSubjectRequestResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [DataSubjectRequests]
+      operationId: updateDataSubjectRequest
+      summary: Atualizar status/resolução de uma solicitação
+      x-required-roles: [municipal_admin, platform_admin]
+      description: >
+        Reservado a quem processa a fila (nunca ao próprio titular). Uma
+        solicitação `elimination` movida para `completed` é o gatilho de
+        negócio que produz um evento `hard_delete` em `audit_logs` — nunca
+        o inverso; este endpoint não executa a exclusão física em si, ela
+        ocorre num fluxo interno separado, auditado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDataSubjectRequestRequest'
+      responses:
+        '200':
+          description: Solicitação atualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataSubjectRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 0, default: 0 }
+
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+
+    UUID:
+      type: string
+      format: uuid
+      example: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+
+    NotificationChannel:
+      type: string
+      enum: [app, sms, whatsapp, email]
+
+    NotificationStatus:
+      type: string
+      enum: [queued, sent, failed, read]
+
+    ConsentType:
+      type: string
+      enum: [terms_of_use, privacy_policy, video_recording, whatsapp_contact]
+
+    DsrRequestType:
+      type: string
+      enum: [access, correction, portability, elimination]
+
+    DsrStatus:
+      type: string
+      enum: [pending, in_review, completed, rejected]
+
+    NotificationResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        channel: { $ref: '#/components/schemas/NotificationChannel' }
+        template_code: { type: string, example: "appointment_confirmed" }
+        payload:
+          type: object
+          additionalProperties: true
+          example: { pet_name: "Rex", scheduled_at: "2026-08-28T15:00:00-03:00" }
+        status: { $ref: '#/components/schemas/NotificationStatus' }
+        sent_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total_elements: { type: integer }
+        total_pages: { type: integer }
+
+    NotificationListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    CreateConsentRequest:
+      type: object
+      required: [consent_type, version]
+      properties:
+        consent_type:
+          $ref: '#/components/schemas/ConsentType'
+        version:
+          type: string
+          example: "2026-06-01"
+
+    ConsentResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        consent_type: { $ref: '#/components/schemas/ConsentType' }
+        version: { type: string }
+        accepted_at: { type: string, format: date-time }
+
+    CreateDataSubjectRequestRequest:
+      type: object
+      required: [request_type]
+      properties:
+        request_type:
+          $ref: '#/components/schemas/DsrRequestType'
+
+    UpdateDataSubjectRequestRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/DsrStatus'
+        resolution_notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+
+    DataSubjectRequestResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        request_type: { $ref: '#/components/schemas/DsrRequestType' }
+        status: { $ref: '#/components/schemas/DsrStatus' }
+        sla_due_at: { type: string, format: date-time, nullable: true }
+        resolved_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    DataSubjectRequestListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataSubjectRequestResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        validation_errors:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    BadRequest:
+      description: Payload inválido (Bean Validation).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Token JWT ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Usuário autenticado não tem permissão sobre este recurso.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Recurso não encontrado.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

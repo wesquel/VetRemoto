@@ -1,0 +1,334 @@
+openapi: 3.0.3
+
+info:
+  title: VetRemoto API — Domínio de Identidade e Autenticação
+  version: "1.0.0"
+  description: |
+    Endpoints de autenticação e sessão da plataforma VetRemoto. É o único
+    domínio da API que contém operações **não autenticadas** (login,
+    refresh) — todas as demais exigem o Bearer token emitido aqui.
+
+    ## Resolução de tenant no login
+    Como `(tenant_id, email)` é único (não `email` isoladamente), o mesmo
+    e-mail pode existir em municípios diferentes. Para papéis
+    tenant-escopados (`citizen`, `veterinarian`, `municipal_admin`,
+    `municipal_manager`), o login exige `tenant_slug` (identifica o
+    município, normalmente resolvido a partir do subdomínio de acesso,
+    ex.: `joaopessoa.vetremoto.com`). Para a equipe da plataforma
+    (`platform_admin`, `support`, `auditor` de escopo global), `tenant_slug`
+    é omitido — esses usuários têm `tenant_id = NULL`.
+
+    ## Conteúdo do token
+    O `access_token` (JWT de curta duração) inclui, no mínimo, as claims
+    `sub` (user_id), `tenant_id` (ou ausente/nulo para escopo global),
+    `role`, e `is_global_scope` quando aplicável. Todo outro domínio da
+    API deriva identidade e tenant exclusivamente destas claims.
+
+  contact:
+    name: Equipe de Plataforma VetRemoto
+
+servers:
+  - url: https://api.vetremoto.com.br/api/v1
+    description: Produção
+  - url: https://staging-api.vetremoto.com.br/api/v1
+    description: Homologação
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Auth
+    description: Login, sessão e renovação de token.
+  - name: Profile
+    description: Perfil do usuário autenticado.
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Autenticar com e-mail e senha
+      security: []  # Operação pública — ainda não há token neste ponto.
+      description: |
+        Retorna `access_token` (curta duração) e `refresh_token` (rotativo)
+        em caso de sucesso. Se `mfa_enabled = true` para o usuário, retorna
+        `202 Accepted` com um `mfa_challenge_id` em vez do token — o
+        cliente deve then chamar `POST /auth/mfa/verify`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              cidadao:
+                value:
+                  tenant_slug: "joaopessoa"
+                  email: "marisa@example.com"
+                  password: "********"
+              staffGlobal:
+                summary: Login de staff de escopo global (sem tenant_slug)
+                value:
+                  email: "admin@fornecedor.com"
+                  password: "********"
+      responses:
+        '200':
+          description: Autenticado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '202':
+          description: Credenciais válidas, mas MFA é obrigatório antes de emitir o token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaChallengeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: E-mail, senha ou tenant_slug incorretos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '403':
+          description: Usuário existe mas está com status = suspended ou inactive.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '429':
+          description: Muitas tentativas de login — rate limit acionado (proteção de força bruta).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /auth/mfa/verify:
+    post:
+      tags: [Auth]
+      operationId: verifyMfa
+      summary: Confirmar código MFA e concluir o login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MfaVerifyRequest'
+      responses:
+        '200':
+          description: MFA validado — token emitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Código MFA incorreto ou mfa_challenge_id expirado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Renovar o access_token usando o refresh_token
+      security: []
+      description: >
+        O refresh_token é rotativo: cada chamada bem-sucedida invalida o
+        token anterior e retorna um novo par. Reuso de um refresh_token já
+        trocado é tratado como possível comprometimento e revoga toda a
+        sessão (todos os refresh_tokens daquele usuário).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200':
+          description: Novo par de tokens emitido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          description: >
+            refresh_token inválido, expirado, ou reuso de token já rotacionado
+            detectado (sessão inteira revogada por precaução).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Encerrar a sessão atual
+      description: Revoga o refresh_token informado. O access_token em uso continua válido até expirar naturalmente (é stateless, de curtíssima duração por design).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '204':
+          description: Sessão encerrada.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/me:
+    get:
+      tags: [Profile]
+      operationId: getMyProfile
+      summary: Obter o perfil do usuário autenticado
+      x-required-roles: [citizen, veterinarian, municipal_admin, municipal_manager, coordinator, receptionist, auditor, support, platform_admin]
+      description: >
+        Retorna os dados do próprio token decodificado, incluindo papéis e
+        escopos ativos — usado pelo frontend para decidir qual UI
+        renderizar sem precisar decodificar o JWT no cliente.
+      responses:
+        '200':
+          description: Perfil do usuário autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyProfileResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    UUID:
+      type: string
+      format: uuid
+      example: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        tenant_slug:
+          type: string
+          nullable: true
+          description: Omitido para login de equipe de escopo global (platform_admin, support, auditor global).
+          example: "joaopessoa"
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 8
+
+    MfaVerifyRequest:
+      type: object
+      required: [mfa_challenge_id, code]
+      properties:
+        mfa_challenge_id:
+          $ref: '#/components/schemas/UUID'
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+          example: "482913"
+
+    MfaChallengeResponse:
+      type: object
+      properties:
+        mfa_challenge_id:
+          $ref: '#/components/schemas/UUID'
+        expires_at:
+          type: string
+          format: date-time
+        delivery_channel:
+          type: string
+          enum: [app, sms]
+
+    TokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          example: "Bearer"
+        expires_in:
+          type: integer
+          description: Segundos até a expiração do access_token.
+          example: 900
+
+    MyProfileResponse:
+      type: object
+      properties:
+        user_id: { $ref: '#/components/schemas/UUID' }
+        tenant_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+        full_name: { type: string }
+        email: { type: string, format: email }
+        mfa_enabled: { type: boolean }
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              role_code: { type: string, example: "veterinarian" }
+              tenant_id: { $ref: '#/components/schemas/UUID' }
+              unit_id: { $ref: '#/components/schemas/UUID' }
+        is_global_scope:
+          type: boolean
+          description: true se o usuário possui ao menos um papel sem tenant_id (equipe da plataforma).
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        validation_errors:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    BadRequest:
+      description: Payload inválido (Bean Validation).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Token JWT ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

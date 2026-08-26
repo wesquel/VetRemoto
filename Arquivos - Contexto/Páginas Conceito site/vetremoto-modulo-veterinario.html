@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VetRemoto — Painel do Veterinário</title>
+<style>
+  :root{
+    --petroleo: #0B4F5C;
+    --petroleo-escuro: #083A44;
+    --acao: #0EA5B0;
+    --acao-escuro: #0B7A83;
+    --sucesso: #3FA88A;
+    --ambar: #B5791A;
+    --ambar-bg: #FFF6E8;
+    --ambar-borda: #F0D4A0;
+    --branco: #FFFFFF;
+    --cinza-fundo: #F5F6F7;
+    --cinza-borda: #E2E5E8;
+    --cinza-texto: #2B333A;
+    --cinza-sec: #6B7580;
+    --radius-card: 10px;
+    --radius-btn: 8px;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family: 'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    background: var(--cinza-fundo);
+    color: var(--cinza-texto);
+    font-size: 14.5px;
+    line-height:1.5;
+  }
+  h1,h2,h3,.font-title{ font-family:'Manrope','Inter',sans-serif; font-weight:700; margin:0; color: var(--cinza-texto); }
+  button{ font-family:inherit; cursor:pointer; }
+  input, textarea{ font-family:inherit; }
+  a{ color:inherit; text-decoration:none; }
+  ::-webkit-scrollbar{ width:8px; height:8px; }
+  ::-webkit-scrollbar-thumb{ background:#C9CFD4; border-radius:4px; }
+
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline: 2.5px solid var(--acao);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{ transition-duration:.001ms !important; animation-duration:.001ms !important; }
+  }
+
+  /* ===== APP SHELL ===== */
+  .app{
+    display:flex;
+    min-height:100vh;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar{
+    width: 232px;
+    flex: 0 0 auto;
+    background: var(--petroleo);
+    display:flex;
+    flex-direction:column;
+    transition: width .18s ease;
+    position: sticky;
+    top:0;
+    height:100vh;
+  }
+  .sidebar.collapsed{ width:72px; }
+  .sidebar-top{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    padding: 18px 16px;
+  }
+  .sidebar-brand{
+    display:flex; align-items:center; gap:8px;
+    color:#fff; font-family:'Manrope',sans-serif; font-weight:800; font-size:16px;
+    white-space:nowrap; overflow:hidden;
+  }
+  .sidebar.collapsed .sidebar-brand span.label{ display:none; }
+  .collapse-btn{
+    background: rgba(255,255,255,0.1);
+    border:none; border-radius:6px;
+    width:28px; height:28px;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; flex:0 0 auto;
+  }
+  .sidebar-nav{
+    flex:1;
+    padding: 6px 10px;
+    display:flex;
+    flex-direction:column;
+    gap: 3px;
+    overflow-y:auto;
+  }
+  .nav-btn{
+    display:flex; align-items:center; gap:12px;
+    background:none; border:none;
+    color: rgba(255,255,255,0.82);
+    padding: 11px 12px;
+    border-radius: 8px;
+    font-size: 14px; font-weight:500;
+    text-align:left;
+    position:relative;
+    white-space:nowrap;
+  }
+  .nav-btn .nav-icon{ flex:0 0 auto; width:20px; height:20px; display:flex; align-items:center; justify-content:center; }
+  .nav-btn.active{ background: rgba(255,255,255,0.12); color:#fff; }
+  .nav-btn.active::before{
+    content:'';
+    position:absolute; left:-10px; top:8px; bottom:8px; width:3px;
+    background: var(--acao); border-radius: 2px;
+  }
+  .nav-btn:hover{ background: rgba(255,255,255,0.08); }
+  .sidebar.collapsed .nav-btn span.label{ display:none; }
+  .nav-badge{
+    margin-left:auto;
+    background: var(--ambar);
+    color:#fff;
+    font-size: 11px; font-weight:700;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .sidebar.collapsed .nav-badge{ position:absolute; top:4px; right:4px; margin-left:0; }
+
+  .sidebar-status{
+    padding: 14px 16px 18px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+  }
+  .status-toggle{
+    display:flex; align-items:center; gap:8px;
+    background: rgba(255,255,255,0.08);
+    border:none; border-radius: 999px;
+    padding: 8px 12px;
+    color:#fff; font-size:13px; font-weight:600;
+    width:100%;
+  }
+  .status-dot{ width:9px; height:9px; border-radius:50%; background: var(--sucesso); flex:0 0 auto; }
+  .status-toggle.ausente .status-dot{ background: rgba(255,255,255,0.4); }
+  .sidebar.collapsed .status-toggle span.label{ display:none; }
+
+  /* ===== MAIN ===== */
+  .main{
+    flex:1;
+    min-width:0;
+    padding: 28px 34px 40px;
+  }
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  /* ===== DASHBOARD VIEW ===== */
+  .dash-header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom: 24px;
+    flex-wrap:wrap; gap:14px;
+  }
+  .dash-header h1{ font-size:22px; }
+  .dash-header .sub{ color: var(--cinza-sec); font-size:13.5px; margin-top:2px; }
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    border:none; border-radius: var(--radius-btn);
+    padding: 11px 18px;
+    font-size: 14px; font-weight:700;
+    white-space:nowrap;
+  }
+  .btn-primary{ background: var(--acao); color:#fff; }
+  .btn-primary:hover{ background: var(--acao-escuro); }
+  .btn-primary:disabled{ background:#D6DADD; color:#8A9096; cursor:not-allowed; }
+  .btn-dark{ background: var(--petroleo); color:#fff; }
+  .btn-dark:hover{ background: var(--petroleo-escuro); }
+  .btn-outline{ background:#fff; color: var(--cinza-texto); border:1px solid var(--cinza-borda); }
+  .btn-outline:hover{ background: var(--cinza-fundo); }
+  .btn-text{ background:none; color: var(--acao-escuro); font-weight:700; padding:6px 4px; text-decoration:underline; }
+
+  .kpi-grid{
+    display:grid; grid-template-columns: repeat(3, 1fr); gap:16px;
+    margin-bottom: 30px;
+  }
+  .kpi-card{
+    background:#fff; border:1px solid var(--cinza-borda); border-radius: var(--radius-card);
+    padding: 18px 20px;
+  }
+  .kpi-card .kpi-icon{ color: var(--cinza-sec); margin-bottom:10px; }
+  .kpi-card .kpi-num{ font-family:'Manrope',sans-serif; font-size:32px; font-weight:800; color: var(--petroleo); }
+  .kpi-card.warn .kpi-num{ color: var(--ambar); }
+  .kpi-card .kpi-label{ font-size:12.5px; color: var(--cinza-sec); letter-spacing:.02em; margin-top:2px; }
+
+  .panel{ background:#fff; border:1px solid var(--cinza-borda); border-radius: var(--radius-card); overflow:hidden; }
+  .panel-header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 16px 20px; border-bottom:1px solid var(--cinza-borda);
+  }
+  .panel-header h2{ font-size:15.5px; }
+
+  table{ width:100%; border-collapse:collapse; }
+  thead th{
+    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em;
+    color: var(--cinza-sec); background: var(--cinza-fundo);
+    padding: 10px 20px; font-weight:600;
+  }
+  tbody td{ padding: 13px 20px; border-top:1px solid var(--cinza-borda); font-size:14px; }
+  tbody tr{ cursor:pointer; }
+  tbody tr:hover{ background: var(--cinza-fundo); }
+  .motivo-cell{ max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .empty-note{ padding: 26px 20px; color: var(--cinza-sec); font-size:14px; text-align:center; }
+
+  /* ===== ATENDIMENTO VIEW (split-screen) ===== */
+  .atendimento-topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    background:#fff; border:1px solid var(--cinza-borda); border-radius: var(--radius-card);
+    padding: 12px 18px; margin-bottom:16px;
+  }
+  .atd-patient{ font-weight:700; font-size:15px; }
+  .atd-patient .tutor{ font-weight:400; color: var(--cinza-sec); font-size:13px; margin-left:8px; }
+  .atd-timer{ font-family:'Manrope',sans-serif; font-weight:700; color: var(--acao-escuro); font-size:15px; }
+
+  .split{
+    display:grid;
+    grid-template-columns: 40% 60%;
+    gap: 18px;
+    align-items:start;
+  }
+  .col-left, .col-right{ min-width:0; }
+
+  .video-box{
+    background:#0F2B31;
+    border-radius: var(--radius-card);
+    aspect-ratio: 16/9;
+    position:relative;
+    display:flex; align-items:center; justify-content:center;
+    color: rgba(255,255,255,0.55);
+    overflow:hidden;
+  }
+  .video-box .video-label{ font-size:13px; }
+  .video-controls{
+    position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+    display:flex; gap:8px;
+    opacity:0; transition: opacity .15s ease;
+  }
+  .video-box:hover .video-controls{ opacity:1; }
+  .vc-btn{
+    width:36px; height:36px; border-radius:50%;
+    background: rgba(255,255,255,0.15); border:none; color:#fff;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .conn-banner{
+    background: var(--ambar-bg); border:1px solid var(--ambar-borda); color:#7A5410;
+    font-size:12.5px; font-weight:600; text-align:center;
+    padding:7px; border-radius:8px; margin-top:8px; display:none;
+  }
+  .conn-banner.show{ display:block; }
+
+  .pet-summary{
+    background:#fff; border:1px solid var(--cinza-borda); border-radius: var(--radius-card);
+    padding:16px 18px; margin-top:14px;
+  }
+  .pet-summary h3{ font-size:14.5px; margin-bottom:12px; }
+  .pet-grid{ display:grid; grid-template-columns:1fr 1fr; gap: 12px 16px; }
+  .pet-field .lbl{ font-size:11.5px; color: var(--cinza-sec); text-transform:uppercase; letter-spacing:.03em; }
+  .pet-field .val{ font-size:14px; margin-top:2px; }
+  .pet-field.flag .val{ background: var(--ambar-bg); color:#7A5410; padding:2px 8px; border-radius:6px; display:inline-block; }
+  .pet-history-link{ margin-top:12px; display:inline-block; font-size:13px; font-weight:700; color:var(--acao-escuro); }
+
+  .record-panel{ background:#fff; border:1px solid var(--cinza-borda); border-radius: var(--radius-card); padding: 18px 20px; }
+  .record-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .record-header h2{ font-size:15.5px; }
+  .autosave{ font-size:12px; color: var(--cinza-sec); }
+  .autosave .dot{ display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--sucesso); margin-right:5px; }
+
+  .field-group{ margin-bottom:18px; }
+  .field-group label{ display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+  .field-group textarea{
+    width:100%; border:1px solid var(--cinza-borda); border-radius:8px;
+    padding: 10px 12px; font-size:14px; color: var(--cinza-texto);
+    resize: vertical; min-height:52px; background:#fff;
+  }
+  .field-group textarea:focus{ border-color: var(--acao); }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .chip{
+    background: var(--cinza-fundo); border:1px solid var(--cinza-borda);
+    border-radius: 999px; padding: 5px 12px; font-size:12px; color: var(--cinza-texto);
+  }
+  .chip:hover{ background:#EAF7F8; border-color: var(--acao); color: var(--acao-escuro); }
+
+  .rx-row{ display:grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap:8px; margin-bottom:8px; align-items:center; }
+  .rx-row input{
+    border:1px solid var(--cinza-borda); border-radius:6px; padding:8px 10px; font-size:13px; width:100%;
+  }
+  .rx-remove{ background:none; border:none; color:var(--cinza-sec); font-size:16px; width:28px; height:28px; }
+  .rx-remove:hover{ color: var(--ambar); }
+  .rx-add{ font-size:12.5px; font-weight:700; color: var(--acao-escuro); background:none; border:none; padding:4px 0; }
+
+  .record-footer{
+    display:flex; align-items:center; justify-content:flex-end; gap:10px;
+    padding-top: 14px; border-top:1px solid var(--cinza-borda); margin-top: 6px;
+    flex-wrap:wrap;
+  }
+  .golden-rule-note{
+    font-size:12px; color: var(--cinza-sec); margin-top:10px; text-align:center;
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(11,34,40,0.45);
+    display:none; align-items:center; justify-content:center; z-index:50;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal-box{
+    background:#fff; border-radius:12px; padding:24px; width:380px; max-width:90vw;
+  }
+  .modal-box h3{ font-size:16px; margin-bottom:8px; }
+  .modal-box p{ font-size:13.5px; color: var(--cinza-sec); margin-bottom:18px; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:10px; }
+
+  /* ===== HISTÓRICO VIEW ===== */
+  .search-bar{
+    display:flex; align-items:center; gap:10px;
+    background:#fff; border:1.5px solid var(--cinza-borda); border-radius:10px;
+    padding: 10px 16px; margin-bottom:14px;
+  }
+  .search-bar input{ border:none; outline:none; flex:1; font-size:14.5px; }
+  .search-bar:focus-within{ border-color: var(--acao); }
+  .filter-chips{ display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap; }
+  .filter-chip{
+    background:#fff; border:1px solid var(--cinza-borda); border-radius:999px;
+    padding:6px 14px; font-size:12.5px; font-weight:600; color: var(--cinza-sec);
+  }
+  .filter-chip.active{ background: var(--petroleo); border-color:var(--petroleo); color:#fff; }
+
+  .hist-layout{ display:grid; grid-template-columns: 300px 1fr; gap:20px; align-items:start; }
+  .patient-list{ display:flex; flex-direction:column; gap:8px; }
+  .patient-item{
+    background:#fff; border:1px solid var(--cinza-borda); border-radius:10px;
+    padding:12px 14px; display:flex; gap:10px; align-items:center; cursor:pointer;
+  }
+  .patient-item.active{ border-color: var(--acao); background:#F2FBFB; }
+  .avatar-sm{ width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; flex:0 0 auto; }
+  .avatar-sm.dog{ background:#DFF0FF; } .avatar-sm.cat{ background:#E8FBF2; }
+  .p-name{ font-weight:700; font-size:14px; }
+  .p-meta{ font-size:12px; color: var(--cinza-sec); }
+
+  .timeline-panel{ background:#fff; border:1px solid var(--cinza-borda); border-radius:10px; padding:20px; }
+  .timeline-head{ margin-bottom:16px; }
+  .timeline-head h2{ font-size:17px; }
+  .timeline-head .tutor-line{ font-size:13px; color: var(--cinza-sec); margin-top:2px; }
+
+  .timeline{ position:relative; padding-left:22px; }
+  .timeline::before{ content:''; position:absolute; left:6px; top:6px; bottom:6px; width:2px; background: var(--cinza-borda); }
+  .t-item{ position:relative; margin-bottom:14px; }
+  .t-dot{ position:absolute; left:-22px; top:16px; width:11px; height:11px; border-radius:50%; background: var(--acao); border:2px solid #fff; box-shadow:0 0 0 1px var(--acao); }
+  .t-card{ background: var(--cinza-fundo); border-radius:10px; padding:14px 16px; cursor:pointer; }
+  .t-date{ font-size:12px; color: var(--cinza-sec); font-weight:600; }
+  .t-title{ font-weight:700; font-size:14px; margin-top:2px; }
+  .t-summary{ font-size:13px; color: var(--cinza-sec); margin-top:3px; }
+  .t-detail{ display:none; margin-top:12px; padding-top:12px; border-top:1px solid var(--cinza-borda); font-size:13.5px; }
+  .t-item.open .t-detail{ display:block; }
+  .t-detail p{ margin-bottom:8px; }
+  .t-detail strong{ color: var(--cinza-texto); }
+  .t-actions{ display:flex; gap:14px; margin-top:10px; }
+  .t-actions a{ font-size:12.5px; font-weight:700; color: var(--acao-escuro); text-decoration:underline; }
+
+  @media (max-width: 1080px){
+    .split{ grid-template-columns: 1fr; }
+    .hist-layout{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ A) SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="15.5" r="5" fill="#0EA5B0"/><circle cx="5.5" cy="9" r="2.2" fill="#0EA5B0"/><circle cx="9.5" cy="5.5" r="2.2" fill="#0EA5B0"/><circle cx="14.5" cy="5.5" r="2.2" fill="#0EA5B0"/><circle cx="18.5" cy="9" r="2.2" fill="#0EA5B0"/></svg>
+        <span class="label">VetRemoto</span>
+      </div>
+      <button class="collapse-btn" id="collapseBtn" aria-label="Recolher menu">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebarNav">
+      <button class="nav-btn active" data-view="dashboard">
+        <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="1.6" stroke="#fff" stroke-width="1.8"/><rect x="13" y="3" width="8" height="8" rx="1.6" stroke="#fff" stroke-width="1.8"/><rect x="3" y="13" width="8" height="8" rx="1.6" stroke="#fff" stroke-width="1.8"/><rect x="13" y="13" width="8" height="8" rx="1.6" stroke="#fff" stroke-width="1.8"/></svg></span>
+        <span class="label">Dashboard</span>
+      </button>
+      <button class="nav-btn" data-view="agenda">
+        <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="15" rx="2.2" stroke="#fff" stroke-width="1.8"/><line x1="4" y1="9.5" x2="20" y2="9.5" stroke="#fff" stroke-width="1.8"/><line x1="8" y1="3" x2="8" y2="7" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><line x1="16" y1="3" x2="16" y2="7" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span class="label">Agenda</span>
+      </button>
+      <button class="nav-btn" data-view="fila">
+        <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#fff" stroke-width="1.8"/><path d="M12 7v5l3.5 2" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="label">Fila de Espera</span>
+        <span class="nav-badge">3</span>
+      </button>
+      <button class="nav-btn" data-view="atendimento">
+        <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="17" rx="2" stroke="#fff" stroke-width="1.8"/><line x1="7.5" y1="9" x2="16.5" y2="9" stroke="#fff" stroke-width="1.6"/><line x1="7.5" y1="12.5" x2="16.5" y2="12.5" stroke="#fff" stroke-width="1.6"/><line x1="7.5" y1="16" x2="13" y2="16" stroke="#fff" stroke-width="1.6"/></svg></span>
+        <span class="label">Prontuários</span>
+      </button>
+      <button class="nav-btn" data-view="historico">
+        <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#fff" stroke-width="1.8"/><path d="M8 4.5a8.4 8.4 0 0 0-3 3" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M4.6 8 3 7.6 3.4 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="label">Histórico de Pacientes</span>
+      </button>
+      <button class="nav-btn" data-view="documentos">
+        <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 3.5h7l4 4V20a1.3 1.3 0 0 1-1.3 1.3H7A1.3 1.3 0 0 1 5.7 20V4.8A1.3 1.3 0 0 1 7 3.5z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3.5V8h4" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+        <span class="label">Documentos</span>
+      </button>
+      <button class="nav-btn" data-view="perfil">
+        <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.5" r="3.6" stroke="#fff" stroke-width="1.8"/><path d="M5 20c1.2-4 4.2-6 7-6s5.8 2 7 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+        <span class="label">Perfil</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-status">
+      <button class="status-toggle" id="statusToggle">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="label" id="statusLabel">Disponível para atendimento</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN CONTENT ============ -->
+  <main class="main">
+
+    <!-- ===== B) DASHBOARD VIEW ===== -->
+    <section class="view active" id="view-dashboard">
+      <div class="dash-header">
+        <div>
+          <h1>Olá, Dr. Felipe</h1>
+          <div class="sub">Seu turno de hoje começou às 08h00</div>
+        </div>
+        <button class="btn btn-primary" onclick="goToView('atendimento')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Assumir próximo da fila
+        </button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="15" rx="2" stroke="#6B7580" stroke-width="1.6"/><line x1="4" y1="9.5" x2="20" y2="9.5" stroke="#6B7580" stroke-width="1.6"/></svg></div>
+          <div class="kpi-num">12</div>
+          <div class="kpi-label">Consultas hoje</div>
+        </div>
+        <div class="kpi-card warn">
+          <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#6B7580" stroke-width="1.6"/><path d="M12 7v5l3.5 2" stroke="#6B7580" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div class="kpi-num">3</div>
+          <div class="kpi-label">Pacientes na fila</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#6B7580" stroke-width="1.6"/><path d="M12 7.5v5l3 1.5" stroke="#6B7580" stroke-width="1.6" stroke-linecap="round"/></svg></div>
+          <div class="kpi-num">8 min</div>
+          <div class="kpi-label">Tempo médio de atendimento</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Próximos atendimentos da sua agenda</h2>
+          <button class="btn-text" onclick="goToView('agenda')">Ver agenda completa</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Pet</th><th>Espécie</th><th>Horário</th><th>Motivo</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr onclick="goToView('atendimento')">
+              <td>Rex</td><td>Cachorro</td><td>14h30</td>
+              <td class="motivo-cell" title="Vômito e falta de apetite">Vômito e falta de apetite</td>
+              <td><button class="btn-text">Ver detalhes</button></td>
+            </tr>
+            <tr onclick="goToView('atendimento')">
+              <td>Mimi</td><td>Gato</td><td>15h00</td>
+              <td class="motivo-cell" title="Retorno — acompanhamento de dermatite">Retorno — acompanhamento de dermatite</td>
+              <td><button class="btn-text">Ver detalhes</button></td>
+            </tr>
+            <tr onclick="goToView('atendimento')">
+              <td>Thor</td><td>Cachorro</td><td>15h30</td>
+              <td class="motivo-cell" title="Coceira excessiva e queda de pelo">Coceira excessiva e queda de pelo</td>
+              <td><button class="btn-text">Ver detalhes</button></td>
+            </tr>
+            <tr onclick="goToView('atendimento')">
+              <td>Luna</td><td>Gato</td><td>16h00</td>
+              <td class="motivo-cell" title="Orientação sobre alimentação">Orientação sobre alimentação</td>
+              <td><button class="btn-text">Ver detalhes</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== C) ATENDIMENTO — SPLIT SCREEN ===== -->
+    <section class="view" id="view-atendimento">
+      <div class="atendimento-topbar">
+        <div class="atd-patient">Rex <span class="tutor">Tutora: Marisa Oliveira</span></div>
+        <div class="atd-timer" id="timer">00:00</div>
+        <button class="btn btn-outline" onclick="goToView('dashboard')">Minimizar</button>
+      </div>
+
+      <div class="split">
+        <!-- Coluna esquerda: telemedicina + contexto -->
+        <div class="col-left">
+          <h2 style="font-size:14.5px; margin-bottom:8px; color:var(--cinza-sec); font-weight:600;">Atendimento em vídeo</h2>
+          <div class="video-box">
+            <span class="video-label">Chamada de vídeo em andamento</span>
+            <div class="video-controls">
+              <button class="vc-btn" aria-label="Mudo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 9v3a3 3 0 0 0 6 0V6a3 3 0 0 0-6 0" stroke="#fff" stroke-width="1.7"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+              <button class="vc-btn" aria-label="Câmera"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="12" height="10" rx="2" stroke="#fff" stroke-width="1.7"/><path d="M15 10l6-3v10l-6-3" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg></button>
+              <button class="vc-btn" style="background:#B5391A;" aria-label="Encerrar chamada" onclick="toggleConnBanner()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 15c5-4 11-4 16 0M4 15l3-1M20 15l-3-1" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+            </div>
+          </div>
+          <div class="conn-banner" id="connBanner">Conexão instável — mudando para chat</div>
+
+          <div class="pet-summary">
+            <h3>Sobre o Rex</h3>
+            <div class="pet-grid">
+              <div class="pet-field"><div class="lbl">Espécie</div><div class="val">Cachorro</div></div>
+              <div class="pet-field"><div class="lbl">Raça</div><div class="val">Vira-lata</div></div>
+              <div class="pet-field"><div class="lbl">Idade</div><div class="val">4 anos</div></div>
+              <div class="pet-field"><div class="lbl">Peso</div><div class="val">18 kg</div></div>
+              <div class="pet-field flag" style="grid-column: 1 / -1;">
+                <div class="lbl">Comorbidades</div>
+                <div class="val">Nenhuma registrada</div>
+              </div>
+            </div>
+            <a href="#" class="pet-history-link" onclick="goToView('historico'); return false;">Ver histórico completo do Rex →</a>
+          </div>
+        </div>
+
+        <!-- Coluna direita: prontuário -->
+        <div class="col-right">
+          <div class="record-panel">
+            <div class="record-header">
+              <h2>Prontuário rápido</h2>
+              <span class="autosave"><span class="dot"></span><span id="autosaveText">Salvo às 14h32</span></span>
+            </div>
+
+            <div class="field-group">
+              <label for="queixa">Queixa principal</label>
+              <textarea id="queixa" placeholder="Ex.: Vômito, falta de apetite há 2 dias..." oninput="markSaving()"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label for="anamnese">Anamnese</label>
+              <div class="chips">
+                <button type="button" class="chip" onclick="insertPhrase('anamnese','Tutor relata início dos sintomas há ')">Início dos sintomas há...</button>
+                <button type="button" class="chip" onclick="insertPhrase('anamnese','Sem alterações no apetite ou na sede. ')">Sem alterações no apetite/sede</button>
+              </div>
+              <textarea id="anamnese" placeholder="Histórico relatado pelo tutor..." oninput="markSaving()"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label for="avaliacao">Avaliação clínica</label>
+              <div class="chips">
+                <button type="button" class="chip" onclick="insertPhrase('avaliacao','Sem alterações relevantes ao exame visual. ')">Sem alterações ao exame</button>
+                <button type="button" class="chip" onclick="insertPhrase('avaliacao','Animal alerta e responsivo durante a consulta. ')">Animal alerta e responsivo</button>
+              </div>
+              <textarea id="avaliacao" placeholder="O que foi possível observar durante o vídeo..." oninput="markSaving()"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label for="diagnostico">Diagnóstico (suspeita/orientação)</label>
+              <textarea id="diagnostico" placeholder="Suspeita clínica com base no relato..." oninput="markSaving()"></textarea>
+            </div>
+
+            <div class="field-group">
+              <label for="conduta">Conduta recomendada</label>
+              <div class="chips">
+                <button type="button" class="chip" onclick="insertPhrase('conduta','Orientado retorno em 7 dias caso sem melhora. ')">Retorno em 7 dias se sem melhora</button>
+                <button type="button" class="chip" onclick="insertPhrase('conduta','Recomendado encaminhamento à clínica presencial. ')">Encaminhar à clínica presencial</button>
+              </div>
+              <textarea id="conduta" placeholder="Orientações passadas ao tutor..." oninput="markSaving()"></textarea>
+            </div>
+
+            <div class="field-group" id="rxGroup">
+              <label>Prescrição</label>
+              <div id="rxRows">
+                <div class="rx-row">
+                  <input type="text" placeholder="Medicamento" oninput="markSaving()">
+                  <input type="text" placeholder="Dosagem" oninput="markSaving()">
+                  <input type="text" placeholder="Frequência" oninput="markSaving()">
+                  <input type="text" placeholder="Duração" oninput="markSaving()">
+                  <button type="button" class="rx-remove" onclick="removeRx(this)" aria-label="Remover item">×</button>
+                </div>
+              </div>
+              <button type="button" class="rx-add" onclick="addRx()">+ Adicionar item</button>
+            </div>
+
+            <div class="record-footer">
+              <button class="btn btn-outline">Salvar rascunho</button>
+              <button class="btn btn-primary" id="pdfBtn" onclick="alert('Gerando pré-visualização da prescrição em PDF...')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M7 3.5h7l4 4V20a1.3 1.3 0 0 1-1.3 1.3H7A1.3 1.3 0 0 1 5.7 20V4.8A1.3 1.3 0 0 1 7 3.5z" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg>
+                Gerar Prescrição em PDF
+              </button>
+              <button class="btn btn-dark" onclick="openModal()" title="Atalho: Ctrl+Enter">Encerrar Atendimento</button>
+            </div>
+            <p class="golden-rule-note">Este atendimento é remoto e não substitui avaliação presencial em caso de emergência.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== D) HISTÓRICO DE PACIENTES ===== -->
+    <section class="view" id="view-historico">
+      <h1 style="font-size:20px; margin-bottom:16px;">Histórico de Pacientes</h1>
+
+      <div class="search-bar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#6B7580" stroke-width="1.8"/><line x1="16.2" y1="16.2" x2="21" y2="21" stroke="#6B7580" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <input type="text" id="patientSearch" placeholder="Buscar por nome do pet ou do tutor..." oninput="filterPatients()">
+      </div>
+      <div class="filter-chips">
+        <button class="filter-chip active">Meus pacientes</button>
+        <button class="filter-chip">Todos os atendidos por mim</button>
+        <button class="filter-chip">Últimos 30 dias</button>
+        <button class="filter-chip">Últimos 6 meses</button>
+      </div>
+
+      <div class="hist-layout">
+        <div class="patient-list" id="patientList">
+          <div class="patient-item active" data-patient="rex" onclick="selectPatient('rex')">
+            <span class="avatar-sm dog">🐶</span>
+            <div><div class="p-name">Rex</div><div class="p-meta">Marisa Oliveira · 14 ago 2026</div></div>
+          </div>
+          <div class="patient-item" data-patient="mimi" onclick="selectPatient('mimi')">
+            <span class="avatar-sm cat">🐱</span>
+            <div><div class="p-name">Mimi</div><div class="p-meta">Marisa Oliveira · 02 ago 2026</div></div>
+          </div>
+          <div class="patient-item" data-patient="thor" onclick="selectPatient('thor')">
+            <span class="avatar-sm dog">🐶</span>
+            <div><div class="p-name">Thor</div><div class="p-meta">João Souza · 20 jul 2026</div></div>
+          </div>
+        </div>
+
+        <div class="timeline-panel">
+          <div class="timeline-head" id="timelineHead">
+            <h2>Rex — Cachorro, Vira-lata, 4 anos</h2>
+            <div class="tutor-line">Tutor: Marisa Oliveira</div>
+          </div>
+
+          <div class="timeline" id="timelineList">
+            <div class="t-item open">
+              <span class="t-dot"></span>
+              <div class="t-card" onclick="toggleTimeline(this)">
+                <div class="t-date">14 de agosto de 2026 — Consulta com Dr. Felipe</div>
+                <div class="t-title">Vômito e falta de apetite</div>
+                <div class="t-summary">Orientado jejum de 12h e reavaliação em 48h</div>
+                <div class="t-detail">
+                  <p><strong>Anamnese:</strong> Tutor relata início dos sintomas há 2 dias, sem outras alterações.</p>
+                  <p><strong>Avaliação:</strong> Animal alerta e responsivo durante a consulta em vídeo.</p>
+                  <p><strong>Diagnóstico:</strong> Suspeita de indisposição gástrica leve.</p>
+                  <p><strong>Conduta:</strong> Orientado jejum de 12h e reavaliação em 48h caso sem melhora.</p>
+                  <div class="t-actions">
+                    <a href="#" onclick="return false;">Ver prontuário completo</a>
+                    <a href="#" onclick="return false;">Baixar prescrição PDF</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="t-item">
+              <span class="t-dot"></span>
+              <div class="t-card" onclick="toggleTimeline(this)">
+                <div class="t-date">02 de junho de 2026 — Consulta com Dra. Ana</div>
+                <div class="t-title">Retorno de vacinação — orientação geral</div>
+                <div class="t-summary">Sem intercorrências, tutor orientado sobre calendário vacinal</div>
+                <div class="t-detail">
+                  <p><strong>Anamnese:</strong> Consulta de rotina, sem queixas do tutor.</p>
+                  <p><strong>Avaliação:</strong> Sem alterações relevantes ao exame visual.</p>
+                  <p><strong>Diagnóstico:</strong> Não se aplica.</p>
+                  <p><strong>Conduta:</strong> Reforçada orientação sobre calendário de vacinação anual.</p>
+                  <div class="t-actions">
+                    <a href="#" onclick="return false;">Ver prontuário completo</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Placeholder simples para itens não detalhados nesta entrega ===== -->
+    <section class="view" id="view-agenda"><h1 style="font-size:20px;">Agenda</h1><p style="color:var(--cinza-sec); margin-top:10px;">Visualização completa da agenda — fora do escopo deste protótipo.</p></section>
+    <section class="view" id="view-fila"><h1 style="font-size:20px;">Fila de Espera</h1><p style="color:var(--cinza-sec); margin-top:10px;">Lista de pacientes aguardando atendimento por demanda — fora do escopo deste protótipo.</p></section>
+    <section class="view" id="view-documentos"><h1 style="font-size:20px;">Documentos</h1><p style="color:var(--cinza-sec); margin-top:10px;">Central de documentos emitidos — fora do escopo deste protótipo.</p></section>
+    <section class="view" id="view-perfil"><h1 style="font-size:20px;">Perfil</h1><p style="color:var(--cinza-sec); margin-top:10px;">Dados profissionais e CRMV — fora do escopo deste protótipo.</p></section>
+
+  </main>
+</div>
+
+<!-- ===== MODAL: Encerrar Atendimento ===== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <h3>Encerrar este atendimento?</h3>
+    <p>O prontuário será salvo e a consulta será finalizada.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-dark" onclick="confirmEnd()">Confirmar e encerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---- Navegação da sidebar ----
+  const navButtons = document.querySelectorAll('.nav-btn');
+  navButtons.forEach(btn => {
+    btn.addEventListener('click', () => goToView(btn.dataset.view));
+  });
+  function goToView(view){
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    const target = document.getElementById('view-' + view);
+    if(target) target.classList.add('active');
+    navButtons.forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    if(view === 'atendimento') startTimer();
+  }
+
+  // ---- Colapsar sidebar ----
+  document.getElementById('collapseBtn').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  });
+
+  // ---- Status Disponível/Ausente ----
+  const statusToggle = document.getElementById('statusToggle');
+  statusToggle.addEventListener('click', () => {
+    const ausente = statusToggle.classList.toggle('ausente');
+    document.getElementById('statusLabel').textContent = ausente ? 'Ausente no momento' : 'Disponível para atendimento';
+  });
+
+  // ---- Cronômetro do atendimento ----
+  let timerInterval, seconds = 0, timerStarted = false;
+  function startTimer(){
+    if(timerStarted) return;
+    timerStarted = true;
+    timerInterval = setInterval(() => {
+      seconds++;
+      const m = String(Math.floor(seconds/60)).padStart(2,'0');
+      const s = String(seconds%60).padStart(2,'0');
+      document.getElementById('timer').textContent = m + ':' + s;
+    }, 1000);
+  }
+
+  // ---- Banner de conexão instável (demo) ----
+  function toggleConnBanner(){
+    document.getElementById('connBanner').classList.toggle('show');
+  }
+
+  // ---- Auto-save simulado ----
+  let saveTimeout;
+  function markSaving(){
+    const el = document.getElementById('autosaveText');
+    el.textContent = 'Salvando...';
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2,'0');
+      const m = String(now.getMinutes()).padStart(2,'0');
+      el.textContent = 'Salvo às ' + h + 'h' + m;
+    }, 900);
+  }
+
+  // ---- Chips de frase pronta ----
+  function insertPhrase(fieldId, phrase){
+    const field = document.getElementById(fieldId);
+    field.value += (field.value ? '' : '') + phrase;
+    field.focus();
+    markSaving();
+  }
+
+  // ---- Linhas de prescrição ----
+  function addRx(){
+    const row = document.createElement('div');
+    row.className = 'rx-row';
+    row.innerHTML = `
+      <input type="text" placeholder="Medicamento" oninput="markSaving()">
+      <input type="text" placeholder="Dosagem" oninput="markSaving()">
+      <input type="text" placeholder="Frequência" oninput="markSaving()">
+      <input type="text" placeholder="Duração" oninput="markSaving()">
+      <button type="button" class="rx-remove" onclick="removeRx(this)" aria-label="Remover item">×</button>`;
+    document.getElementById('rxRows').appendChild(row);
+  }
+  function removeRx(btn){
+    const rows = document.getElementById('rxRows');
+    if(rows.children.length > 1){ btn.closest('.rx-row').remove(); }
+  }
+
+  // ---- Modal de encerrar atendimento ----
+  function openModal(){ document.getElementById('modalOverlay').classList.add('show'); }
+  function closeModal(){ document.getElementById('modalOverlay').classList.remove('show'); }
+  function confirmEnd(){
+    closeModal();
+    clearInterval(timerInterval);
+    timerStarted = false; seconds = 0;
+    document.getElementById('timer').textContent = '00:00';
+    goToView('dashboard');
+  }
+  // Atalho Ctrl+Enter para encerrar atendimento
+  document.addEventListener('keydown', (e) => {
+    if((e.ctrlKey || e.metaKey) && e.key === 'Enter' && document.getElementById('view-atendimento').classList.contains('active')){
+      e.preventDefault();
+      openModal();
+    }
+  });
+
+  // ---- Histórico: busca e seleção de paciente ----
+  const patients = {
+    rex:  { title:'Rex — Cachorro, Vira-lata, 4 anos', tutor:'Marisa Oliveira' },
+    mimi: { title:'Mimi — Gata, Siamês, 3 anos', tutor:'Marisa Oliveira' },
+    thor: { title:'Thor — Cachorro, Labrador, 6 anos', tutor:'João Souza' }
+  };
+  function selectPatient(key){
+    document.querySelectorAll('.patient-item').forEach(i => i.classList.toggle('active', i.dataset.patient === key));
+    const p = patients[key];
+    document.querySelector('#timelineHead h2').textContent = p.title;
+    document.querySelector('#timelineHead .tutor-line').textContent = 'Tutor: ' + p.tutor;
+  }
+  function filterPatients(){
+    const q = document.getElementById('patientSearch').value.toLowerCase();
+    document.querySelectorAll('.patient-item').forEach(item => {
+      const text = item.textContent.toLowerCase();
+      item.style.display = text.includes(q) ? 'flex' : 'none';
+    });
+  }
+  function toggleTimeline(card){
+    card.closest('.t-item').classList.toggle('open');
+  }
+</script>
+
+</body>
+</html>

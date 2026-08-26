@@ -1,0 +1,76 @@
+﻿# ============================================================
+# VetRemoto — Perfil DEV (ambiente local)
+# ============================================================
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/vetremoto_dev
+    username: vetremoto
+    password: vetremoto
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      # Executa SET LOCAL app.current_tenant_id ao iniciar conexao
+      connection-init-sql: SELECT 1
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true         # SQL formatado em dev para legibilidade
+        show_sql: false
+
+  # ============================================================
+  # AUTH — MVP: JWT emitido e validado pela propria aplicacao.
+  #
+  # Para migrar para AWS Cognito (V2/V3), basta trocar issuer-uri
+  # no application-prod.yml para:
+  #   https://cognito-idp.{regiao}.amazonaws.com/{pool-id}
+  # O Resource Server nao muda — apenas o emissor do token muda.
+  # ============================================================
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080
+          # Em dev, a propria app e o emissor do JWT.
+          # jwk-set-uri sera configurado automaticamente via issuer-uri.
+
+# ============================================================
+# JWT — configuracoes do emissor proprio (apenas MVP/dev)
+# ============================================================
+vetremoto:
+  security:
+    jwt:
+      # Chave RSA assimetrica (par gerado no startup em dev; em prod, via Secrets Manager)
+      # Uso de RSA (nao HMAC) garante compatibilidade com Cognito no futuro.
+      private-key-path: classpath:keys/dev-private.pem
+      public-key-path: classpath:keys/dev-public.pem
+      access-token-expiration-seconds: 900       # 15 minutos
+      refresh-token-expiration-seconds: 604800   # 7 dias
+    mfa:
+      enabled: false       # Desabilitado em dev para agilidade
+
+  # Configuracoes de tenant
+  tenant:
+    header: X-Tenant-ID   # Header alternativo (apenas dev/debug; em prod, sempre via JWT)
+
+# Swagger habilitado em dev
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    com.vetremoto: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE   # Log de parametros SQL

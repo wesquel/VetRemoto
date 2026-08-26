@@ -1,0 +1,84 @@
+﻿# ============================================================
+# VetRemoto — Perfil PROD (ECS Fargate + RDS + ElastiCache)
+# ============================================================
+# SEGREDOS: Nunca hardcoded aqui.
+# Todos os valores sensiveis sao injetados via:
+#   - AWS Secrets Manager (banco, redis, JWT keys)
+#   - Variaveis de ambiente definidas na Task Definition do ECS
+# ============================================================
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      connection-init-sql: SELECT 1
+
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: true
+
+  # ============================================================
+  # AUTH — Producao (MVP): ainda JWT proprio, mas com chaves
+  # gerenciadas via Secrets Manager.
+  #
+  # Quando migrar para AWS Cognito (V2/V3):
+  #   1. Descomentar a linha cognitoIssuerUri abaixo
+  #   2. Comentar a linha atual de issuer-uri
+  #   3. Deletar o JwtTokenProvider — Cognito emite os tokens
+  #   4. Ajustar o JwtAuthenticationConverter para ler
+  #      custom:tenant_id e cognito:groups
+  # Zero mudanca no restante do codigo.
+  # ============================================================
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI}
+          # Cognito (descomentar em V2/V3):
+          # issuer-uri: https://cognito-idp.${AWS_REGION}.amazonaws.com/${COGNITO_POOL_ID}
+
+vetremoto:
+  security:
+    jwt:
+      private-key-path: ${JWT_PRIVATE_KEY_PATH}
+      public-key-path: ${JWT_PUBLIC_KEY_PATH}
+      access-token-expiration-seconds: ${JWT_ACCESS_EXPIRY:900}
+      refresh-token-expiration-seconds: ${JWT_REFRESH_EXPIRY:604800}
+    mfa:
+      enabled: true
+
+  tenant:
+    header: X-Tenant-ID
+
+# Swagger DESABILITADO em producao
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# Actuator: expoe apenas health em producao (metrics via CloudWatch)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: WARN
+    com.vetremoto: INFO
+    org.springframework.security: WARN

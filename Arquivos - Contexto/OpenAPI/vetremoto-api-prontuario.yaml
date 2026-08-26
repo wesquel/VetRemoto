@@ -1,0 +1,501 @@
+openapi: 3.0.3
+
+info:
+  title: VetRemoto API — Domínio de Prontuário e Prescrição
+  version: "1.0.0"
+  description: |
+    Endpoints do domínio **Prontuário e Prescrição** da plataforma
+    VetRemoto — escrita clínica durante o atendimento e consulta do
+    histórico do paciente.
+
+    ## Multi-tenancy invisível
+    `tenant_id` e `vet_id` do ator autenticado nunca são enviados pelo
+    cliente — derivados do token JWT. `pet_id` e `consultation_id` são
+    identificadores de recurso legítimos e continuam sendo enviados
+    normalmente (não são dados de identidade/tenant do requisitante).
+
+    ## Dado clínico sensível
+    Os campos de texto livre (`queixa`, `anamnese`, `avaliacao`,
+    `diagnostico`, `conduta`) são tratados como dado sensível por
+    precaução (mesmo rigor de dado de saúde, ainda que o titular seja o
+    animal e não diretamente o tutor). Acesso é auditado em todo `GET`
+    de prontuário (`audit_logs.action = 'read_sensitive'`), não apenas em
+    escrita.
+
+    ## Regra de um prontuário por consulta
+    Existe no máximo um `medical_record` por `consultation_id`
+    (constraint `UNIQUE` no banco). Tentar criar um segundo retorna
+    `409 Conflict`.
+
+  contact:
+    name: Equipe de Plataforma VetRemoto
+
+servers:
+  - url: https://api.vetremoto.com.br/api/v1
+    description: Produção
+  - url: https://staging-api.vetremoto.com.br/api/v1
+    description: Homologação
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: MedicalRecords
+    description: Prontuário eletrônico gerado durante o atendimento.
+  - name: Prescriptions
+    description: Prescrições emitidas a partir de um prontuário.
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  /medical-records:
+    post:
+      tags: [MedicalRecords]
+      operationId: createMedicalRecord
+      summary: Criar o prontuário de uma consulta
+      x-required-roles: [veterinarian]
+      description: |
+        Cria o prontuário vinculado a uma `consultation_id` já iniciada.
+        `vet_id` e `pet_id` são resolvidos no backend a partir da
+        consulta (não enviados diretamente, exceto `consultation_id`, que
+        é a referência de entrada). Suporta criação incremental: os
+        campos podem vir vazios/parciais aqui e ser completados via
+        `PATCH` (auto-save do formulário de atendimento).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMedicalRecordRequest'
+            example:
+              consultation_id: "018f2c1c-1111-7000-8000-000000000001"
+              queixa: "Vômito e falta de apetite há 2 dias"
+      responses:
+        '201':
+          description: Prontuário criado.
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalRecordResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Consulta (`consultation_id`) não encontrada ou não pertence ao veterinário autenticado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '409':
+          description: Já existe um prontuário para esta consulta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /medical-records/{medicalRecordId}:
+    parameters:
+      - $ref: '#/components/parameters/MedicalRecordIdParam'
+    get:
+      tags: [MedicalRecords]
+      operationId: getMedicalRecord
+      summary: Detalhar um prontuário
+      x-required-roles: [citizen, veterinarian]
+      description: >
+        Acessível pelo tutor dono do pet e pelo veterinário autor (ou
+        outro veterinário do mesmo tenant com necessidade de contexto
+        clínico). Gera evento de auditoria `read_sensitive`.
+
+        `municipal_admin` **não** tem acesso por esta rota — seu acesso ao
+        conteúdo clínico individual é sempre pontual e justificado, através
+        de `POST /medical-records/{medicalRecordId}/break-glass-access`
+        (ver abaixo). Para visão geral, `municipal_admin` consome apenas
+        indicadores agregados (fora do escopo deste domínio de API).
+      responses:
+        '200':
+          description: Prontuário encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalRecordResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [MedicalRecords]
+      operationId: updateMedicalRecord
+      summary: Atualizar campos do prontuário (auto-save)
+      x-required-roles: [veterinarian]
+      description: |
+        Atualização parcial e incremental, chamada repetidamente pelo
+        auto-save da tela de atendimento. Permitida apenas para o
+        veterinário autor, e apenas enquanto a consulta vinculada ainda
+        não foi encerrada — após o encerramento, retorna `409 Conflict`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMedicalRecordRequest'
+      responses:
+        '200':
+          description: Prontuário atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalRecordResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: O atendimento vinculado já foi encerrado; o prontuário não pode mais ser editado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /pets/{petId}/medical-records:
+    get:
+      tags: [MedicalRecords]
+      operationId: listPetMedicalRecords
+      summary: Histórico de prontuários de um pet (timeline)
+      x-required-roles: [citizen, veterinarian]
+      description: >
+        Paginado, mais recente primeiro — alimenta diretamente a timeline
+        da tela "Histórico de Pacientes" do módulo veterinário e a área
+        de histórico do app do cidadão.
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/UUID'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Lista paginada de prontuários do pet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalRecordListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /medical-records/{medicalRecordId}/prescriptions:
+    parameters:
+      - $ref: '#/components/parameters/MedicalRecordIdParam'
+    post:
+      tags: [Prescriptions]
+      operationId: createPrescription
+      summary: Emitir uma prescrição a partir do prontuário
+      x-required-roles: [veterinarian]
+      description: >
+        Cria a prescrição com uma ou mais linhas de medicamento e dispara,
+        de forma assíncrona, a geração do PDF correspondente (ver
+        `GET /prescriptions/{id}/pdf`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePrescriptionRequest'
+            example:
+              items:
+                - medication: "Omeprazol 10mg"
+                  dosage: "1 comprimido"
+                  frequency: "1x ao dia"
+                  duration: "7 dias"
+      responses:
+        '201':
+          description: Prescrição criada (PDF ainda em geração).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /prescriptions/{prescriptionId}:
+    parameters:
+      - $ref: '#/components/parameters/PrescriptionIdParam'
+    get:
+      tags: [Prescriptions]
+      operationId: getPrescription
+      summary: Detalhar uma prescrição
+      x-required-roles: [citizen, veterinarian]
+      responses:
+        '200':
+          description: Prescrição encontrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /prescriptions/{prescriptionId}/pdf:
+    parameters:
+      - $ref: '#/components/parameters/PrescriptionIdParam'
+    get:
+      tags: [Prescriptions]
+      operationId: getPrescriptionPdf
+      summary: Obter o PDF da prescrição
+      x-required-roles: [citizen, veterinarian]
+      description: >
+        Retorna uma URL assinada (S3) de curta duração para download do
+        PDF. Se a geração assíncrona ainda não terminou, retorna
+        `202 Accepted` — o cliente deve tentar novamente após o intervalo
+        indicado em `Retry-After`.
+      responses:
+        '200':
+          description: PDF pronto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionPdfResponse'
+        '202':
+          description: PDF ainda em geração.
+          headers:
+            Retry-After:
+              schema: { type: integer, example: 3 }
+              description: Segundos sugeridos antes de tentar novamente.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    MedicalRecordIdParam:
+      name: medicalRecordId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+
+    PrescriptionIdParam:
+      name: prescriptionId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 0, default: 0 }
+
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+
+    UUID:
+      type: string
+      format: uuid
+      example: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+
+    CreateMedicalRecordRequest:
+      type: object
+      required: [consultation_id]
+      properties:
+        consultation_id: { $ref: '#/components/schemas/UUID' }
+        queixa: { type: string, maxLength: 2000 }
+        anamnese: { type: string, maxLength: 4000 }
+        avaliacao: { type: string, maxLength: 4000 }
+        diagnostico: { type: string, maxLength: 2000 }
+        conduta: { type: string, maxLength: 4000 }
+
+    UpdateMedicalRecordRequest:
+      type: object
+      description: Todos os campos são opcionais — usado pelo auto-save incremental.
+      properties:
+        queixa: { type: string, maxLength: 2000 }
+        anamnese: { type: string, maxLength: 4000 }
+        avaliacao: { type: string, maxLength: 4000 }
+        diagnostico: { type: string, maxLength: 2000 }
+        conduta: { type: string, maxLength: 4000 }
+
+    MedicalRecordResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        tenant_id: { $ref: '#/components/schemas/UUID' }
+        pet_id: { $ref: '#/components/schemas/UUID' }
+        consultation_id: { $ref: '#/components/schemas/UUID' }
+        vet_id: { $ref: '#/components/schemas/UUID' }
+        queixa: { type: string, nullable: true }
+        anamnese: { type: string, nullable: true }
+        avaliacao: { type: string, nullable: true }
+        diagnostico: { type: string, nullable: true }
+        conduta: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    MedicalRecordSummary:
+      type: object
+      description: Versão resumida usada na listagem/timeline (sem os textos completos).
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        vet_id: { $ref: '#/components/schemas/UUID' }
+        queixa: { type: string, nullable: true }
+        conduta_resumo:
+          type: string
+          nullable: true
+          description: Primeiros ~140 caracteres de `conduta`, para exibição em card recolhido.
+        created_at: { type: string, format: date-time }
+
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total_elements: { type: integer }
+        total_pages: { type: integer }
+
+    MedicalRecordListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MedicalRecordSummary'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    PrescriptionItemInput:
+      type: object
+      required: [medication]
+      properties:
+        medication: { type: string, maxLength: 200, example: "Omeprazol 10mg" }
+        dosage: { type: string, maxLength: 100, example: "1 comprimido" }
+        frequency: { type: string, maxLength: 100, example: "1x ao dia" }
+        duration: { type: string, maxLength: 100, example: "7 dias" }
+
+    PrescriptionItemResponse:
+      allOf:
+        - $ref: '#/components/schemas/PrescriptionItemInput'
+        - type: object
+          properties:
+            id: { $ref: '#/components/schemas/UUID' }
+            sort_order: { type: integer }
+
+    CreatePrescriptionRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/PrescriptionItemInput'
+
+    PrescriptionResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        medical_record_id: { $ref: '#/components/schemas/UUID' }
+        issued_by: { $ref: '#/components/schemas/UUID' }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrescriptionItemResponse'
+        pdf_status:
+          type: string
+          enum: [pending, ready, failed]
+        created_at: { type: string, format: date-time }
+
+    PrescriptionPdfResponse:
+      type: object
+      properties:
+        file_url:
+          type: string
+          format: uri
+          description: URL assinada (S3) de curta duração.
+        expires_at:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        validation_errors:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    BadRequest:
+      description: Payload inválido (Bean Validation).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Token JWT ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Usuário autenticado não tem permissão sobre este recurso clínico.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Recurso não encontrado.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

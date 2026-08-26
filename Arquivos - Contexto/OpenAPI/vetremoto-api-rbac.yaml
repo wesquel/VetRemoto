@@ -1,0 +1,518 @@
+openapi: 3.0.3
+
+info:
+  title: VetRemoto API — Domínio de Usuários e Permissões (RBAC)
+  version: "1.0.0"
+  description: |
+    Gestão de usuários, papéis (roles) e permissões da plataforma
+    VetRemoto — cobre tanto a equipe interna de um município
+    (veterinários, coordenador, atendente, admin municipal) quanto a
+    equipe global do fornecedor (Admin da Plataforma, Suporte, Auditor).
+
+    ## Multi-tenancy neste domínio
+    Ao **listar/ler**, o escopo é invisível como de costume (derivado do
+    token). Ao **convidar um usuário ou conceder um papel**, no entanto,
+    o corpo da requisição pode conter um `tenant_id` explícito — isso não
+    quebra a regra de invisibilidade, porque neste caso o `tenant_id` é um
+    atributo do **recurso sendo criado** (o escopo do convite/papel de
+    outro usuário), não uma tentativa do requisitante de mascarar sua
+    própria identidade. Um `municipal_admin` só pode informar o próprio
+    `tenant_id` (validado no backend); apenas `platform_admin` pode
+    convidar para qualquer município ou conceder papéis de escopo global.
+
+  contact:
+    name: Equipe de Plataforma VetRemoto
+
+servers:
+  - url: https://api.vetremoto.com.br/api/v1
+    description: Produção
+  - url: https://staging-api.vetremoto.com.br/api/v1
+    description: Homologação
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Users
+    description: Gestão de usuários (convite, status, papéis).
+  - name: Roles
+    description: Catálogo de papéis e matriz de permissões (RBAC).
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  /users:
+    get:
+      tags: [Users]
+      operationId: listUsers
+      summary: Listar usuários
+      x-required-roles: [platform_admin, municipal_admin]
+      description: >
+        `municipal_admin` vê apenas usuários do próprio `tenant_id`
+        (equipe clínica/administrativa do município). `platform_admin` vê
+        a equipe de escopo global por padrão, e pode filtrar por
+        `tenant_id` para consultar a equipe de um município específico.
+      parameters:
+        - name: tenant_id
+          in: query
+          required: false
+          description: >
+            Apenas efetivo para platform_admin. Para municipal_admin,
+            este parâmetro é ignorado — o escopo é sempre o próprio tenant
+            do token.
+          schema:
+            $ref: '#/components/schemas/UUID'
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Lista paginada de usuários.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /users/invite:
+    post:
+      tags: [Users]
+      operationId: inviteUser
+      summary: Convidar um novo usuário
+      x-required-roles: [platform_admin, municipal_admin]
+      description: >
+        Cria o usuário com status = invited e envia e-mail com link de
+        ativação. Já concede o papel inicial informado. municipal_admin
+        só pode convidar para o próprio tenant_id e apenas papéis
+        tenant-escopados (não pode conceder papéis de escopo global).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteUserRequest'
+            example:
+              email: "paulo.nascimento@fornecedor.com"
+              full_name: "Paulo Nascimento"
+              role_code: "support"
+      responses:
+        '201':
+          description: Convite criado e enviado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Já existe um usuário com este e-mail neste tenant (ou escopo global, se tenant_id omitido).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /users/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserIdParam'
+    get:
+      tags: [Users]
+      operationId: getUser
+      summary: Detalhar um usuário
+      x-required-roles: [platform_admin, municipal_admin]
+      responses:
+        '200':
+          description: Usuário encontrado, incluindo seus papéis ativos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Users]
+      operationId: updateUserStatus
+      summary: Suspender ou reativar um usuário
+      x-required-roles: [platform_admin, municipal_admin]
+      description: >
+        Usado para suspender acesso (ex.: desligamento de um veterinário)
+        ou reativar. Gera evento de auditoria automaticamente
+        (audit_logs, ação sensível de segurança).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: '#/components/schemas/UserStatus'
+      responses:
+        '200':
+          description: Status atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{userId}/roles:
+    parameters:
+      - $ref: '#/components/parameters/UserIdParam'
+    get:
+      tags: [Users]
+      operationId: listUserRoles
+      summary: Listar papéis concedidos a um usuário
+      x-required-roles: [platform_admin, municipal_admin]
+      responses:
+        '200':
+          description: Papéis concedidos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserRoleResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags: [Users]
+      operationId: grantUserRole
+      summary: Conceder um papel a um usuário
+      x-required-roles: [platform_admin, municipal_admin]
+      description: >
+        tenant_id/unit_id aqui descrevem o escopo do papel concedido ao
+        usuário-alvo — municipal_admin só pode conceder papéis escopados
+        ao próprio tenant; tentar conceder um papel de escopo global
+        (tenant_id nulo) retorna 403.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantUserRoleRequest'
+      responses:
+        '201':
+          description: Papel concedido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRoleResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Este usuário já possui exatamente este papel neste escopo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+
+  /users/{userId}/roles/{userRoleId}:
+    parameters:
+      - $ref: '#/components/parameters/UserIdParam'
+      - name: userRoleId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    delete:
+      tags: [Users]
+      operationId: revokeUserRole
+      summary: Revogar um papel de um usuário
+      x-required-roles: [platform_admin, municipal_admin]
+      description: Gera evento de auditoria automaticamente (ação sensível de segurança).
+      responses:
+        '204':
+          description: Papel revogado.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /roles:
+    get:
+      tags: [Roles]
+      operationId: listRoles
+      summary: Listar catálogo de papéis
+      x-required-roles: [platform_admin, municipal_admin]
+      responses:
+        '200':
+          description: Catálogo de papéis disponíveis para concessão.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoleResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /roles/{roleId}/permissions:
+    parameters:
+      - name: roleId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      tags: [Roles]
+      operationId: getRolePermissionMatrix
+      summary: Consultar a matriz de permissões de um papel
+      x-required-roles: [platform_admin, municipal_admin]
+      description: >
+        Retorna, por recurso, se o papel pode ler/escrever/excluir/exportar
+        — alimenta diretamente o modal "Matriz de permissões" do painel do
+        Administrador da Plataforma. Somente leitura (a matriz em si é
+        alterada apenas por migration/seed, não por esta API).
+      responses:
+        '200':
+          description: Matriz de permissões do papel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePermissionMatrixResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UserIdParam:
+      name: userId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 0, default: 0 }
+
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+
+    UUID:
+      type: string
+      format: uuid
+      example: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+
+    UserStatus:
+      type: string
+      enum: [active, inactive, invited, suspended]
+
+    InviteUserRequest:
+      type: object
+      required: [email, full_name, role_code]
+      properties:
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+          maxLength: 200
+        role_code:
+          type: string
+          example: "support"
+        tenant_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+          description: >
+            Obrigatório se role_code for tenant-escopado. Omitido para
+            papéis de escopo global. municipal_admin só pode informar o
+            próprio tenant_id.
+        unit_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+
+    GrantUserRoleRequest:
+      type: object
+      required: [role_code]
+      properties:
+        role_code:
+          type: string
+          example: "veterinarian"
+        tenant_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+        unit_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+
+    UserResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        tenant_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+        full_name: { type: string }
+        email: { type: string, format: email }
+        status: { $ref: '#/components/schemas/UserStatus' }
+        mfa_enabled: { type: boolean }
+        last_login_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    UserDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/UserResponse'
+        - type: object
+          properties:
+            roles:
+              type: array
+              items:
+                $ref: '#/components/schemas/UserRoleResponse'
+
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total_elements: { type: integer }
+        total_pages: { type: integer }
+
+    UserListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    UserRoleResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        user_id: { $ref: '#/components/schemas/UUID' }
+        role_code: { type: string, example: "veterinarian" }
+        tenant_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+        unit_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+        granted_by: { $ref: '#/components/schemas/UUID' }
+        created_at: { type: string, format: date-time }
+
+    RoleResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        code: { type: string, example: "municipal_manager" }
+        description: { type: string }
+
+    PermissionRow:
+      type: object
+      properties:
+        resource_code: { type: string, example: "medical_record" }
+        resource_label: { type: string, example: "Prontuário clínico" }
+        can_read: { type: boolean }
+        can_write: { type: boolean }
+        can_delete: { type: boolean }
+        can_export: { type: boolean }
+
+    RolePermissionMatrixResponse:
+      type: object
+      properties:
+        role_code: { type: string, example: "auditor" }
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PermissionRow'
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        validation_errors:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    BadRequest:
+      description: Payload inválido (Bean Validation).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Token JWT ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: >
+        Usuário autenticado não tem permissão sobre este recurso — inclui
+        tentativas de conceder papel de escopo global ou de operar fora do
+        próprio tenant.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Recurso não encontrado.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

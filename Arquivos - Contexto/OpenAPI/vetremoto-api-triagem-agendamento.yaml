@@ -1,0 +1,615 @@
+openapi: 3.0.3
+
+info:
+  title: VetRemoto API — Domínio de Triagem e Agendamento
+  version: "1.0.0"
+  description: |
+    Endpoints do domínio **Triagem e Agendamento** da plataforma VetRemoto
+    (telemedicina veterinária municipal, SaaS multi-tenant).
+
+    ## Multi-tenancy invisível
+    `tenant_id` e `user_id`/`tutor_id`/`vet_id` do ator autenticado **nunca**
+    são enviados pelo cliente em nenhum payload ou query param. Todos são
+    extraídos pelo backend a partir das claims do token JWT autenticado e
+    aplicados como filtro obrigatório em toda consulta (reforçado por Row
+    Level Security no PostgreSQL como defesa em profundidade — ver seção 10
+    do modelo de dados).
+
+    ## Identificadores
+    Todo campo `id` é descrito como `string` no formato `uuid`. Na
+    implementação, os IDs são gerados como **UUIDv7** (ordenáveis no tempo)
+    na camada de aplicação Java, não via `gen_random_uuid()` do PostgreSQL —
+    decisão tomada para evitar fragmentação de índice B-Tree em tabelas de
+    alto volume de escrita (`appointments`, `usage_events`, `audit_logs`).
+    Do ponto de vista do contrato HTTP, isso é transparente: qualquer client
+    só precisa validar o formato `uuid` padrão.
+
+    ## Autenticação
+    Todos os endpoints exigem um token JWT de curta duração no header
+    `Authorization: Bearer <token>`, emitido pelo serviço de identidade
+    (Cognito/Keycloak). O escopo de dados retornado (quais appointments um
+    ator pode ver) depende do papel (`role`) presente nas claims do token —
+    ver `x-required-roles` em cada operação.
+
+  contact:
+    name: Equipe de Plataforma VetRemoto
+
+servers:
+  - url: https://api.vetremoto.com.br/api/v1
+    description: Produção
+  - url: https://staging-api.vetremoto.com.br/api/v1
+    description: Homologação
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Appointments
+    description: >
+      Criação, consulta e gestão de solicitações de atendimento (triagem,
+      agenda e fila de espera).
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  /appointments:
+    post:
+      tags: [Appointments]
+      operationId: createAppointment
+      summary: Criar solicitação de atendimento (triagem)
+      x-required-roles: [citizen]
+      description: |
+        Cria uma nova solicitação de atendimento para um pet do tutor
+        autenticado, a partir do resultado da triagem guiada exibida no
+        app do cidadão.
+
+        - `tenant_id` e `tutor_id` são derivados do token JWT — **não**
+          existem no payload.
+        - O backend valida que `pet_id` pertence ao tutor autenticado
+          (mesmo `tenant_id` e mesmo `tutor_id`) antes de persistir;
+          caso contrário, retorna `403 Forbidden`.
+        - Se `triage_classification = emergency_redirect`, o registro é
+          criado normalmente (para fins de histórico/auditoria), mas a
+          resposta da aplicação ao cidadão deve reforçar, fora desta API,
+          que o atendimento remoto não substitui emergência presencial —
+          esta API não bloqueia a criação, apenas registra a classificação.
+        - Regra de validação cruzada: `scheduled_at` é **obrigatório**
+          quando `appointment_type = scheduled`, e é ignorado/rejeitado
+          quando `appointment_type = on_demand`. Violação desta regra
+          retorna `400 Bad Request`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAppointmentRequest'
+            examples:
+              sobDemanda:
+                summary: Solicitação por demanda (fila)
+                value:
+                  pet_id: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+                  reason_text: "Vômito e falta de apetite"
+                  triage_classification: "attention"
+                  appointment_type: "on_demand"
+              agendada:
+                summary: Solicitação agendada
+                value:
+                  pet_id: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+                  reason_text: "Retorno de acompanhamento de dermatite"
+                  triage_classification: "routine"
+                  appointment_type: "scheduled"
+                  scheduled_at: "2026-08-28T15:00:00-03:00"
+      responses:
+        '201':
+          description: Solicitação criada com sucesso.
+          headers:
+            Location:
+              description: URL do recurso criado.
+              schema:
+                type: string
+                format: uri
+                example: /api/v1/appointments/018f2c1b-4a2e-7c3d-9f1a-2b3c4d5e6f7a
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+              examples:
+                filaCriada:
+                  summary: Criado com status queued
+                  value:
+                    id: "018f2c1b-4a2e-7c3d-9f1a-2b3c4d5e6f7a"
+                    status: "queued"
+                    created_at: "2026-08-24T14:32:07-03:00"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    get:
+      tags: [Appointments]
+      operationId: listAppointments
+      summary: Listar atendimentos do ator autenticado
+      x-required-roles: [citizen, veterinarian]
+      description: |
+        O escopo de retorno depende do papel no token JWT:
+
+        - **Cidadão (tutor)**: retorna apenas atendimentos dos pets que lhe
+          pertencem.
+        - **Veterinário**: retorna apenas atendimentos atribuídos a ele
+          (`vet_id` do token). Para a fila geral (não atribuída ainda), use
+          `GET /appointments/queue`.
+
+        Sempre restrito ao `tenant_id` do token, via RLS.
+      parameters:
+        - $ref: '#/components/parameters/StatusFilter'
+        - $ref: '#/components/parameters/AppointmentTypeFilter'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Lista paginada de atendimentos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /appointments/{appointmentId}:
+    parameters:
+      - $ref: '#/components/parameters/AppointmentIdParam'
+    get:
+      tags: [Appointments]
+      operationId: getAppointment
+      summary: Detalhar um atendimento
+      x-required-roles: [citizen, veterinarian]
+      description: |
+        Retorna o atendimento se, e somente se, o ator autenticado tiver
+        relação com ele (tutor dono do pet, ou veterinário atribuído/apto a
+        assumir), dentro do próprio `tenant_id`. Caso contrário, `403`.
+      responses:
+        '200':
+          description: Atendimento encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /appointments/{appointmentId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/AppointmentIdParam'
+    post:
+      tags: [Appointments]
+      operationId: cancelAppointment
+      summary: Cancelar uma solicitação de atendimento
+      x-required-roles: [citizen]
+      description: |
+        Permitido apenas para o tutor dono do pet vinculado ao atendimento,
+        e apenas enquanto o status for `queued` ou `scheduled`. Atendimentos
+        `in_progress`, `completed`, `cancelled` ou `no_show` não podem ser
+        cancelados por esta operação e retornam `409 Conflict`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelAppointmentRequest'
+      responses:
+        '200':
+          description: Atendimento cancelado com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /appointments/queue:
+    get:
+      tags: [Appointments]
+      operationId: listQueue
+      summary: Listar fila de espera (visão do veterinário)
+      x-required-roles: [veterinarian]
+      description: |
+        Retorna, dentro do `tenant_id` do veterinário autenticado, os
+        atendimentos `appointment_type = on_demand` com `status = queued`
+        e `vet_id` ainda não atribuído, ordenados por `created_at`
+        ascendente (FIFO) — corresponde diretamente ao badge "Fila de
+        Espera" da sidebar do módulo veterinário.
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Fila de espera atual.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /appointments/queue/assume:
+    post:
+      tags: [Appointments]
+      operationId: assumeNextInQueue
+      summary: Assumir o próximo atendimento da fila
+      x-required-roles: [veterinarian]
+      description: |
+        Atribui, de forma atômica, o atendimento mais antigo da fila
+        (`on_demand` + `queued`) ao veterinário autenticado — equivalente
+        ao botão **"Assumir próximo da fila"** do dashboard do veterinário.
+
+        Implementado no backend com `SELECT ... FOR UPDATE SKIP LOCKED`
+        sobre `appointments`, garantindo que dois veterinários concorrendo
+        pela fila no mesmo instante nunca assumam o mesmo atendimento.
+
+        Ao assumir, o atendimento muda de `queued` para `in_progress` e
+        `vet_id` passa a ser o do veterinário autenticado.
+      responses:
+        '200':
+          description: Atendimento assumido com sucesso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentResponse'
+              examples:
+                assumido:
+                  value:
+                    id: "018f2c1b-4a2e-7c3d-9f1a-2b3c4d5e6f7a"
+                    status: "in_progress"
+                    created_at: "2026-08-24T14:32:07-03:00"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: Fila vazia no momento — não há atendimentos aguardando.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-08-24T14:40:00-03:00"
+                status: 404
+                error: "Not Found"
+                message: "Fila vazia no momento. Não há atendimentos aguardando neste município."
+                path: "/api/v1/appointments/queue/assume"
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Token JWT de curta duração emitido pelo serviço de identidade
+        (Cognito/Keycloak). Deve conter, no mínimo, as claims `tenant_id`,
+        `sub` (user_id), `role` e, quando aplicável, `vet_id`/`tutor_id`.
+        O backend nunca aceita esses valores vindos do corpo/query da
+        requisição — apenas do token validado.
+
+  parameters:
+    AppointmentIdParam:
+      name: appointmentId
+      in: path
+      required: true
+      description: Identificador único do atendimento (UUID).
+      schema:
+        $ref: '#/components/schemas/UUID'
+
+    StatusFilter:
+      name: status
+      in: query
+      required: false
+      description: Filtra pelo status do atendimento.
+      schema:
+        $ref: '#/components/schemas/AppointmentStatus'
+
+    AppointmentTypeFilter:
+      name: appointment_type
+      in: query
+      required: false
+      description: Filtra pelo tipo do atendimento.
+      schema:
+        $ref: '#/components/schemas/AppointmentType'
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Número da página (0-indexed).
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      description: Quantidade de itens por página.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+
+    UUID:
+      type: string
+      format: uuid
+      description: >
+        Identificador UUID. Gerado como UUIDv7 (ordenável no tempo) na
+        camada de aplicação.
+      example: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+
+    TriageClassification:
+      type: string
+      description: Classificação sugerida pela triagem guiada.
+      enum: [routine, attention, emergency_redirect]
+
+    AppointmentType:
+      type: string
+      description: Tipo de solicitação de atendimento.
+      enum: [on_demand, scheduled]
+
+    AppointmentStatus:
+      type: string
+      description: Status atual do atendimento.
+      enum: [queued, scheduled, in_progress, completed, cancelled, no_show]
+
+    CreateAppointmentRequest:
+      type: object
+      description: >
+        Payload de criação de uma solicitação de atendimento. Não contém
+        `tenant_id` nem `tutor_id`/`user_id` — ambos são derivados do token
+        JWT pelo backend.
+      required:
+        - pet_id
+        - reason_text
+        - triage_classification
+        - appointment_type
+      properties:
+        pet_id:
+          allOf:
+            - $ref: '#/components/schemas/UUID'
+          description: >
+            ID do pet para o qual o atendimento é solicitado. Deve
+            pertencer ao tutor autenticado (validado no backend).
+        reason_text:
+          type: string
+          minLength: 5
+          maxLength: 500
+          description: Motivo do atendimento, em linguagem livre do tutor.
+          example: "Vômito e falta de apetite"
+        triage_classification:
+          $ref: '#/components/schemas/TriageClassification'
+        appointment_type:
+          $ref: '#/components/schemas/AppointmentType'
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            Data/hora desejada para o atendimento. **Obrigatório** quando
+            `appointment_type = scheduled`; deve ser omitido/nulo quando
+            `appointment_type = on_demand`. Violação desta regra cruzada
+            resulta em `400 Bad Request`.
+          example: "2026-08-28T15:00:00-03:00"
+
+    CancelAppointmentRequest:
+      type: object
+      properties:
+        cancellation_reason:
+          type: string
+          maxLength: 300
+          description: Motivo opcional informado pelo tutor ao cancelar.
+          example: "Meu pet já melhorou, não preciso mais da consulta."
+
+    AppointmentResponse:
+      type: object
+      description: Representação completa de um atendimento.
+      properties:
+        id:
+          $ref: '#/components/schemas/UUID'
+        pet_id:
+          $ref: '#/components/schemas/UUID'
+        vet_id:
+          allOf:
+            - $ref: '#/components/schemas/UUID'
+          nullable: true
+          description: Preenchido somente após atribuição a um veterinário.
+        reason_text:
+          type: string
+          example: "Vômito e falta de apetite"
+        triage_classification:
+          $ref: '#/components/schemas/TriageClassification'
+        appointment_type:
+          $ref: '#/components/schemas/AppointmentType'
+        status:
+          $ref: '#/components/schemas/AppointmentStatus'
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      example:
+        id: "018f2c1b-4a2e-7c3d-9f1a-2b3c4d5e6f7a"
+        pet_id: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+        vet_id: null
+        reason_text: "Vômito e falta de apetite"
+        triage_classification: "attention"
+        appointment_type: "on_demand"
+        status: "queued"
+        scheduled_at: null
+        created_at: "2026-08-24T14:32:07-03:00"
+        updated_at: "2026-08-24T14:32:07-03:00"
+
+    PageMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+        total_elements:
+          type: integer
+          example: 47
+        total_pages:
+          type: integer
+          example: 3
+
+    AppointmentListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    ErrorResponse:
+      type: object
+      description: Formato padrão de erro da API.
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "Payload inválido."
+        path:
+          type: string
+          example: "/api/v1/appointments"
+        validation_errors:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+                example: "scheduled_at"
+              message:
+                type: string
+                example: "scheduled_at é obrigatório quando appointment_type = scheduled"
+
+  responses:
+
+    BadRequest:
+      description: >
+        Payload inválido — falha de Bean Validation (campo obrigatório
+        ausente, tipo/formato incorreto, ou violação de regra cruzada como
+        `scheduled_at` ausente para `appointment_type = scheduled`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-08-24T14:32:07-03:00"
+            status: 400
+            error: "Bad Request"
+            message: "Payload inválido."
+            path: "/api/v1/appointments"
+            validation_errors:
+              - field: "scheduled_at"
+                message: "scheduled_at é obrigatório quando appointment_type = scheduled"
+
+    Unauthorized:
+      description: Token JWT ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-08-24T14:32:07-03:00"
+            status: 401
+            error: "Unauthorized"
+            message: "Token de autenticação ausente ou inválido."
+            path: "/api/v1/appointments"
+
+    Forbidden:
+      description: >
+        Usuário autenticado não tem permissão para esta ação — por exemplo,
+        tentar criar/consultar um atendimento para um `pet_id` que não lhe
+        pertence, ou um veterinário tentando acessar atendimento de outro
+        `tenant_id`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-08-24T14:32:07-03:00"
+            status: 403
+            error: "Forbidden"
+            message: "Você não tem permissão para acessar este recurso."
+            path: "/api/v1/appointments"
+
+    NotFound:
+      description: "Recurso não encontrado (ex.: pet_id inexistente no tenant do tutor)."
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-08-24T14:32:07-03:00"
+            status: 404
+            error: "Not Found"
+            message: "Pet não encontrado."
+            path: "/api/v1/appointments"
+
+    Conflict:
+      description: >
+        O atendimento existe, mas está em um estado que não permite a
+        operação solicitada (ex.: tentar cancelar um atendimento já
+        `completed`).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            timestamp: "2026-08-24T14:32:07-03:00"
+            status: 409
+            error: "Conflict"
+            message: "Este atendimento não pode mais ser cancelado (status atual: completed)."
+            path: "/api/v1/appointments/018f2c1b-4a2e-7c3d-9f1a-2b3c4d5e6f7a/cancel"

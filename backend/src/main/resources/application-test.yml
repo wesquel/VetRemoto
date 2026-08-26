@@ -1,0 +1,57 @@
+﻿# ============================================================
+# VetRemoto — Perfil TEST (testes de integracao com Testcontainers)
+# ============================================================
+# IMPORTANTE: Nao usamos H2 — precisamos testar o comportamento
+# real do PostgreSQL, especialmente o Row Level Security (RLS),
+# que nao existe no H2.
+# O Testcontainers sobe um PostgreSQL real via Docker automaticamente.
+spring:
+  datasource:
+    # URL sobrescrita pelo Testcontainers em runtime via @DynamicPropertySource
+    url: jdbc:tc:postgresql:16:///vetremoto_test?TC_REUSABLE=true
+    username: test
+    password: test
+    hikari:
+      maximum-pool-size: 5
+
+  data:
+    redis:
+      host: localhost
+      port: 6370    # Porta alternativa para nao conflitar com dev
+
+  jpa:
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: true
+    clean-on-validation-error: true   # Permite rebuild do schema em test
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8080
+
+vetremoto:
+  security:
+    jwt:
+      private-key-path: classpath:keys/dev-private.pem
+      public-key-path: classpath:keys/dev-public.pem
+      access-token-expiration-seconds: 300
+      refresh-token-expiration-seconds: 3600
+    mfa:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    com.vetremoto: INFO
+    org.springframework.security: WARN
+    org.testcontainers: WARN

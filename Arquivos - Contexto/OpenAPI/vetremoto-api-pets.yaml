@@ -1,0 +1,498 @@
+openapi: 3.0.3
+
+info:
+  title: VetRemoto API — Domínio de Pets
+  version: "1.0.0"
+  description: |
+    Endpoints do domínio **Pets** da plataforma VetRemoto.
+
+    ## Multi-tenancy invisível
+    `tenant_id` e `tutor_id` do ator autenticado **nunca** são enviados
+    pelo cliente. Ambos são extraídos das claims do token JWT e aplicados
+    como filtro obrigatório em toda consulta (reforçado por Row Level
+    Security no PostgreSQL). Este domínio não expõe nenhum parâmetro de
+    tenant/tutor em path ou body — todo recurso é sempre "do tutor
+    autenticado", nunca endereçável por outro tutor.
+
+    ## Identificadores
+    Todo `id` é `string` no formato `uuid` (UUIDv7 gerado na aplicação).
+
+    ## Detecção de possível duplicata
+    Ao criar um pet, o backend calcula uma chave de deduplicação
+    (`tutor_id + nome + espécie + data de nascimento aproximada`). Se um
+    pet muito semelhante já existir para o mesmo tutor, a criação **não**
+    é bloqueada automaticamente — a API responde `409 Conflict` com os
+    candidatos encontrados, e o cliente deve confirmar explicitamente a
+    criação via `confirm_duplicate=true` na query string. Isso implementa,
+    a nível de API, a regra de negócio "nunca merge automático sem
+    confirmação humana".
+
+  contact:
+    name: Equipe de Plataforma VetRemoto
+
+servers:
+  - url: https://api.vetremoto.com.br/api/v1
+    description: Produção
+  - url: https://staging-api.vetremoto.com.br/api/v1
+    description: Homologação
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Pets
+    description: Cadastro e gestão de pets.
+  - name: PetConditions
+    description: Comorbidades/condições clínicas relevantes de um pet.
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  /pets:
+    post:
+      tags: [Pets]
+      operationId: createPet
+      summary: Cadastrar um novo pet
+      x-required-roles: [citizen]
+      description: |
+        Cria um pet vinculado ao tutor autenticado. `tutor_id` e
+        `tenant_id` nunca são enviados no payload.
+      parameters:
+        - name: confirm_duplicate
+          in: query
+          required: false
+          description: >
+            Confirma explicitamente a criação mesmo diante de um possível
+            duplicado já detectado em uma tentativa anterior (ver resposta
+            409 abaixo).
+          schema:
+            type: boolean
+            default: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePetRequest'
+            examples:
+              rex:
+                value:
+                  name: "Rex"
+                  species: "dog"
+                  breed: "Vira-lata"
+                  sex: "male"
+                  birth_date_approx: "2022-03-15"
+                  weight_kg: 18.0
+                  size: "medio"
+      responses:
+        '201':
+          description: Pet cadastrado com sucesso.
+          headers:
+            Location:
+              schema: { type: string, format: uri }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PetResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: >
+            Possível pet duplicado detectado. Repita a chamada com
+            `confirm_duplicate=true` para criar mesmo assim.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PetDuplicateSuspectedResponse'
+
+    get:
+      tags: [Pets]
+      operationId: listPets
+      summary: Listar pets do tutor autenticado
+      x-required-roles: [citizen]
+      parameters:
+        - $ref: '#/components/parameters/PetStatusFilter'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+      responses:
+        '200':
+          description: Lista paginada de pets do tutor autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PetListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /pets/{petId}:
+    parameters:
+      - $ref: '#/components/parameters/PetIdParam'
+    get:
+      tags: [Pets]
+      operationId: getPet
+      summary: Detalhar um pet
+      x-required-roles: [citizen, veterinarian]
+      description: |
+        Acessível pelo tutor dono do pet, ou por um veterinário que tenha
+        (ou tenha tido) um atendimento vinculado a este pet dentro do
+        mesmo `tenant_id`.
+      responses:
+        '200':
+          description: Pet encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PetResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    patch:
+      tags: [Pets]
+      operationId: updatePet
+      summary: Atualizar dados de um pet
+      x-required-roles: [citizen]
+      description: Apenas o tutor dono do pet pode atualizá-lo. Todos os campos são opcionais (atualização parcial).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdatePetRequest'
+      responses:
+        '200':
+          description: Pet atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PetResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags: [Pets]
+      operationId: deactivatePet
+      summary: Desativar um pet (exclusão lógica)
+      x-required-roles: [citizen]
+      description: |
+        Executa **soft-delete** (`status = inactive`) — nunca exclusão
+        física. Hard-delete só ocorre através do fluxo governado de
+        exercício de direitos do titular (LGPD), fora desta API pública.
+        Retorna `409 Conflict` se o pet tiver um atendimento em andamento
+        (`in_progress`) ou na fila (`queued`) no momento.
+      responses:
+        '200':
+          description: Pet desativado (status = inactive).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PetResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Pet possui atendimento em andamento ou na fila; não pode ser desativado agora.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /pets/{petId}/conditions:
+    parameters:
+      - $ref: '#/components/parameters/PetIdParam'
+    get:
+      tags: [PetConditions]
+      operationId: listPetConditions
+      summary: Listar comorbidades/condições de um pet
+      x-required-roles: [citizen, veterinarian]
+      responses:
+        '200':
+          description: Lista de condições registradas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PetConditionResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      tags: [PetConditions]
+      operationId: createPetCondition
+      summary: Registrar uma comorbidade/condição clínica
+      x-required-roles: [veterinarian]
+      description: >
+        Registrado durante ou após um atendimento. `noted_by` é derivado
+        do token do veterinário autenticado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePetConditionRequest'
+      responses:
+        '201':
+          description: Condição registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PetConditionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PetIdParam:
+      name: petId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UUID'
+
+    PetStatusFilter:
+      name: status
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/PetStatus'
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 0, default: 0 }
+
+    SizeParam:
+      name: size
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  schemas:
+
+    UUID:
+      type: string
+      format: uuid
+      description: Identificador UUID (UUIDv7 gerado na aplicação).
+      example: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+
+    PetSpecies:
+      type: string
+      enum: [dog, cat]
+
+    PetStatus:
+      type: string
+      enum: [active, inactive]
+
+    CreatePetRequest:
+      type: object
+      required: [name, species]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: "Rex"
+        species:
+          $ref: '#/components/schemas/PetSpecies'
+        breed:
+          type: string
+          maxLength: 100
+          example: "Vira-lata"
+        sex:
+          type: string
+          enum: [male, female, unknown]
+        birth_date_approx:
+          type: string
+          format: date
+          nullable: true
+        weight_kg:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 120
+        size:
+          type: string
+          enum: [pequeno, medio, grande]
+        microchip:
+          type: string
+          maxLength: 40
+          nullable: true
+          description: Identificador físico único do chip, se houver. Único globalmente na plataforma.
+
+    UpdatePetRequest:
+      type: object
+      description: Todos os campos são opcionais (atualização parcial).
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        breed: { type: string, maxLength: 100 }
+        sex: { type: string, enum: [male, female, unknown] }
+        birth_date_approx: { type: string, format: date, nullable: true }
+        weight_kg: { type: number, format: float, minimum: 0, maximum: 120 }
+        size: { type: string, enum: [pequeno, medio, grande] }
+        microchip: { type: string, maxLength: 40, nullable: true }
+        photo_s3_key: { type: string, nullable: true, description: "Definido via fluxo separado de upload assinado, não neste PATCH diretamente." }
+
+    PetResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        tutor_id: { $ref: '#/components/schemas/UUID' }
+        name: { type: string }
+        species: { $ref: '#/components/schemas/PetSpecies' }
+        breed: { type: string, nullable: true }
+        sex: { type: string, nullable: true }
+        birth_date_approx: { type: string, format: date, nullable: true }
+        weight_kg: { type: number, format: float, nullable: true }
+        size: { type: string, nullable: true }
+        microchip: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/PetStatus' }
+        photo_url:
+          type: string
+          format: uri
+          nullable: true
+          description: URL assinada e temporária para a foto do pet (derivada de photo_s3_key).
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+      example:
+        id: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+        tutor_id: "018f2c1a-0000-7000-8000-0000000000b1"
+        name: "Rex"
+        species: "dog"
+        breed: "Vira-lata"
+        sex: "male"
+        birth_date_approx: "2022-03-15"
+        weight_kg: 18.0
+        size: "medio"
+        microchip: null
+        status: "active"
+        photo_url: null
+        created_at: "2026-08-24T14:32:07-03:00"
+        updated_at: "2026-08-24T14:32:07-03:00"
+
+    PetDuplicateSuspectedResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "Encontramos um pet parecido já cadastrado. Confirme se deseja cadastrar mesmo assim."
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/PetResponse'
+
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        total_elements: { type: integer }
+        total_pages: { type: integer }
+
+    PetListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PetResponse'
+        meta:
+          $ref: '#/components/schemas/PageMeta'
+
+    CreatePetConditionRequest:
+      type: object
+      required: [condition_name]
+      properties:
+        condition_name:
+          type: string
+          maxLength: 200
+          example: "Insuficiência renal crônica"
+        active:
+          type: boolean
+          default: true
+
+    PetConditionResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        pet_id: { $ref: '#/components/schemas/UUID' }
+        condition_name: { type: string }
+        active: { type: boolean }
+        noted_by: { $ref: '#/components/schemas/UUID' }
+        created_at: { type: string, format: date-time }
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+        validation_errors:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              field: { type: string }
+              message: { type: string }
+
+  responses:
+    BadRequest:
+      description: Payload inválido (Bean Validation).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Token JWT ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Usuário autenticado não tem permissão sobre este pet.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Pet não encontrado.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }

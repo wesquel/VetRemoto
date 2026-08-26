@@ -1,0 +1,40 @@
+﻿# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDE
+.idea/
+*.iml
+*.iws
+.vscode/
+*.classpath
+*.project
+*.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Segredos — NUNCA versionar chaves, senhas ou tokens
+*.pem
+*.key
+*.p12
+*.jks
+src/main/resources/keys/
+application-prod.yml.local
+.env
+.env.*
+
+# Build artifacts
+*.jar
+*.war
+*.ear
+
+# Spring Boot DevTools
+.spring-boot-devtools.properties

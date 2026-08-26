@@ -1,0 +1,343 @@
+openapi: 3.0.3
+
+info:
+  title: VetRemoto API — Domínio de Auditoria Global
+  version: "1.0.0"
+  description: |
+    Consulta ao log imutável de auditoria (`audit_logs`) — usado pelo
+    Auditor/Compliance (escopo de tenant ou global, conforme contrato) e
+    pelo Admin da Plataforma (escopo global).
+
+    ## Somente leitura
+    Este domínio é **inteiramente somente leitura**. `audit_logs` é
+    append-only por design (ver modelo de dados, V10) — não existe, e
+    nunca existirá, um `PATCH`/`DELETE` aqui, para nenhum papel.
+
+    ## Escopo dual (tenant vs. global)
+    Mesma exceção documentada no domínio de Billing: um Auditor de escopo
+    global ou o Admin da Plataforma podem consultar eventos de múltiplos
+    municípios na mesma tela; um Auditor de escopo único de tenant só
+    enxerga eventos do próprio `tenant_id`, mesmo que tente informar outro
+    valor no filtro `tenant_id`.
+
+    ## Paginação
+    Dado o volume potencial (tabela particionada por mês), a listagem usa
+    **paginação por cursor** (`next_cursor`), não por número de página —
+    mais estável e performática em tabelas de alto volume de escrita.
+
+  contact:
+    name: Equipe de Plataforma VetRemoto
+
+servers:
+  - url: https://api.vetremoto.com.br/api/v1
+    description: Produção
+  - url: https://staging-api.vetremoto.com.br/api/v1
+    description: Homologação
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: AuditLogs
+    description: Consulta ao log imutável de auditoria.
+
+# ==========================================================================
+# PATHS
+# ==========================================================================
+paths:
+
+  /audit-logs:
+    get:
+      tags: [AuditLogs]
+      operationId: listAuditLogs
+      summary: Consultar eventos de auditoria
+      x-required-roles: [auditor, platform_admin]
+      description: >
+        Eventos `hard_delete` e `break_glass` são incluídos independente
+        do filtro `action` informado quando `always_show_critical=true`
+        (comportamento padrão da tela de Auditoria Global) — reflete o
+        destaque permanente que esses dois tipos recebem na UI.
+      parameters:
+        - name: tenant_id
+          in: query
+          required: false
+          description: Ignorado (silenciosamente) para atores de escopo único de tenant — sempre restrito ao próprio tenant nesse caso.
+          schema:
+            $ref: '#/components/schemas/UUID'
+        - name: actor_id
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/UUID'
+        - name: action
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AuditAction'
+        - name: resource_type
+          in: query
+          required: false
+          schema:
+            type: string
+            example: "pet"
+        - name: resource_id
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/UUID'
+        - name: date_from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: date_to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: cursor
+          in: query
+          required: false
+          description: Cursor retornado pela página anterior (`next_cursor`). Omitido na primeira chamada.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: Página de eventos de auditoria.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogCursorPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /audit-logs/{auditLogId}:
+    parameters:
+      - name: auditLogId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      tags: [AuditLogs]
+      operationId: getAuditLog
+      summary: Detalhar um evento de auditoria (com diff antes/depois)
+      x-required-roles: [auditor, platform_admin]
+      responses:
+        '200':
+          description: Evento encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogDetailResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /audit-logs/exports:
+    post:
+      tags: [AuditLogs]
+      operationId: exportAuditLogs
+      summary: Exportar a visão filtrada (CSV/PDF)
+      x-required-roles: [auditor, platform_admin]
+      description: >
+        Gera, de forma assíncrona, um arquivo com os mesmos filtros de
+        `GET /audit-logs` (sem paginação — todo o conjunto filtrado), com
+        marca d'água "Extrato de auditoria — uso restrito". Retorna
+        imediatamente `202 Accepted`; status consultado em
+        `GET /audit-logs/exports/{exportId}`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAuditExportRequest'
+      responses:
+        '202':
+          description: Exportação iniciada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditExportResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /audit-logs/exports/{exportId}:
+    parameters:
+      - name: exportId
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UUID'
+    get:
+      tags: [AuditLogs]
+      operationId: getAuditExport
+      summary: Consultar status/baixar uma exportação
+      x-required-roles: [auditor, platform_admin]
+      responses:
+        '200':
+          description: Status da exportação (e URL assinada, se pronta).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditExportResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+# ==========================================================================
+# COMPONENTS
+# ==========================================================================
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    UUID:
+      type: string
+      format: uuid
+      example: "018f2c1a-7b3e-7f2a-9c4d-3a1b2c3d4e5f"
+
+    AuditAction:
+      type: string
+      enum: [read_sensitive, write, soft_delete, hard_delete, export, break_glass]
+
+    AuditLogSummary:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        tenant_id:
+          allOf: [{ $ref: '#/components/schemas/UUID' }]
+          nullable: true
+          description: "Nulo para eventos de escopo global (ex: ação do Admin da Plataforma sem tenant específico)."
+        actor_id: { $ref: '#/components/schemas/UUID' }
+        actor_email: { type: string, format: email }
+        action: { $ref: '#/components/schemas/AuditAction' }
+        resource_type: { type: string, example: "pet" }
+        resource_id: { $ref: '#/components/schemas/UUID' }
+        created_at: { type: string, format: date-time }
+
+    AuditLogDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/AuditLogSummary'
+        - type: object
+          properties:
+            before:
+              type: object
+              nullable: true
+              additionalProperties: true
+            after:
+              type: object
+              nullable: true
+              additionalProperties: true
+            justification:
+              type: string
+              nullable: true
+              description: Obrigatório na origem para ações hard_delete e break_glass.
+            ip_address:
+              type: string
+              nullable: true
+
+    AuditLogCursorPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogSummary'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Repassar em `cursor` para obter a próxima página. Nulo quando não há mais resultados.
+
+    CreateAuditExportRequest:
+      type: object
+      properties:
+        tenant_id: { $ref: '#/components/schemas/UUID' }
+        actor_id: { $ref: '#/components/schemas/UUID' }
+        action: { $ref: '#/components/schemas/AuditAction' }
+        resource_type: { type: string }
+        date_from: { type: string, format: date-time }
+        date_to: { type: string, format: date-time }
+        format:
+          type: string
+          enum: [csv, pdf]
+          default: csv
+
+    AuditExportResponse:
+      type: object
+      properties:
+        id: { $ref: '#/components/schemas/UUID' }
+        status:
+          type: string
+          enum: [processing, ready, failed]
+        file_url:
+          type: string
+          format: uri
+          nullable: true
+          description: URL assinada (S3), presente apenas quando status = ready.
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
+
+  responses:
+    BadRequest:
+      description: Payload inválido (Bean Validation).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Unauthorized:
+      description: Token JWT ausente, expirado ou inválido.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    Forbidden:
+      description: Usuário autenticado não tem permissão para consultar auditoria (papel fora de auditor/platform_admin), ou tentou acessar um tenant fora do próprio escopo.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
+    NotFound:
+      description: Evento ou exportação não encontrado.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorResponse' }
