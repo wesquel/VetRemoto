@@ -3,6 +3,7 @@ package com.vetremoto.config;
 import com.vetremoto.shared.idempotency.IdempotencyFilter;
 import com.vetremoto.shared.ratelimit.RateLimitFilter;
 import com.vetremoto.shared.tenant.TenantFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,6 +17,11 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.firewall.StrictHttpFirewall;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.List;
 
 /**
  * Configuracao de seguranca central da aplicacao VetRemoto.
@@ -44,12 +50,48 @@ public class SecurityConfig {
     private final IdempotencyFilter idempotencyFilter;
     private final JwtDecoder jwtDecoder;
 
+    @Value("${vetremoto.cors.allowed-origins:}")
+    private String allowedOriginsRaw;
+
     public SecurityConfig(TenantFilter tenantFilter, RateLimitFilter rateLimitFilter,
                            IdempotencyFilter idempotencyFilter, JwtDecoder jwtDecoder) {
         this.tenantFilter = tenantFilter;
         this.rateLimitFilter = rateLimitFilter;
         this.idempotencyFilter = idempotencyFilter;
         this.jwtDecoder = jwtDecoder;
+    }
+
+    /**
+     * CORS — sem isso, nenhum frontend rodando em outra origem (ex.: Angular dev
+     * server em {@code localhost:4200}) consegue chamar a API: o navegador bloqueia
+     * a requisicao antes mesmo dela sair (preflight {@code OPTIONS} falha).
+     *
+     * <p>Origens permitidas vem de {@code vetremoto.cors.allowed-origins}
+     * (lista separada por virgula) — {@code application-dev.yml} libera o dev
+     * server local; producao exige a variavel de ambiente {@code CORS_ALLOWED_ORIGINS}
+     * (nunca hardcoded, nunca wildcard {@code *} — este app usa Bearer token, nao
+     * cookie, mas um wildcard ainda exporia a API a chamadas de qualquer site).</p>
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        List<String> allowedOrigins = java.util.Arrays.stream(allowedOriginsRaw.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
+
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(allowedOrigins);
+        configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of(
+                "Authorization", "Content-Type", "Idempotency-Key", "X-Request-Id"));
+        // Headers customizados que o frontend precisa LER da resposta — por padrao
+        // o navegador so expoe um punhado de headers "simples" ao JS.
+        configuration.setExposedHeaders(List.of("X-Request-Id", "Retry-After", "Idempotent-Replay"));
+        configuration.setAllowCredentials(false); // sem cookies — tokens vao no body/header, nao em cookie
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     /**
@@ -74,12 +116,18 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource)
+            throws Exception {
         http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource))
             .sessionManagement(session ->
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
+                    // Preflight OPTIONS nunca carrega Authorization — sem isso, mesmo
+                    // com CORS configurado, o navegador veria o preflight ser barrado
+                    // pela regra "anyRequest().authenticated()" mais abaixo.
+                    .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/mfa/verify").permitAll()
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()

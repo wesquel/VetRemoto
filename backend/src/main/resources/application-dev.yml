@@ -49,6 +49,10 @@ vetremoto:
       enabled: false
   tenant:
     header: X-Tenant-ID
+  # CORS — libera o dev server do frontend (Angular CLI: 4200; Vite: 5173).
+  # Sem isso, o navegador bloqueia toda chamada do frontend local a esta API.
+  cors:
+    allowed-origins: http://localhost:4200,http://127.0.0.1:4200,http://localhost:5173
 
 springdoc:
   api-docs:
