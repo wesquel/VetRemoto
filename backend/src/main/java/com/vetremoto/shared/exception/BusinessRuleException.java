@@ -1,4 +1,4 @@
-﻿package com.vetremoto.shared.exception;
+package com.vetremoto.shared.exception;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;

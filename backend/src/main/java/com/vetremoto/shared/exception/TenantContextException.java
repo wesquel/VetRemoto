@@ -1,4 +1,4 @@
-﻿package com.vetremoto.shared.exception;
+package com.vetremoto.shared.exception;
 
 /**
  * Contexto de tenant ausente ou invalido na requisicao.

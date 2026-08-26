@@ -1,4 +1,4 @@
-﻿package com.vetremoto.shared.domain;
+package com.vetremoto.shared.domain;
 
 import jakarta.persistence.*;
 import lombok.Getter;

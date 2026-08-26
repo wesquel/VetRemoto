@@ -1,4 +1,4 @@
-﻿package com.vetremoto.shared.dto;
+package com.vetremoto.shared.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;

@@ -23,12 +23,13 @@
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <springdoc.version>3.0.0</springdoc.version>
-        <uuid-creator.version>6.0.0</uuid-creator.version>
+        <springdoc.version>3.1.0</springdoc.version>
+        <uuid-creator.version>6.1.1</uuid-creator.version>
         <mapstruct.version>1.6.3</mapstruct.version>
-        <lombok.version>1.18.36</lombok.version>
+        <lombok.version>1.18.46</lombok.version>
         <testcontainers.version>1.20.4</testcontainers.version>
-        <flyway.version>11.3.0</flyway.version>
+        <flyway.version>13.3.0</flyway.version>
+        <spring-boot-starter-aop.version>3.5.16</spring-boot-starter-aop.version>
     </properties>
 
     <dependencies>
@@ -79,6 +80,10 @@
 
         <!-- MIGRATIONS -->
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-flyway</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-core</artifactId>
             <version>${flyway.version}</version>
@@ -89,6 +94,13 @@
             <version>${flyway.version}</version>
         </dependency>
 
+
+        <!-- AOP: necessario para TenantTransactionInterceptor (@Aspect + @Around @Transactional) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+            <version>${spring-boot-starter-aop.version}</version>
+        </dependency>
         <!-- UTILITARIOS -->
         <dependency>
             <groupId>org.springdoc</groupId>
@@ -190,3 +202,4 @@
     </build>
 
 </project>
+

@@ -4,6 +4,8 @@
 spring:
   application:
     name: vetremoto-backend
+  profiles:
+    active: dev
 
   # JPA / Hibernate
   jpa:
@@ -34,11 +36,8 @@ spring:
           max-idle: 4
           min-idle: 1
 
-  # Jackson — datas como ISO-8601, sem timestamps numericos
+  # Jackson — configuracoes de desserializacao e inclusao de propriedades
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
-      write-durations-as-timestamps: false
     deserialization:
       fail-on-unknown-properties: false
     default-property-inclusion: non_null

@@ -4,16 +4,15 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/vetremoto_dev
-    username: vetremoto
-    password: vetremoto
+    username: postgres
+    password: admim
     hikari:
       maximum-pool-size: 10
       minimum-idle: 2
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
-      # Executa SET LOCAL app.current_tenant_id ao iniciar conexao
-      connection-init-sql: SELECT 1
+      pool-name: VetRemotoHikariPool
 
   data:
     redis:
@@ -23,7 +22,7 @@ spring:
   jpa:
     properties:
       hibernate:
-        format_sql: true         # SQL formatado em dev para legibilidade
+        format_sql: true
         show_sql: false
 
   # ============================================================
@@ -39,29 +38,23 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8080
-          # Em dev, a propria app e o emissor do JWT.
-          # jwk-set-uri sera configurado automaticamente via issuer-uri.
 
 # ============================================================
-# JWT — configuracoes do emissor proprio (apenas MVP/dev)
+# JWT — configuracoes do emissor proprio (MVP/dev)
+# Chave RSA assimetrica para compatibilidade futura com Cognito.
 # ============================================================
 vetremoto:
   security:
     jwt:
-      # Chave RSA assimetrica (par gerado no startup em dev; em prod, via Secrets Manager)
-      # Uso de RSA (nao HMAC) garante compatibilidade com Cognito no futuro.
       private-key-path: classpath:keys/dev-private.pem
       public-key-path: classpath:keys/dev-public.pem
-      access-token-expiration-seconds: 900       # 15 minutos
-      refresh-token-expiration-seconds: 604800   # 7 dias
+      access-token-expiration-seconds: 900
+      refresh-token-expiration-seconds: 604800
     mfa:
-      enabled: false       # Desabilitado em dev para agilidade
-
-  # Configuracoes de tenant
+      enabled: false
   tenant:
-    header: X-Tenant-ID   # Header alternativo (apenas dev/debug; em prod, sempre via JWT)
+    header: X-Tenant-ID
 
-# Swagger habilitado em dev
 springdoc:
   api-docs:
     enabled: true
@@ -73,4 +66,4 @@ logging:
     com.vetremoto: DEBUG
     org.springframework.security: DEBUG
     org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE   # Log de parametros SQL
+    org.hibernate.orm.jdbc.bind: TRACE
