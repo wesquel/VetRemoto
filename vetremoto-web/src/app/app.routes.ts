@@ -58,6 +58,10 @@ export const routes: Routes = [
       ),
   },
   { path: 'acesso-negado', component: AccessDenied },
-  { path: '', pathMatch: 'full', redirectTo: 'auth/login' },
+  {
+    path: '',
+    pathMatch: 'full',
+    loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
+  },
   { path: '**', component: PageNotFound },
 ];

@@ -1,10 +1,4 @@
-<button
-  [type]="type()"
-  [disabled]="disabled() || loading()"
-  class="ds-btn"
-  [class]="'ds-btn--' + variant() + ' ds-btn--' + size()"
-  [class.ds-btn--full]="fullWidth()"
->
+<ng-template #label>
   @if (loading()) {
     <i class="ph ph-circle-notch ds-btn__spinner" aria-hidden="true"></i>
   } @else if (iconLeft(); as icon) {
@@ -16,4 +10,26 @@
       <i class="ph ph-{{ icon }}" aria-hidden="true"></i>
     }
   }
-</button>
+</ng-template>
+
+@if (href(); as link) {
+  <a
+    [href]="link"
+    class="ds-btn"
+    [class]="'ds-btn--' + variant() + ' ds-btn--' + size()"
+    [class.ds-btn--full]="fullWidth()"
+    [attr.aria-disabled]="disabled() || loading() ? true : null"
+  >
+    <ng-container [ngTemplateOutlet]="label" />
+  </a>
+} @else {
+  <button
+    [type]="type()"
+    [disabled]="disabled() || loading()"
+    class="ds-btn"
+    [class]="'ds-btn--' + variant() + ' ds-btn--' + size()"
+    [class.ds-btn--full]="fullWidth()"
+  >
+    <ng-container [ngTemplateOutlet]="label" />
+  </button>
+}

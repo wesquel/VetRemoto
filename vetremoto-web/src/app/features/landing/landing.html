@@ -1,0 +1,256 @@
+<a class="landing__skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="landing-nav">
+  <div class="landing-nav__inner">
+    <app-brand-mark />
+
+    <nav class="landing-nav__links" aria-label="Navegação principal">
+      <a href="#solucao">Solução</a>
+      <a href="#beneficios">Benefícios</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#publico">Para quem é</a>
+    </nav>
+
+    <app-ds-button variant="secondary" size="s" routerLink="/auth/login">Entrar</app-ds-button>
+  </div>
+</header>
+
+<main id="conteudo">
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero__inner">
+      <div class="hero__copy">
+        <h1 class="hero__title">Atendimento veterinário remoto, oferecido pela sua prefeitura</h1>
+        <p class="hero__subtitle">
+          Fale com um veterinário por vídeo, acompanhe o histórico do seu pet e receba orientação
+          sem precisar sair de casa.
+        </p>
+        <div class="hero__actions">
+          <app-ds-button size="l" iconRight="arrow-right" routerLink="/auth/login">Entrar na plataforma</app-ds-button>
+          <app-ds-button size="l" variant="secondary" href="#como-funciona">Ver como funciona</app-ds-button>
+        </div>
+      </div>
+
+      <div class="hero__visual">
+        <div class="hero__visual-panel" aria-hidden="true">
+          <i class="ph ph-video-camera hero__visual-watermark"></i>
+        </div>
+        <div class="hero__mock-card">
+          <div class="hero__mock-card-header">
+            <span class="hero__mock-avatar">MS</span>
+            <div class="hero__mock-identity">
+              <span class="hero__mock-name">Rex</span>
+              <span class="hero__mock-meta">Dr. João Pereira</span>
+            </div>
+            <app-status-badge domain="appointment" value="in_progress" />
+          </div>
+          <p class="hero__mock-reason">Vômito e falta de apetite há 2 dias</p>
+          <app-ds-button size="s" [fullWidth]="true" iconLeft="video-camera">Entrar na consulta</app-ds-button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero__facts">
+      <div class="hero__fact">
+        <i class="ph ph-video-camera" aria-hidden="true"></i>
+        <div>
+          <p class="hero__fact-title">100% online</p>
+          <p class="hero__fact-desc">Consulta por vídeo, direto do navegador</p>
+        </div>
+      </div>
+      <div class="hero__fact">
+        <i class="ph ph-hand-heart" aria-hidden="true"></i>
+        <div>
+          <p class="hero__fact-title">Sem custo para o cidadão</p>
+          <p class="hero__fact-desc">Atendimento oferecido pelo seu município</p>
+        </div>
+      </div>
+      <div class="hero__fact">
+        <i class="ph ph-clock-counter-clockwise" aria-hidden="true"></i>
+        <div>
+          <p class="hero__fact-title">Prontuário digital</p>
+          <p class="hero__fact-desc">Histórico do seu pet sempre disponível</p>
+        </div>
+      </div>
+      <div class="hero__fact">
+        <i class="ph ph-shield-check" aria-hidden="true"></i>
+        <div>
+          <p class="hero__fact-title">Conforme a LGPD</p>
+          <p class="hero__fact-desc">Seus dados protegidos e sob seu controle</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Apresentação da solução -->
+  <section class="solucao" id="solucao">
+    <div class="solucao__inner">
+      <div class="solucao__diagram" aria-hidden="true">
+        <div class="solucao__node">
+          <i class="ph ph-paw-print"></i>
+          <span>Cidadão</span>
+        </div>
+        <i class="ph ph-arrow-right solucao__arrow"></i>
+        <div class="solucao__node solucao__node--brand">
+          <i class="ph ph-stethoscope"></i>
+          <span>Veterinário</span>
+        </div>
+        <i class="ph ph-arrow-right solucao__arrow"></i>
+        <div class="solucao__node">
+          <i class="ph ph-buildings"></i>
+          <span>Prefeitura</span>
+        </div>
+      </div>
+
+      <div class="solucao__copy">
+        <h2 class="solucao__title">Tudo em um só lugar: tutor, veterinário e prefeitura</h2>
+        <p class="solucao__description">
+          O cidadão solicita o atendimento pela plataforma. Um veterinário disponível assume a
+          consulta por vídeo. A prefeitura acompanha o uso do serviço, sem que ninguém precise
+          trocar de sistema.
+        </p>
+        <ul class="solucao__checklist">
+          <li>
+            <i class="ph ph-check-circle" aria-hidden="true"></i>
+            <span>Solicitação em poucos passos, sem burocracia</span>
+          </li>
+          <li>
+            <i class="ph ph-check-circle" aria-hidden="true"></i>
+            <span>Consulta por vídeo com um veterinário habilitado</span>
+          </li>
+          <li>
+            <i class="ph ph-check-circle" aria-hidden="true"></i>
+            <span>Prontuário e receitas guardados no histórico do pet</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Principais benefícios -->
+  <section class="beneficios" id="beneficios">
+    <div class="beneficios__inner">
+      <h2 class="beneficios__title">Feito para facilitar o cuidado com o seu pet</h2>
+
+      <div class="beneficios__grid">
+        <div class="beneficio beneficio--brand">
+          <i class="ph ph-house beneficio__icon"></i>
+          <h3>Sem sair de casa</h3>
+          <p>Fale com um veterinário por vídeo, onde você estiver.</p>
+        </div>
+        <div class="beneficio">
+          <i class="ph ph-hand-heart beneficio__icon"></i>
+          <h3>Sem custo para você</h3>
+          <p>O atendimento é oferecido pela sua prefeitura.</p>
+        </div>
+        <div class="beneficio">
+          <i class="ph ph-clock-counter-clockwise beneficio__icon"></i>
+          <h3>Histórico sempre à mão</h3>
+          <p>Consultas, diagnósticos e receitas no prontuário do seu pet.</p>
+        </div>
+        <div class="beneficio">
+          <i class="ph ph-shield-check beneficio__icon"></i>
+          <h3>Dados protegidos</h3>
+          <p>Conformidade com a LGPD do início ao fim.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Como funciona -->
+  <section class="como-funciona" id="como-funciona">
+    <div class="como-funciona__inner">
+      <h2 class="como-funciona__title">Como funciona</h2>
+
+      <div class="steps">
+        <div class="step">
+          <span class="step__number">1</span>
+          <h3>Cadastre seu pet</h3>
+          <p>Adicione as informações básicas do seu animal de estimação.</p>
+        </div>
+        <i class="ph ph-arrow-right steps__connector" aria-hidden="true"></i>
+        <div class="step">
+          <span class="step__number">2</span>
+          <h3>Solicite o atendimento</h3>
+          <p>Descreva o que está acontecendo e escolha o tipo de atendimento.</p>
+        </div>
+        <i class="ph ph-arrow-right steps__connector" aria-hidden="true"></i>
+        <div class="step">
+          <span class="step__number">3</span>
+          <h3>Fale com um veterinário</h3>
+          <p>A consulta acontece por vídeo, direto do navegador.</p>
+        </div>
+        <i class="ph ph-arrow-right steps__connector" aria-hidden="true"></i>
+        <div class="step">
+          <span class="step__number">4</span>
+          <h3>Acesse o prontuário</h3>
+          <p>Veja o resumo, o diagnóstico e as receitas quando quiser.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Público / contexto de uso -->
+  <section class="publico" id="publico">
+    <div class="publico__inner">
+      <p class="publico__eyebrow">Para quem é</p>
+      <h2 class="publico__title">Pensado para o dia a dia de cada um</h2>
+
+      <div class="publico__grid">
+        <div class="persona">
+          <i class="ph ph-user persona__icon"></i>
+          <h3>Cidadão</h3>
+          <p>Tutores que precisam de orientação veterinária rápida e confiável para seus pets.</p>
+        </div>
+        <div class="persona">
+          <i class="ph ph-stethoscope persona__icon"></i>
+          <h3>Veterinário</h3>
+          <p>Profissionais habilitados que atendem por vídeo, com prontuário integrado.</p>
+        </div>
+        <div class="persona">
+          <i class="ph ph-buildings persona__icon"></i>
+          <h3>Prefeitura</h3>
+          <p>Gestores que acompanham o uso do serviço e o bem-estar animal do município.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA final -->
+  <section class="closing-cta">
+    <div class="closing-cta__inner">
+      <div>
+        <h2>Pronto para começar?</h2>
+        <p>Acesse a plataforma e solicite o atendimento para o seu pet.</p>
+      </div>
+      <app-ds-button size="l" iconRight="arrow-right" routerLink="/auth/login">Entrar na plataforma</app-ds-button>
+    </div>
+  </section>
+</main>
+
+<footer class="landing-footer">
+  <div class="landing-footer__inner">
+    <div class="landing-footer__brand">
+      <app-brand-mark [inverted]="true" />
+      <p>Atendimento veterinário remoto para municípios brasileiros.</p>
+    </div>
+
+    <div class="landing-footer__col">
+      <p class="landing-footer__heading">Navegação</p>
+      <a href="#solucao">Solução</a>
+      <a href="#beneficios">Benefícios</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#publico">Para quem é</a>
+    </div>
+
+    <div class="landing-footer__col">
+      <p class="landing-footer__heading">Acesso</p>
+      <a routerLink="/auth/login">Entrar na plataforma</a>
+    </div>
+  </div>
+
+  <div class="landing-footer__bottom">
+    <span>© 2026 VetRemoto.</span>
+    <span>Conforme a LGPD.</span>
+  </div>
+</footer>
