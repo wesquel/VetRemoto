@@ -276,14 +276,18 @@ section > div {
   color: var(--text-muted);
 }
 
+// Mesmo combinador `.hero > .hero__facts` da regra base (ver comentário
+// acima) — a regra base já usa o combinador pra vencer `section > div`,
+// então uma versão só-classe aqui teria especificidade MENOR que a base
+// e nunca sobrescreveria `grid-template-columns` no mobile.
 @media (max-width: 820px) {
-  .hero__facts {
+  .hero > .hero__facts {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 520px) {
-  .hero__facts {
+  .hero > .hero__facts {
     grid-template-columns: 1fr;
   }
 }
@@ -409,6 +413,23 @@ section > div {
 @media (max-width: 900px) {
   .solucao__inner {
     grid-template-columns: 1fr;
+  }
+}
+
+// Abaixo de ~520px o gutter da página cai pra 16px (ver regra "Responsivo
+// geral" no fim do arquivo) e a largura de conteúdo fica menor que os
+// ~440px que a fileira horizontal do diagrama (3 nós de 104px + setas +
+// padding) precisa — o card fica cortado. Empilha os nós na vertical e
+// gira as setas pra continuar fazendo sentido como fluxo.
+@media (max-width: 520px) {
+  .solucao__diagram {
+    flex-direction: column;
+    padding: var(--space-6);
+    gap: var(--space-4);
+  }
+
+  .solucao__arrow {
+    transform: rotate(90deg);
   }
 }
 

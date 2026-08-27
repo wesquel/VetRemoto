@@ -9,6 +9,7 @@ import { BrandMark } from '../../shared/components/brand-mark/brand-mark';
 import { NotificationBadge } from '../../shared/components/notification-badge/notification-badge';
 import { UserMenu } from '../../shared/components/user-menu/user-menu';
 import { AuthService } from '../../core/auth/auth.service';
+import { TokenService } from '../../core/auth/token.service';
 import { AuthStore } from '../../core/store/auth.store';
 import { LgpdService } from '../../core/consent/lgpd.service';
 import { ConsentGateDialog } from '../../core/consent/consent-gate-dialog';
@@ -95,6 +96,7 @@ export class AppLayout {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
+  private readonly tokenService = inject(TokenService);
   private readonly lgpdService = inject(LgpdService);
   private readonly dialog = inject(MatDialog);
   private readonly breakpointObserver = inject(BreakpointObserver);
@@ -171,7 +173,20 @@ export class AppLayout {
     this.mobileNavOpen = false;
   }
 
+  /**
+   * `ConsentService.create()` no backend exige `tenant_id` (`TenantContext.getRequired()`)
+   * — atores de escopo global (`platform_admin`, `support`, `auditor`) nunca têm tenant no
+   * JWT, então o `POST /consents` sempre daria `500` pra eles. Como o gate é obrigatório
+   * (`disableClose: true`), isso os deixava travados na tela sem conseguir fechar o modal.
+   * Consentimento LGPD é sobre titular de dados (cidadão) — não faz sentido pra equipe da
+   * plataforma mesmo, então pular o gate pra esses papéis é o comportamento certo, não só
+   * um contorno do bug.
+   */
   private checkMandatoryConsents(): void {
+    if (this.tokenService.isGlobalScope()) {
+      return;
+    }
+
     this.lgpdService.listConsents().subscribe({
       next: (consents) => {
         const missing = MANDATORY_CONSENT_TYPES.some(
