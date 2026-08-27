@@ -1,9 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { PlanService } from '../plan.service';
@@ -11,6 +8,9 @@ import { PlanFormDialog } from '../plan-form-dialog/plan-form-dialog';
 import { PlanResponse } from '../../../../shared/models/billing.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
+import { DsButton } from '../../../../shared/ui/button/ds-button';
+import { DsIconButton } from '../../../../shared/ui/icon-button/ds-icon-button';
 
 const DISPLAYED_COLUMNS = ['name', 'lives', 'price', 'visibility', 'actions'];
 
@@ -18,12 +18,12 @@ const DISPLAYED_COLUMNS = ['name', 'lives', 'price', 'visibility', 'actions'];
   imports: [
     DecimalPipe,
     MatTableModule,
-    MatButtonModule,
-    MatIconModule,
-    MatChipsModule,
     MatProgressBarModule,
     PageHeader,
     EmptyState,
+    StatusBadge,
+    DsButton,
+    DsIconButton,
   ],
   selector: 'app-plan-list',
   styleUrl: './plan-list.scss',

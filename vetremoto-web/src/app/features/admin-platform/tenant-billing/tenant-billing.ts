@@ -1,10 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
@@ -18,7 +15,9 @@ import { ContractResponse, CreateContractRequest, InvoiceResponse, PlanResponse,
 import { ErrorResponse } from '../../../shared/models/api-response.model';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
-import { StatusLabelPipe } from '../../../shared/pipes/status-label.pipe';
+import { StatusBadge } from '../../../shared/components/status-badge/status-badge';
+import { DsSelect, DsSelectOption } from '../../../shared/ui/select/ds-select';
+import { DsButton } from '../../../shared/ui/button/ds-button';
 import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
 
 const DISPLAYED_INVOICE_COLUMNS = ['dueDate', 'amount', 'status', 'actions'];
@@ -32,15 +31,14 @@ const DISPLAYED_INVOICE_COLUMNS = ['dueDate', 'amount', 'status', 'actions'];
 @Component({
   imports: [
     DecimalPipe,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatCardModule,
-    MatButtonModule,
+    FormsModule,
     MatTableModule,
     MatProgressBarModule,
     PageHeader,
     EmptyState,
-    StatusLabelPipe,
+    StatusBadge,
+    DsSelect,
+    DsButton,
     DateBrPipe,
   ],
   selector: 'app-tenant-billing',
@@ -71,6 +69,10 @@ export class TenantBilling {
 
   protected readonly currentContract = computed(
     () => this.contracts().find((contract) => contract.is_current) ?? null,
+  );
+
+  protected readonly tenantOptions = computed<DsSelectOption[]>(() =>
+    this.tenants().map((tenant) => ({ value: tenant.id, label: tenant.name })),
   );
 
   constructor() {

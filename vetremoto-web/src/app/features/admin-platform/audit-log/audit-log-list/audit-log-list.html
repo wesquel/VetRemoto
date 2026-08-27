@@ -1,40 +1,19 @@
 <app-page-header title="Auditoria" subtitle="Log imutável de eventos sensíveis da plataforma.">
-  <button pageHeaderActions mat-stroked-button type="button" [disabled]="exporting()" (click)="exportCsv()">
+  <app-ds-button pageHeaderActions variant="secondary" [loading]="exporting()" [disabled]="exporting()" (click)="exportCsv()">
     @if (exporting()) {
       Exportando...
     } @else {
       Exportar CSV
     }
-  </button>
+  </app-ds-button>
 </app-page-header>
 
 <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="audit-filters">
-  <mat-form-field appearance="outline">
-    <mat-label>Ação</mat-label>
-    <mat-select formControlName="action">
-      <mat-option value="">Todas</mat-option>
-      @for (entry of actionLabels | keyvalue; track entry.key) {
-        <mat-option [value]="entry.key">{{ entry.value }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Tipo de recurso</mat-label>
-    <input matInput formControlName="resourceType" placeholder="ex.: plan, medical_record" />
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>De</mat-label>
-    <input matInput type="date" formControlName="dateFrom" />
-  </mat-form-field>
-
-  <mat-form-field appearance="outline">
-    <mat-label>Até</mat-label>
-    <input matInput type="date" formControlName="dateTo" />
-  </mat-form-field>
-
-  <button mat-flat-button color="primary" type="submit">Filtrar</button>
+  <app-ds-select label="Ação" formControlName="action" [options]="actionOptions" />
+  <app-ds-input label="Tipo de recurso" formControlName="resourceType" placeholder="ex.: plan, medical_record" />
+  <app-ds-input label="De" type="date" formControlName="dateFrom" />
+  <app-ds-input label="Até" type="date" formControlName="dateTo" />
+  <app-ds-button type="submit" class="audit-filters__submit">Filtrar</app-ds-button>
 </form>
 
 @if (loading()) {
@@ -42,43 +21,51 @@
 } @else if (logs().length === 0) {
   <app-empty-state icon="fact_check" title="Nenhum evento encontrado" />
 } @else {
-  <table mat-table [dataSource]="logs()" class="audit-table">
-    <ng-container matColumnDef="actor">
-      <th mat-header-cell *matHeaderCellDef>Ator</th>
-      <td mat-cell *matCellDef="let log">{{ log.actor_email }}</td>
-    </ng-container>
+  <div class="ds-table-wrap">
+    <table mat-table [dataSource]="logs()" class="ds-table">
+      <ng-container matColumnDef="actor">
+        <th mat-header-cell *matHeaderCellDef>Ator</th>
+        <td mat-cell *matCellDef="let log">{{ log.actor_email }}</td>
+      </ng-container>
 
-    <ng-container matColumnDef="action">
-      <th mat-header-cell *matHeaderCellDef>Ação</th>
-      <td mat-cell *matCellDef="let log">{{ actionLabel(log.action) }}</td>
-    </ng-container>
+      <ng-container matColumnDef="action">
+        <th mat-header-cell *matHeaderCellDef>Ação</th>
+        <td mat-cell *matCellDef="let log">{{ actionLabel(log.action) }}</td>
+      </ng-container>
 
-    <ng-container matColumnDef="resource">
-      <th mat-header-cell *matHeaderCellDef>Recurso</th>
-      <td mat-cell *matCellDef="let log">{{ log.resource_type }}</td>
-    </ng-container>
+      <ng-container matColumnDef="resource">
+        <th mat-header-cell *matHeaderCellDef>Recurso</th>
+        <td mat-cell *matCellDef="let log">{{ log.resource_type }}</td>
+      </ng-container>
 
-    <ng-container matColumnDef="createdAt">
-      <th mat-header-cell *matHeaderCellDef>Quando</th>
-      <td mat-cell *matCellDef="let log">{{ log.created_at | dateBr: true }}</td>
-    </ng-container>
+      <ng-container matColumnDef="createdAt">
+        <th mat-header-cell *matHeaderCellDef>Quando</th>
+        <td mat-cell *matCellDef="let log">{{ log.created_at | dateBr: true }}</td>
+      </ng-container>
 
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr
-      mat-row
-      *matRowDef="let row; columns: displayedColumns"
-      class="audit-table__row"
-      (click)="openDetail(row)"
-    ></tr>
-  </table>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: displayedColumns"
+        class="ds-table__row--clickable"
+        (click)="openDetail(row)"
+      ></tr>
+    </table>
+  </div>
 
   @if (nextCursor()) {
-    <button mat-stroked-button type="button" [disabled]="loadingMore()" (click)="loadMore()">
+    <app-ds-button
+      variant="secondary"
+      class="audit-load-more"
+      [loading]="loadingMore()"
+      [disabled]="loadingMore()"
+      (click)="loadMore()"
+    >
       @if (loadingMore()) {
         Carregando...
       } @else {
         Carregar mais
       }
-    </button>
+    </app-ds-button>
   }
 }

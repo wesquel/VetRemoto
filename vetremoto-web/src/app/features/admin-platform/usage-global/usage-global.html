@@ -4,25 +4,19 @@
   <mat-progress-bar mode="indeterminate" />
 } @else if (usage(); as data) {
   <div class="usage-global-grid">
-    <mat-card class="usage-global-card">
-      <mat-card-content>
-        <p class="usage-global-card__value">{{ data.active_tenants_count }}</p>
-        <p class="usage-global-card__label">Municípios ativos</p>
-      </mat-card-content>
-    </mat-card>
+    <div class="usage-global-card">
+      <span class="usage-global-card__label">Municípios ativos</span>
+      <span class="usage-global-card__value">{{ data.active_tenants_count }}</span>
+    </div>
 
-    <mat-card class="usage-global-card">
-      <mat-card-content>
-        <p class="usage-global-card__value">{{ data.global_active_lives }}</p>
-        <p class="usage-global-card__label">Vidas ativas (total)</p>
-      </mat-card-content>
-    </mat-card>
+    <div class="usage-global-card">
+      <span class="usage-global-card__label">Vidas ativas (total)</span>
+      <span class="usage-global-card__value">{{ data.global_active_lives }}</span>
+    </div>
 
-    <mat-card class="usage-global-card">
-      <mat-card-content>
-        <p class="usage-global-card__value">{{ data.estimated_mrr | number: '1.2-2' }}</p>
-        <p class="usage-global-card__label">MRR estimado</p>
-      </mat-card-content>
-    </mat-card>
+    <div class="usage-global-card">
+      <span class="usage-global-card__label">MRR estimado</span>
+      <span class="usage-global-card__value">R$ {{ data.estimated_mrr | number: '1.2-2' }}</span>
+    </div>
   </div>
 }

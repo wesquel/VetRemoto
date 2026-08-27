@@ -8,7 +8,7 @@ import { TokenService } from '../../../../core/auth/token.service';
 import { InvoiceResponse } from '../../../../shared/models/billing.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
-import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 
 const DISPLAYED_COLUMNS = ['dueDate', 'amount', 'status', 'paidAt'];
@@ -22,7 +22,7 @@ const DISPLAYED_COLUMNS = ['dueDate', 'amount', 'status', 'paidAt'];
     MatProgressBarModule,
     PageHeader,
     EmptyState,
-    StatusLabelPipe,
+    StatusBadge,
     DateBrPipe,
   ],
   selector: 'app-invoice-list',

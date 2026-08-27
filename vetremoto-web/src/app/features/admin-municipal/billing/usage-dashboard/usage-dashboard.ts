@@ -1,13 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { BillingService } from '../billing.service';
 import { TokenService } from '../../../../core/auth/token.service';
 import { ContractResponse, UsageSnapshotResponse } from '../../../../shared/models/billing.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 
 /**
@@ -16,7 +16,7 @@ import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
  * ambiente — trata isso como um estado vazio normal, não como erro.
  */
 @Component({
-  imports: [DecimalPipe, MatCardModule, MatProgressBarModule, PageHeader, EmptyState, DateBrPipe],
+  imports: [DecimalPipe, MatProgressBarModule, PageHeader, EmptyState, StatusBadge, DateBrPipe],
   selector: 'app-usage-dashboard',
   styleUrl: './usage-dashboard.scss',
   templateUrl: './usage-dashboard.html',

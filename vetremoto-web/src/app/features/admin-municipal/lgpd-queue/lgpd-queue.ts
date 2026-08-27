@@ -1,6 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';
-import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -9,7 +8,8 @@ import { ResolveDsrDialog } from './resolve-dsr-dialog/resolve-dsr-dialog';
 import { DataSubjectRequestResponse } from '../../../shared/models/lgpd.model';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
-import { StatusLabelPipe } from '../../../shared/pipes/status-label.pipe';
+import { StatusBadge } from '../../../shared/components/status-badge/status-badge';
+import { DsButton } from '../../../shared/ui/button/ds-button';
 import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
 
 const REQUEST_TYPE_LABELS: Record<string, string> = {
@@ -29,7 +29,7 @@ const DISPLAYED_COLUMNS = ['type', 'status', 'createdAt', 'actions'];
  * pra quando existir uma procedure privilegiada definida (ver roadmap).
  */
 @Component({
-  imports: [MatTableModule, MatButtonModule, MatProgressBarModule, PageHeader, EmptyState, StatusLabelPipe, DateBrPipe],
+  imports: [MatTableModule, MatProgressBarModule, PageHeader, EmptyState, StatusBadge, DsButton, DateBrPipe],
   selector: 'app-lgpd-queue',
   styleUrl: './lgpd-queue.scss',
   templateUrl: './lgpd-queue.html',

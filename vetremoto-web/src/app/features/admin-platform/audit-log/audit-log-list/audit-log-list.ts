@@ -1,10 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { KeyValuePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
@@ -14,6 +9,9 @@ import { AuditLogDetailDialog } from '../audit-log-detail-dialog/audit-log-detai
 import { AuditAction, AuditLogSummary } from '../../../../shared/models/audit.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { DsSelect, DsSelectOption } from '../../../../shared/ui/select/ds-select';
+import { DsInput } from '../../../../shared/ui/input/ds-input';
+import { DsButton } from '../../../../shared/ui/button/ds-button';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 
 const DISPLAYED_COLUMNS = ['actor', 'action', 'resource', 'createdAt'];
@@ -27,6 +25,11 @@ const ACTION_LABELS: Record<AuditAction, string> = {
   break_glass: 'Acesso de emergência',
 };
 
+const ACTION_OPTIONS: DsSelectOption[] = [
+  { value: '', label: 'Todas' },
+  ...(Object.entries(ACTION_LABELS) as [AuditAction, string][]).map(([value, label]) => ({ value, label })),
+];
+
 /**
  * Paginação por **cursor** (não `page`/`size`) — cada resposta traz
  * `next_cursor`; "Carregar mais" acrescenta à lista em vez de trocar de
@@ -35,15 +38,13 @@ const ACTION_LABELS: Record<AuditAction, string> = {
 @Component({
   imports: [
     ReactiveFormsModule,
-    KeyValuePipe,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
     MatTableModule,
     MatProgressBarModule,
     PageHeader,
     EmptyState,
+    DsSelect,
+    DsInput,
+    DsButton,
     DateBrPipe,
   ],
   selector: 'app-audit-log-list',
@@ -57,7 +58,7 @@ export class AuditLogList {
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly displayedColumns = DISPLAYED_COLUMNS;
-  protected readonly actionLabels = ACTION_LABELS;
+  protected readonly actionOptions = ACTION_OPTIONS;
 
   protected readonly logs = signal<AuditLogSummary[]>([]);
   protected readonly nextCursor = signal<string | undefined>(undefined);

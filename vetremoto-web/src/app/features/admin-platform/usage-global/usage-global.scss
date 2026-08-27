@@ -1,21 +1,32 @@
 .usage-global-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--gap-default);
 }
 
 .usage-global-card {
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--card-pad-l);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
 
-  &__value {
-    font: var(--mat-sys-headline-medium);
-    color: var(--mat-sys-primary);
-    margin: 0;
-  }
+.usage-global-card__label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
 
-  &__label {
-    font: var(--mat-sys-body-medium);
-    color: var(--mat-sys-on-surface-variant);
-    margin: 0.25rem 0 0;
-  }
+.usage-global-card__value {
+  font-family: var(--font-mono);
+  font-size: var(--text-display-m-size);
+  line-height: var(--text-display-m-lh);
+  letter-spacing: var(--text-display-m-track);
+  font-weight: var(--weight-semibold);
+  color: var(--text-brand);
 }
