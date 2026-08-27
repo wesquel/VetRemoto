@@ -3,11 +3,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -17,6 +12,10 @@ import { MedicalRecordService } from '../../citizen/medical-records/medical-reco
 import { ConsultationService } from '../consultations/consultation.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { DsInput } from '../../../shared/ui/input/ds-input';
+import { DsButton } from '../../../shared/ui/button/ds-button';
+import { DsIconButton } from '../../../shared/ui/icon-button/ds-icon-button';
+import { Alert } from '../../../shared/ui/alert/alert';
 import { AppointmentResponse } from '../../../shared/models/appointment.model';
 import { PetResponse } from '../../../shared/models/pet.model';
 import {
@@ -35,16 +34,7 @@ import { ErrorResponse } from '../../../shared/models/api-response.model';
  * `debitos-tecnicos.md`); a tela avisa e direciona pro Prontuário do pet.
  */
 @Component({
-  imports: [
-    ReactiveFormsModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressBarModule,
-    PageHeader,
-  ],
+  imports: [ReactiveFormsModule, MatProgressBarModule, PageHeader, DsInput, DsButton, DsIconButton, Alert],
   selector: 'app-consultation',
   styleUrl: './consultation.scss',
   templateUrl: './consultation.html',

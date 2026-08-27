@@ -1,35 +1,56 @@
-<app-page-header title="Meu Perfil" />
+<app-page-header title="Meu Perfil" subtitle="Suas informações de acesso à plataforma." />
 
 @if (authStore.user(); as user) {
-  <mat-card>
-    <mat-card-content>
-      <dl class="profile-fields">
-        <dt>Nome</dt>
-        <dd>{{ user.full_name }}</dd>
+  <section class="profile-card">
+    <header class="profile-card__header">
+      <span class="profile-card__avatar" aria-hidden="true">{{ initials() }}</span>
+      <div class="profile-card__identity">
+        <h2 class="profile-card__name">{{ user.full_name }}</h2>
+        <p class="profile-card__email">{{ user.email }}</p>
+      </div>
+    </header>
 
-        <dt>E-mail</dt>
-        <dd>{{ user.email }}</dd>
-
+    <dl class="profile-fields">
+      <div class="profile-fields__row">
         <dt>Município</dt>
         <dd>{{ user.tenant_slug ?? 'Escopo global (plataforma)' }}</dd>
+      </div>
 
+      <div class="profile-fields__row">
         <dt>Papéis</dt>
-        <dd>
+        <dd class="profile-fields__roles">
           @for (role of user.roles; track role) {
             <span class="profile-fields__role">{{ roleLabel(role) }}</span>
           }
         </dd>
+      </div>
 
+      <div class="profile-fields__row">
         <dt>Autenticação em duas etapas</dt>
-        <dd>{{ user.mfa_enabled ? 'Ativada' : 'Desativada' }}</dd>
+        <dd>
+          <span
+            class="profile-fields__status"
+            [class.profile-fields__status--on]="user.mfa_enabled"
+          >
+            <i
+              class="ph"
+              [class.ph-check-circle]="user.mfa_enabled"
+              [class.ph-minus-circle]="!user.mfa_enabled"
+              aria-hidden="true"
+            ></i>
+            {{ user.mfa_enabled ? 'Ativada' : 'Desativada' }}
+          </span>
+        </dd>
+      </div>
 
-        @if (user.last_login_at) {
+      @if (user.last_login_at) {
+        <div class="profile-fields__row">
           <dt>Último acesso</dt>
           <dd>{{ user.last_login_at | dateBr: true }}</dd>
-        }
-      </dl>
-    </mat-card-content>
-  </mat-card>
+        </div>
+      }
+    </dl>
+  </section>
 } @else {
   <mat-progress-bar mode="indeterminate" />
 }

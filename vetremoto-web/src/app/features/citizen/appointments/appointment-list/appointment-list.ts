@@ -1,8 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { AppointmentService } from '../appointment.service';
@@ -10,7 +8,8 @@ import { PetService } from '../../pets/pet.service';
 import { AppointmentResponse } from '../../../../shared/models/appointment.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
-import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
+import { DsButton } from '../../../../shared/ui/button/ds-button';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 
 const DISPLAYED_COLUMNS = ['pet', 'reason', 'triage', 'status', 'createdAt'];
@@ -24,13 +23,12 @@ const DISPLAYED_COLUMNS = ['pet', 'reason', 'triage', 'status', 'createdAt'];
   imports: [
     RouterLink,
     MatTableModule,
-    MatIconModule,
-    MatButtonModule,
     MatPaginatorModule,
     MatProgressBarModule,
     PageHeader,
     EmptyState,
-    StatusLabelPipe,
+    StatusBadge,
+    DsButton,
     DateBrPipe,
   ],
   selector: 'app-appointment-list',

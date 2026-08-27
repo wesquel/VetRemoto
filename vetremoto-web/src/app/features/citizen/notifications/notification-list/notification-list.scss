@@ -1,11 +1,108 @@
+.notification-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+
+  li:not(:last-child) .notification-item {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+
 .notification-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
+  transition: var(--transition-control);
 
-  &--unread {
-    font-weight: 600;
+  &:hover {
+    background: var(--surface-sunken);
+  }
 
-    ::ng-deep .mdc-list-item__primary-text {
-      font-weight: 600;
-    }
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus-ring);
+  }
+}
+
+.notification-item__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--n-100);
+  color: var(--text-muted);
+  font-size: 16px;
+
+  .notification-item--unread & {
+    background: var(--surface-brand-subtle);
+    color: var(--text-brand);
+  }
+}
+
+.notification-item__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-item__message {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-m-size);
+  color: var(--text-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .notification-item--unread & {
+    font-weight: var(--weight-semibold);
+    color: var(--text-strong);
+  }
+}
+
+.notification-item__date {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-faint);
+}
+
+.notification-item__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--amber-500);
+}
+
+.notification-list__paginator {
+  margin-top: var(--space-6);
+  background: transparent;
+}
+
+@media (max-width: 480px) {
+  .notification-item {
+    padding: var(--space-5);
+  }
+
+  .notification-item__date {
+    display: none;
   }
 }

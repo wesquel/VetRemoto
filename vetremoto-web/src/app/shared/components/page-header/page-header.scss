@@ -2,24 +2,31 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: var(--gap-default);
+  margin-bottom: var(--space-9);
 
   &__title {
-    font: var(--mat-sys-headline-small);
     margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-title-l-size);
+    line-height: var(--text-title-l-lh);
+    letter-spacing: var(--text-title-l-track);
+    font-weight: var(--weight-semibold);
+    color: var(--text-strong);
   }
 
   &__subtitle {
-    font: var(--mat-sys-body-medium);
-    color: var(--mat-sys-on-surface-variant);
-    margin: 0.25rem 0 0;
+    margin: var(--space-2) 0 0;
+    font-family: var(--font-sans);
+    font-size: var(--text-body-m-size);
+    line-height: var(--text-body-m-lh);
+    color: var(--text-muted);
   }
 
   &__actions {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--space-4);
     flex-shrink: 0;
   }
 }

@@ -1,0 +1,117 @@
+:host {
+  display: block;
+}
+
+.ds-radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ds-radio-group__legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-sans);
+  font-size: var(--text-label-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
+
+.ds-radio-group__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+
+  &--row {
+    flex-direction: row;
+    gap: var(--space-8);
+  }
+}
+
+.ds-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  cursor: pointer;
+
+  &--disabled {
+    cursor: not-allowed;
+  }
+}
+
+.ds-radio__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.ds-radio__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  border: 1px solid var(--border-strong);
+  transition: var(--transition-control);
+
+  &::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--action-primary);
+    transform: scale(0);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+}
+
+.ds-radio__input:checked + .ds-radio__dot {
+  border-color: var(--action-primary);
+
+  &::after {
+    transform: scale(1);
+  }
+}
+
+.ds-radio__input:focus-visible + .ds-radio__dot {
+  box-shadow: var(--focus-ring);
+}
+
+.ds-radio--disabled .ds-radio__dot {
+  border-color: var(--border-default);
+}
+
+.ds-radio--disabled .ds-radio__input:checked + .ds-radio__dot::after {
+  background: var(--action-disabled-text);
+}
+
+.ds-radio__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ds-radio__label {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-m-size);
+  color: var(--text-strong);
+
+  .ds-radio--disabled & {
+    color: var(--action-disabled-text);
+  }
+}
+
+.ds-radio__description {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}

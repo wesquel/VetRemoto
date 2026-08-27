@@ -12,19 +12,22 @@
     message="Quando um veterinário atender este pet, o histórico aparece aqui."
   />
 } @else {
-  <div class="medical-record-timeline">
+  <ul class="medical-record-timeline">
     @for (record of records(); track record.id) {
-      <mat-card class="medical-record-timeline__item" (click)="openDetail(record)">
-        <mat-card-content>
-          <p class="medical-record-timeline__date">{{ record.created_at | dateBr: true }}</p>
-          <p class="medical-record-timeline__queixa">{{ record.queixa ?? 'Sem queixa registrada' }}</p>
-          @if (record.conduta_resumo) {
-            <p class="medical-record-timeline__conduta">{{ record.conduta_resumo }}</p>
-          }
-        </mat-card-content>
-      </mat-card>
+      <li>
+        <button type="button" class="medical-record-timeline__item" (click)="openDetail(record)">
+          <div class="medical-record-timeline__body">
+            <p class="medical-record-timeline__date">{{ record.created_at | dateBr: true }}</p>
+            <p class="medical-record-timeline__queixa">{{ record.queixa ?? 'Sem queixa registrada' }}</p>
+            @if (record.conduta_resumo) {
+              <p class="medical-record-timeline__conduta">{{ record.conduta_resumo }}</p>
+            }
+          </div>
+          <i class="ph ph-caret-right medical-record-timeline__caret" aria-hidden="true"></i>
+        </button>
+      </li>
     }
-  </div>
+  </ul>
 
   <mat-paginator
     [length]="totalElements()"

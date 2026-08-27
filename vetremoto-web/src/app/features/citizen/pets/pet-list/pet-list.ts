@@ -2,9 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatTableModule } from '@angular/material/table';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -14,10 +11,12 @@ import { PetResponse } from '../../../../shared/models/pet.model';
 import { ErrorResponse } from '../../../../shared/models/api-response.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { PetAvatar } from '../../../../shared/components/pet-avatar/pet-avatar';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { DsButton } from '../../../../shared/ui/button/ds-button';
+import { DsIconButton } from '../../../../shared/ui/icon-button/ds-icon-button';
 import { PetSpeciesPipe } from '../../../../shared/pipes/pet-species.pipe';
-import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
 
 const DISPLAYED_COLUMNS = ['pet', 'species', 'status', 'actions'];
 
@@ -25,16 +24,15 @@ const DISPLAYED_COLUMNS = ['pet', 'species', 'status', 'actions'];
   imports: [
     RouterLink,
     MatTableModule,
-    MatIconModule,
-    MatButtonModule,
-    MatChipsModule,
     MatPaginatorModule,
     MatProgressBarModule,
     PageHeader,
     EmptyState,
+    StatusBadge,
     PetAvatar,
+    DsButton,
+    DsIconButton,
     PetSpeciesPipe,
-    StatusLabelPipe,
   ],
   selector: 'app-pet-list',
   styleUrl: './pet-list.scss',

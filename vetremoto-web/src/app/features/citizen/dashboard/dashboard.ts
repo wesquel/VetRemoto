@@ -1,7 +1,5 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
 import { AuthStore } from '../../../core/store/auth.store';
 
 interface DashboardCard {
@@ -15,32 +13,32 @@ const CARDS: DashboardCard[] = [
   {
     title: 'Meus Pets',
     description: 'Cadastre e gerencie os pets da sua família.',
-    icon: 'pets',
+    icon: 'paw-print',
     route: '/cidadao/pets',
   },
   {
     title: 'Solicitar Atendimento',
     description: 'Peça uma teleconsulta ou agende um horário.',
-    icon: 'medical_services',
+    icon: 'stethoscope',
     route: '/cidadao/atendimentos',
   },
   {
     title: 'Notificações',
     description: 'Acompanhe avisos sobre seus atendimentos.',
-    icon: 'notifications',
+    icon: 'bell',
     route: '/cidadao/notificacoes',
   },
   {
     title: 'Meus Dados (LGPD)',
     description: 'Consentimentos e solicitações sobre seus dados.',
-    icon: 'privacy_tip',
+    icon: 'shield-check',
     route: '/cidadao/lgpd',
   },
 ];
 
 /** Hub inicial do cidadão — atalhos para as áreas do módulo, sem dados de backend próprios. */
 @Component({
-  imports: [RouterLink, MatCardModule, MatIconModule],
+  imports: [RouterLink],
   selector: 'app-dashboard',
   styleUrl: './dashboard.scss',
   templateUrl: './dashboard.html',

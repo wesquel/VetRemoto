@@ -2,12 +2,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--mat-sys-corner-full);
-  background: var(--mat-sys-surface-container-high);
-  overflow: hidden;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-brand-subtle);
+  overflow: hidden;
 
   &__img {
     width: 100%;
@@ -16,6 +16,7 @@
   }
 
   &__icon {
-    color: var(--mat-sys-outline);
+    color: var(--text-brand);
+    font-size: 18px;
   }
 }

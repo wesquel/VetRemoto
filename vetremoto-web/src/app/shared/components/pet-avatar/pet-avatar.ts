@@ -1,5 +1,4 @@
 import { Component, effect, input, signal } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 
 /**
  * Foto do pet com fallback para um ícone quando não há foto ou a URL não
@@ -9,7 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
  * produção (URL assinada de verdade) o `<img>` funciona sem nenhuma mudança.
  */
 @Component({
-  imports: [MatIconModule],
+  imports: [],
   selector: 'app-pet-avatar',
   styleUrl: './pet-avatar.scss',
   templateUrl: './pet-avatar.html',

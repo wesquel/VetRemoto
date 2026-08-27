@@ -2,6 +2,6 @@
   @if (photoUrl() && !broken()) {
     <img class="pet-avatar__img" [src]="photoUrl()" alt="" (error)="onError()" />
   } @else {
-    <mat-icon class="pet-avatar__icon" aria-hidden="true">pets</mat-icon>
+    <i class="ph ph-paw-print pet-avatar__icon" aria-hidden="true"></i>
   }
 </div>

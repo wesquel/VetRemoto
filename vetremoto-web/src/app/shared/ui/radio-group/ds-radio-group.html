@@ -1,0 +1,30 @@
+<fieldset class="ds-radio-group">
+  @if (label(); as l) {
+    <legend class="ds-radio-group__legend">{{ l }}</legend>
+  }
+  <div class="ds-radio-group__options" [class.ds-radio-group__options--row]="layout() === 'row'">
+    @for (option of options(); track option.value) {
+      <label
+        class="ds-radio"
+        [class.ds-radio--disabled]="disabledState || option.disabled"
+      >
+        <input
+          type="radio"
+          class="ds-radio__input"
+          [name]="name"
+          [value]="option.value"
+          [checked]="value === option.value"
+          [disabled]="disabledState || option.disabled"
+          (change)="select(option.value)"
+        />
+        <span class="ds-radio__dot" aria-hidden="true"></span>
+        <span class="ds-radio__text">
+          <span class="ds-radio__label">{{ option.label }}</span>
+          @if (option.description) {
+            <span class="ds-radio__description">{{ option.description }}</span>
+          }
+        </span>
+      </label>
+    }
+  </div>
+</fieldset>

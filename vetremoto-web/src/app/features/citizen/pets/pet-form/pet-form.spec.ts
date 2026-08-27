@@ -46,7 +46,6 @@ describe('PetForm', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Editar pet');
-    const nameInput: HTMLInputElement = fixture.nativeElement.querySelector('input[formcontrolname="name"]');
-    expect(nameInput.value).toBe('Rex');
+    expect(fixture.componentInstance['form'].controls.name.value).toBe('Rex');
   });
 });

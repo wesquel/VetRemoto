@@ -105,6 +105,18 @@
   --focus-ring: 0 0 0 3px rgb(22 115 106 / 0.3);
   --focus-ring-inverse: 0 0 0 3px rgb(148 201 194 / 0.45);
 
+  /* --- Semantic: clinical status (usado em StatusBadge) --- */
+  --status-confirmed-fg: var(--grn-700);
+  --status-confirmed-bg: var(--grn-100);
+  --status-pending-fg: var(--amber-700);
+  --status-pending-bg: var(--amber-100);
+  --status-urgent-fg: var(--red-700);
+  --status-urgent-bg: var(--red-100);
+  --status-live-fg: var(--teal-700);
+  --status-live-bg: var(--teal-100);
+  --status-neutral-fg: var(--n-600);
+  --status-neutral-bg: var(--n-100);
+
   /* --- Typography --- */
   --font-sans: 'Figtree', 'Helvetica Neue', Arial, sans-serif;
   --font-display: 'Figtree', 'Helvetica Neue', Arial, sans-serif;

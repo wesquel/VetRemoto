@@ -1,6 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MedicalRecordService } from '../medical-record.service';
@@ -12,14 +11,7 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 
 @Component({
-  imports: [
-    MatCardModule,
-    MatPaginatorModule,
-    MatProgressBarModule,
-    PageHeader,
-    EmptyState,
-    DateBrPipe,
-  ],
+  imports: [MatPaginatorModule, MatProgressBarModule, PageHeader, EmptyState, DateBrPipe],
   selector: 'app-medical-record-timeline',
   styleUrl: './medical-record-timeline.scss',
   templateUrl: './medical-record-timeline.html',

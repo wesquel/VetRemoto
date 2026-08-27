@@ -4,11 +4,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs/operators';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -24,19 +19,39 @@ import { ErrorResponse } from '../../../../shared/models/api-response.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { PetAvatar } from '../../../../shared/components/pet-avatar/pet-avatar';
 import { DuplicatePetDialog } from '../../../../shared/components/duplicate-pet-dialog/duplicate-pet-dialog';
+import { DsInput } from '../../../../shared/ui/input/ds-input';
+import { DsSelect, DsSelectOption } from '../../../../shared/ui/select/ds-select';
+import { DsButton } from '../../../../shared/ui/button/ds-button';
+
+const SPECIES_OPTIONS: DsSelectOption[] = [
+  { value: 'dog', label: 'Cachorro' },
+  { value: 'cat', label: 'Gato' },
+];
+
+const SEX_OPTIONS: DsSelectOption[] = [
+  { value: '', label: 'Não informado' },
+  { value: 'male', label: 'Macho' },
+  { value: 'female', label: 'Fêmea' },
+  { value: 'unknown', label: 'Não sei' },
+];
+
+const SIZE_OPTIONS: DsSelectOption[] = [
+  { value: '', label: 'Não informado' },
+  { value: 'pequeno', label: 'Pequeno' },
+  { value: 'medio', label: 'Médio' },
+  { value: 'grande', label: 'Grande' },
+];
 
 @Component({
   imports: [
     ReactiveFormsModule,
     RouterLink,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatIconModule,
     MatProgressBarModule,
     PageHeader,
     PetAvatar,
+    DsInput,
+    DsSelect,
+    DsButton,
   ],
   selector: 'app-pet-form',
   styleUrl: './pet-form.scss',
@@ -49,6 +64,10 @@ export class PetForm {
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+
+  protected readonly speciesOptions = SPECIES_OPTIONS;
+  protected readonly sexOptions = SEX_OPTIONS;
+  protected readonly sizeOptions = SIZE_OPTIONS;
 
   protected readonly petId = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('id'))),

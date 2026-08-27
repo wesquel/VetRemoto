@@ -1,24 +1,22 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MedicalRecordService } from '../medical-record.service';
 import { MedicalRecordResponse, PrescriptionResponse } from '../../../../shared/models/medical-record.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { DsButton } from '../../../../shared/ui/button/ds-button';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 
 /**
  * Ambiente local usa `LocalFileStorageService`, que devolve URLs no esquema
- * `local-dev://...` — nunca abrível pelo navegador (ver
+ * `local-dev://...` (nunca abrível pelo navegador — ver
  * `debitos-tecnicos.md`). Em vez de simplesmente deixar o link quebrado,
  * chamamos a API normalmente (que já funciona de verdade) e só avisamos o
  * motivo quando a URL resultante não é utilizável neste ambiente.
  */
 @Component({
-  imports: [MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, PageHeader, DateBrPipe],
+  imports: [MatProgressBarModule, PageHeader, DsButton, DateBrPipe],
   selector: 'app-medical-record-detail',
   styleUrl: './medical-record-detail.scss',
   templateUrl: './medical-record-detail.html',

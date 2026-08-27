@@ -1,14 +1,13 @@
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription, switchMap, timer } from 'rxjs';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
+import { StatusBadge } from '../../../../shared/components/status-badge/status-badge';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
+import { DsButton } from '../../../../shared/ui/button/ds-button';
+import { Alert } from '../../../../shared/ui/alert/alert';
 import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 import { AppointmentService } from '../appointment.service';
@@ -19,6 +18,16 @@ import { PetResponse } from '../../../../shared/models/pet.model';
 const POLL_INTERVAL_MS = 8000;
 const TERMINAL_STATUSES: AppointmentStatus[] = ['completed', 'cancelled', 'no_show'];
 
+const STATUS_MESSAGES: Partial<Record<AppointmentStatus, string>> = {
+  queued:
+    'Você está na fila de atendimento. Assim que um veterinário disponível assumir seu caso, esta página é atualizada automaticamente.',
+  scheduled: 'Seu atendimento está agendado.',
+  in_progress: 'Sua consulta está em andamento com o veterinário.',
+  completed: 'Atendimento concluído.',
+  cancelled: 'Este atendimento foi cancelado.',
+  no_show: 'Não comparecimento registrado.',
+};
+
 /**
  * Fila/aguardando + estado de consulta. Sem SSE/WebSocket no backend ainda —
  * a atualização é por polling simples em `GET /appointments/{id}`, que para
@@ -28,16 +37,7 @@ const TERMINAL_STATUSES: AppointmentStatus[] = ['completed', 'cancelled', 'no_sh
  * mensagem — nenhum link de vídeo/chat real para mostrar nesta fase.
  */
 @Component({
-  imports: [
-    RouterLink,
-    MatCardModule,
-    MatIconModule,
-    MatButtonModule,
-    MatProgressSpinnerModule,
-    PageHeader,
-    StatusLabelPipe,
-    DateBrPipe,
-  ],
+  imports: [RouterLink, PageHeader, StatusBadge, DsButton, Alert, StatusLabelPipe, DateBrPipe],
   selector: 'app-appointment-detail',
   styleUrl: './appointment-detail.scss',
   templateUrl: './appointment-detail.html',
@@ -54,6 +54,7 @@ export class AppointmentDetail implements OnDestroy {
   protected readonly loading = signal(true);
   protected readonly cancelling = signal(false);
   protected readonly notFound = signal(false);
+  protected readonly statusMessages = STATUS_MESSAGES;
 
   protected readonly showEmergencyBanner = computed(() => {
     const appointment = this.appointment();

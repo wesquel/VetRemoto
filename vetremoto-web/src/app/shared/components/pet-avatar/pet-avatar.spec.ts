@@ -16,6 +16,6 @@ describe('PetAvatar', () => {
   });
 
   it('should create and show the fallback icon when there is no photo', () => {
-    expect(fixture.nativeElement.querySelector('mat-icon')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.pet-avatar__icon')).toBeTruthy();
   });
 });

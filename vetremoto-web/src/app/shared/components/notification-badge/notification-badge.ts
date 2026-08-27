@@ -2,9 +2,6 @@ import { Component, inject, input, OnDestroy, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription, timer } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
-import { MatIconModule } from '@angular/material/icon';
-import { MatBadgeModule } from '@angular/material/badge';
-import { MatButtonModule } from '@angular/material/button';
 import { NotificationService } from '../../../core/notifications/notification.service';
 
 const POLL_INTERVAL_MS = 30000;
@@ -21,7 +18,7 @@ const COUNT_PAGE_SIZE = 100;
  * "não lida" no backend — conta `status !== 'read'`, mesma regra da lista.
  */
 @Component({
-  imports: [RouterLink, MatIconModule, MatBadgeModule, MatButtonModule],
+  imports: [RouterLink],
   selector: 'app-notification-badge',
   styleUrl: './notification-badge.scss',
   templateUrl: './notification-badge.html',

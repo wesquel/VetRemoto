@@ -1,0 +1,10 @@
+<button
+  [type]="type()"
+  [disabled]="disabled()"
+  [attr.aria-label]="label()"
+  [title]="label()"
+  class="ds-icon-btn"
+  [class]="'ds-icon-btn--' + tone() + ' ds-icon-btn--' + size()"
+>
+  <i class="ph ph-{{ icon() }}" aria-hidden="true"></i>
+</button>

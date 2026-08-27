@@ -1,0 +1,115 @@
+:host {
+  display: block;
+}
+
+.ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-field__label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-size);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--text-label-track);
+  color: var(--text-strong);
+}
+
+.ds-field__required {
+  color: var(--red-500);
+}
+
+.ds-field__control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control-height-m);
+  padding: 0 var(--space-5);
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-control);
+  transition: var(--transition-control);
+
+  &:has(:disabled) {
+    background: var(--surface-sunken);
+  }
+
+  &:focus-within {
+    border-color: var(--border-brand);
+    box-shadow: var(--focus-ring);
+  }
+
+  &--error {
+    border-color: var(--border-danger);
+  }
+
+  &--multiline {
+    align-items: flex-start;
+    min-height: 0;
+    padding: var(--space-4) var(--space-5);
+  }
+}
+
+.ds-field__icon {
+  flex: none;
+  font-size: 17px;
+  color: var(--text-faint);
+  margin-top: 1px;
+
+  .ds-field__control:focus-within & {
+    color: var(--text-brand);
+  }
+}
+
+.ds-field__input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-m-size);
+  color: var(--text-strong);
+  padding: 0;
+
+  &:disabled {
+    color: var(--action-disabled-text);
+    cursor: not-allowed;
+  }
+
+  &::placeholder {
+    color: var(--text-faint);
+  }
+}
+
+textarea.ds-field__input {
+  padding: 0;
+  resize: vertical;
+  line-height: 1.55;
+  min-height: 5.5em;
+}
+
+.ds-field__suffix {
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}
+
+.ds-field__error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-danger);
+}
+
+.ds-field__hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}

@@ -1,26 +1,51 @@
+.pet-form-card {
+  max-width: 480px;
+  padding: var(--card-pad-l);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
 .pet-form {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  max-width: 480px;
+  gap: var(--gap-default);
+}
 
-  &__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-  }
+.pet-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
 
-  &__photo {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-  }
+.pet-form__photo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding-bottom: var(--space-7);
+  margin-bottom: var(--space-7);
+  border-bottom: 1px solid var(--border-subtle);
 
-  &__photo-hint {
-    font-size: 0.75rem;
-    color: var(--mat-sys-on-surface-variant);
-    margin: 0.25rem 0 0;
+  app-pet-avatar {
+    width: 56px;
+    height: 56px;
+
+    ::ng-deep .pet-avatar {
+      width: 56px;
+      height: 56px;
+    }
+
+    ::ng-deep .pet-avatar__icon {
+      font-size: 24px;
+    }
   }
+}
+
+.pet-form__photo-hint {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
 }

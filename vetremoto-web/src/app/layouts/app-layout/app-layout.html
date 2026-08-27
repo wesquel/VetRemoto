@@ -1,25 +1,53 @@
 <mat-sidenav-container class="app-layout">
-  <mat-sidenav mode="side" opened class="app-layout__sidenav">
-    <a class="app-layout__brand" routerLink="/">
-      <app-brand-mark />
+  <mat-sidenav
+    class="app-layout__sidenav"
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="!isMobile() || mobileNavOpen"
+    (openedChange)="mobileNavOpen = $event"
+  >
+    <a class="app-layout__brand" routerLink="/" (click)="closeMobileNav()">
+      <app-brand-mark [inverted]="true" />
     </a>
-    <mat-nav-list>
+
+    @if (sectionLabel(); as section) {
+      <p class="app-layout__eyebrow">{{ section }}</p>
+    }
+
+    <nav class="app-layout__nav">
       @for (item of navItems(); track item.route) {
-        <a mat-list-item [routerLink]="item.route" routerLinkActive="app-layout__nav-item--active">
-          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-          <span matListItemTitle>{{ item.label }}</span>
+        <a
+          class="app-layout__nav-item"
+          [routerLink]="item.route"
+          routerLinkActive="app-layout__nav-item--active"
+          (click)="closeMobileNav()"
+        >
+          <i class="ph ph-{{ item.icon }}" aria-hidden="true"></i>
+          <span>{{ item.label }}</span>
         </a>
       }
-    </mat-nav-list>
+    </nav>
+
+    <div class="app-layout__sidenav-footer">
+      <app-user-menu [profileRoute]="profileRoute()" />
+    </div>
   </mat-sidenav>
 
-  <mat-sidenav-content>
-    <mat-toolbar color="primary" class="app-layout__toolbar">
-      <span>{{ pageTitle() }}</span>
+  <mat-sidenav-content class="app-layout__body">
+    <header class="app-layout__topbar">
+      @if (isMobile()) {
+        <button
+          type="button"
+          class="app-layout__menu-toggle"
+          (click)="toggleMobileNav()"
+          aria-label="Abrir menu"
+        >
+          <i class="ph ph-list" aria-hidden="true"></i>
+        </button>
+      }
+      <h1 class="app-layout__title">{{ pageTitle() }}</h1>
       <span class="app-layout__toolbar-spacer"></span>
       <app-notification-badge [route]="notificationsRoute()" />
-      <app-user-menu [profileRoute]="profileRoute()" />
-    </mat-toolbar>
+    </header>
     <main class="app-layout__content">
       <router-outlet />
     </main>

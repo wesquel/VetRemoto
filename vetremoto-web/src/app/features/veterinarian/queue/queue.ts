@@ -1,9 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AppointmentService } from '../../citizen/appointments/appointment.service';
@@ -11,7 +8,8 @@ import { PetService } from '../../citizen/pets/pet.service';
 import { AppointmentResponse } from '../../../shared/models/appointment.model';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
-import { StatusLabelPipe } from '../../../shared/pipes/status-label.pipe';
+import { StatusBadge } from '../../../shared/components/status-badge/status-badge';
+import { DsButton } from '../../../shared/ui/button/ds-button';
 import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
 
 /**
@@ -22,16 +20,7 @@ import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
  * o próprio `vet_id` no cliente pra comparar.
  */
 @Component({
-  imports: [
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressBarModule,
-    PageHeader,
-    EmptyState,
-    StatusLabelPipe,
-    DateBrPipe,
-  ],
+  imports: [MatProgressBarModule, PageHeader, EmptyState, StatusBadge, DsButton, DateBrPipe],
   selector: 'app-queue',
   styleUrl: './queue.scss',
   templateUrl: './queue.html',

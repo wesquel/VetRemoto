@@ -1,11 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { filter, map, startWith } from 'rxjs';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatListModule } from '@angular/material/list';
-import { MatIconModule } from '@angular/material/icon';
 import { MatDialog } from '@angular/material/dialog';
 import { BrandMark } from '../../shared/components/brand-mark/brand-mark';
 import { NotificationBadge } from '../../shared/components/notification-badge/notification-badge';
@@ -19,34 +17,45 @@ import { CURRENT_CONSENT_VERSION, MANDATORY_CONSENT_TYPES } from '../../core/con
 interface NavItem {
   label: string;
   route: string;
+  /** Slug do Phosphor Icons (ver `Design System/SKILL.md`), ex. "house". */
   icon: string;
 }
+
+const MOBILE_BREAKPOINT = '(max-width: 900px)';
+
+/** Eyebrow do sidenav por seção (primeiro segmento da URL). */
+const SECTION_LABELS: Record<string, string> = {
+  cidadao: 'Cidadão',
+  veterinario: 'Veterinário',
+  admin: 'Administração municipal',
+  plataforma: 'Administração da plataforma',
+};
 
 /** Itens de navegação por seção (primeiro segmento da URL). */
 const NAV_ITEMS: Record<string, NavItem[]> = {
   cidadao: [
-    { label: 'Dashboard', route: '/cidadao/dashboard', icon: 'space_dashboard' },
-    { label: 'Meus Pets', route: '/cidadao/pets', icon: 'pets' },
-    { label: 'Meus Atendimentos', route: '/cidadao/atendimentos', icon: 'medical_services' },
-    { label: 'Notificações', route: '/cidadao/notificacoes', icon: 'notifications' },
-    { label: 'Meus Dados (LGPD)', route: '/cidadao/lgpd', icon: 'privacy_tip' },
+    { label: 'Dashboard', route: '/cidadao/dashboard', icon: 'house' },
+    { label: 'Meus Pets', route: '/cidadao/pets', icon: 'paw-print' },
+    { label: 'Meus Atendimentos', route: '/cidadao/atendimentos', icon: 'stethoscope' },
+    { label: 'Notificações', route: '/cidadao/notificacoes', icon: 'bell' },
+    { label: 'Meus Dados (LGPD)', route: '/cidadao/lgpd', icon: 'shield-check' },
   ],
   veterinario: [
-    { label: 'Fila de Atendimento', route: '/veterinario/dashboard', icon: 'medical_services' },
-    { label: 'Notificações', route: '/veterinario/notificacoes', icon: 'notifications' },
+    { label: 'Fila de Atendimento', route: '/veterinario/dashboard', icon: 'calendar-dot' },
+    { label: 'Notificações', route: '/veterinario/notificacoes', icon: 'bell' },
   ],
   admin: [
-    { label: 'Dashboard de Uso', route: '/admin/dashboard', icon: 'space_dashboard' },
-    { label: 'Faturas', route: '/admin/faturas', icon: 'receipt_long' },
-    { label: 'Fila LGPD', route: '/admin/lgpd', icon: 'privacy_tip' },
-    { label: 'Notificações', route: '/admin/notificacoes', icon: 'notifications' },
+    { label: 'Dashboard de Uso', route: '/admin/dashboard', icon: 'house' },
+    { label: 'Faturas', route: '/admin/faturas', icon: 'receipt' },
+    { label: 'Fila LGPD', route: '/admin/lgpd', icon: 'shield-check' },
+    { label: 'Notificações', route: '/admin/notificacoes', icon: 'bell' },
   ],
   plataforma: [
-    { label: 'Uso Global', route: '/plataforma/dashboard', icon: 'space_dashboard' },
-    { label: 'Planos', route: '/plataforma/planos', icon: 'inventory_2' },
-    { label: 'Contratos e Faturas', route: '/plataforma/faturamento', icon: 'receipt_long' },
-    { label: 'Auditoria', route: '/plataforma/auditoria', icon: 'fact_check' },
-    { label: 'Notificações', route: '/plataforma/notificacoes', icon: 'notifications' },
+    { label: 'Uso Global', route: '/plataforma/dashboard', icon: 'house' },
+    { label: 'Planos', route: '/plataforma/planos', icon: 'package' },
+    { label: 'Contratos e Faturas', route: '/plataforma/faturamento', icon: 'receipt' },
+    { label: 'Auditoria', route: '/plataforma/auditoria', icon: 'clock-counter-clockwise' },
+    { label: 'Notificações', route: '/plataforma/notificacoes', icon: 'bell' },
   ],
 };
 
@@ -55,7 +64,7 @@ function notificationsRouteFor(topSegment: string): string {
   return `/${topSegment}/notificacoes`;
 }
 
-/** Mesmo padrão de rota (`/{seção}/perfil`) em todo perfil — usado pelo menu do usuário. */
+/** Mesmo padrão de rota (`/{seção}/perfil`) em todo perfil — usado pela identidade no rodapé do sidenav. */
 function profileRouteFor(topSegment: string): string {
   return `/${topSegment}/perfil`;
 }
@@ -73,10 +82,7 @@ function profileRouteFor(topSegment: string): string {
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
-    MatToolbarModule,
     MatSidenavModule,
-    MatListModule,
-    MatIconModule,
     BrandMark,
     NotificationBadge,
     UserMenu,
@@ -91,7 +97,15 @@ export class AppLayout {
   private readonly authService = inject(AuthService);
   private readonly lgpdService = inject(LgpdService);
   private readonly dialog = inject(MatDialog);
+  private readonly breakpointObserver = inject(BreakpointObserver);
   protected readonly authStore = inject(AuthStore);
+
+  protected readonly isMobile = toSignal(
+    this.breakpointObserver.observe(MOBILE_BREAKPOINT).pipe(map((state) => state.matches)),
+    { initialValue: this.breakpointObserver.isMatched(MOBILE_BREAKPOINT) },
+  );
+
+  protected mobileNavOpen = false;
 
   protected readonly pageTitle = toSignal(
     this.router.events.pipe(
@@ -100,6 +114,15 @@ export class AppLayout {
       map(() => this.deepestTitle(this.route)),
     ),
     { initialValue: this.deepestTitle(this.route) },
+  );
+
+  protected readonly sectionLabel = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => SECTION_LABELS[this.topSegment()] ?? ''),
+    ),
+    { initialValue: SECTION_LABELS[this.topSegment()] ?? '' },
   );
 
   protected readonly navItems = toSignal(
@@ -138,6 +161,14 @@ export class AppLayout {
     }
 
     this.checkMandatoryConsents();
+  }
+
+  protected toggleMobileNav(): void {
+    this.mobileNavOpen = !this.mobileNavOpen;
+  }
+
+  protected closeMobileNav(): void {
+    this.mobileNavOpen = false;
   }
 
   private checkMandatoryConsents(): void {

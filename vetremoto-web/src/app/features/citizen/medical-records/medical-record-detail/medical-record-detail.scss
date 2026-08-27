@@ -1,36 +1,85 @@
-.medical-record-detail {
-  &__date {
-    font: var(--mat-sys-label-large);
-    color: var(--mat-sys-on-surface-variant);
-    margin: 0 0 1rem;
+.medical-record-detail-card {
+  max-width: 640px;
+  padding: var(--card-pad-l);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.medical-record-detail__date {
+  margin: 0 0 var(--space-6);
+  font-family: var(--font-sans);
+  font-size: var(--text-label-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.medical-record-detail__fields {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.medical-record-detail__row {
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--border-subtle);
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
   }
 
-  &__fields {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.5rem 1rem;
+  dt {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-sans);
+    font-size: var(--text-label-size);
+    font-weight: var(--weight-semibold);
+    color: var(--text-muted);
+  }
+
+  dd {
     margin: 0;
-
-    dt {
-      font-weight: 600;
-    }
-
-    dd {
-      margin: 0;
-    }
+    font-family: var(--font-sans);
+    font-size: var(--text-body-m-size);
+    line-height: var(--text-body-m-lh);
+    color: var(--text-strong);
   }
+}
 
-  &__section-title {
-    font: var(--mat-sys-title-medium);
-    margin: 1.5rem 0 0.75rem;
-  }
+.medical-record-detail__section-title {
+  margin: var(--space-9) 0 var(--space-5);
+  font-family: var(--font-display);
+  font-size: var(--text-title-m-size);
+  line-height: var(--text-title-m-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+  max-width: 640px;
+}
 
-  &__prescription {
-    margin-bottom: 0.75rem;
-  }
+.medical-record-detail__prescriptions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 640px;
+}
 
-  &__items {
-    margin: 0 0 1rem;
-    padding-left: 1.25rem;
+.medical-record-detail__prescription {
+  padding: var(--card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.medical-record-detail__items {
+  margin: 0 0 var(--space-5);
+  padding-left: var(--space-6);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-m-size);
+  color: var(--text-body);
+
+  li {
+    margin-bottom: var(--space-2);
   }
 }

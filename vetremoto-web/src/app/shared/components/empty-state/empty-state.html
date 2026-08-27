@@ -1,5 +1,7 @@
 <div class="empty-state">
-  <mat-icon class="empty-state__icon" aria-hidden="true">{{ icon() }}</mat-icon>
+  <span class="empty-state__badge" aria-hidden="true">
+    <mat-icon class="empty-state__icon">{{ icon() }}</mat-icon>
+  </span>
   <h2 class="empty-state__title">{{ title() }}</h2>
   @if (message(); as messageText) {
     <p class="empty-state__message">{{ messageText }}</p>

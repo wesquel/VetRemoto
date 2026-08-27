@@ -43,10 +43,14 @@ describe('AppointmentRequest', () => {
   });
 
   it('shows the emergency banner only when that classification is selected', () => {
-    const component = fixture.componentInstance;
     expect(fixture.nativeElement.textContent).not.toContain('pronto-socorro veterinário');
 
-    component['form'].controls.triageClassification.setValue('emergency_redirect');
+    const selects: HTMLSelectElement[] = Array.from(fixture.nativeElement.querySelectorAll('select'));
+    const triageSelect = selects.find((select) =>
+      Array.from(select.options).some((option) => option.value === 'emergency_redirect'),
+    );
+    triageSelect!.value = 'emergency_redirect';
+    triageSelect!.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('pronto-socorro veterinário');

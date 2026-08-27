@@ -1,35 +1,34 @@
+.appointment-request-card {
+  max-width: 520px;
+  padding: var(--card-pad-l);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
 .appointment-request {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  max-width: 480px;
+  gap: var(--gap-default);
+}
 
-  &__radio-group {
-    display: flex;
-    gap: 1.5rem;
-    margin: 0.5rem 0 1rem;
-  }
+.appointment-request__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
 
-  &__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-top: 0.5rem;
-  }
+.appointment-request__hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}
 
-  &__emergency-banner {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    background: var(--mat-sys-error-container);
-    color: var(--mat-sys-on-error-container);
-    border-radius: var(--mat-sys-corner-medium);
-    padding: 0.75rem 1rem;
-    margin-bottom: 1rem;
-
-    p {
-      margin: 0;
-      font-size: 0.875rem;
-    }
-  }
+.appointment-request__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
 }

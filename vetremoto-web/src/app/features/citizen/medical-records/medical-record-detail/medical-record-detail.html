@@ -3,35 +3,39 @@
 @if (loading()) {
   <mat-progress-bar mode="indeterminate" />
 } @else if (record(); as record) {
-  <mat-card>
-    <mat-card-content>
-      <p class="medical-record-detail__date">{{ record.created_at | dateBr: true }}</p>
+  <div class="medical-record-detail-card">
+    <p class="medical-record-detail__date">{{ record.created_at | dateBr: true }}</p>
 
-      <dl class="medical-record-detail__fields">
+    <dl class="medical-record-detail__fields">
+      <div class="medical-record-detail__row">
         <dt>Queixa</dt>
         <dd>{{ record.queixa ?? '—' }}</dd>
-
+      </div>
+      <div class="medical-record-detail__row">
         <dt>Anamnese</dt>
         <dd>{{ record.anamnese ?? '—' }}</dd>
-
+      </div>
+      <div class="medical-record-detail__row">
         <dt>Avaliação</dt>
         <dd>{{ record.avaliacao ?? '—' }}</dd>
-
+      </div>
+      <div class="medical-record-detail__row">
         <dt>Diagnóstico</dt>
         <dd>{{ record.diagnostico ?? '—' }}</dd>
-
+      </div>
+      <div class="medical-record-detail__row">
         <dt>Conduta</dt>
         <dd>{{ record.conduta ?? '—' }}</dd>
-      </dl>
-    </mat-card-content>
-  </mat-card>
+      </div>
+    </dl>
+  </div>
 
   @if (prescriptions().length > 0) {
     <h2 class="medical-record-detail__section-title">Prescrições</h2>
 
-    @for (prescription of prescriptions(); track prescription.id) {
-      <mat-card class="medical-record-detail__prescription">
-        <mat-card-content>
+    <div class="medical-record-detail__prescriptions">
+      @for (prescription of prescriptions(); track prescription.id) {
+        <div class="medical-record-detail__prescription">
           <ul class="medical-record-detail__items">
             @for (item of prescription.items; track item.id) {
               <li>
@@ -49,22 +53,23 @@
             }
           </ul>
 
-          <button
-            mat-stroked-button
-            type="button"
+          <app-ds-button
+            variant="secondary"
+            size="s"
+            iconLeft="download-simple"
+            [loading]="downloadingId() === prescription.id"
             [disabled]="downloadingId() === prescription.id"
             (click)="downloadPrescription(prescription)"
           >
-            <mat-icon>download</mat-icon>
             @if (downloadingId() === prescription.id) {
               Gerando PDF...
             } @else {
               Baixar receita
             }
-          </button>
-        </mat-card-content>
-      </mat-card>
-    }
+          </app-ds-button>
+        </div>
+      }
+    </div>
   }
 } @else {
   <p>Não foi possível carregar este prontuário.</p>

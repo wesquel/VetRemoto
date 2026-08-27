@@ -1,0 +1,60 @@
+<div class="ds-field">
+  @if (label(); as l) {
+    <label class="ds-field__label" [for]="inputId">
+      {{ l }}
+      @if (required()) {
+        <span class="ds-field__required">*</span>
+      }
+    </label>
+  }
+
+  <div
+    class="ds-field__control"
+    [class.ds-field__control--error]="!!error()"
+    [class.ds-field__control--multiline]="multiline()"
+  >
+    @if (iconLeft(); as icon) {
+      <i class="ph ph-{{ icon }} ds-field__icon" aria-hidden="true"></i>
+    }
+
+    @if (multiline()) {
+      <textarea
+        [id]="inputId"
+        class="ds-field__input"
+        [rows]="rows()"
+        [placeholder]="placeholder() ?? ''"
+        [disabled]="disabledState"
+        [required]="required()"
+        [value]="value"
+        (input)="handleInput($event)"
+        (blur)="handleBlur()"
+      ></textarea>
+    } @else {
+      <input
+        [id]="inputId"
+        class="ds-field__input"
+        [type]="type()"
+        [placeholder]="placeholder() ?? ''"
+        [disabled]="disabledState"
+        [required]="required()"
+        [attr.autocomplete]="autocomplete() ?? null"
+        [attr.min]="min() ?? null"
+        [attr.max]="max() ?? null"
+        [attr.step]="step() ?? null"
+        [value]="value"
+        (input)="handleInput($event)"
+        (blur)="handleBlur()"
+      />
+    }
+
+    @if (suffix(); as s) {
+      <span class="ds-field__suffix">{{ s }}</span>
+    }
+  </div>
+
+  @if (error(); as e) {
+    <p class="ds-field__error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ e }}</p>
+  } @else if (hint(); as h) {
+    <p class="ds-field__hint">{{ h }}</p>
+  }
+</div>

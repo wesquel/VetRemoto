@@ -1,0 +1,67 @@
+:host {
+  display: inline-flex;
+}
+
+.ds-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+  transition: var(--transition-control);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  &:disabled {
+    color: var(--action-disabled-text);
+    cursor: not-allowed;
+  }
+
+  &--s {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+
+  &--m {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  &--l {
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+  }
+
+  &--neutral {
+    color: var(--text-body);
+
+    &:hover:not(:disabled) {
+      background: var(--n-100);
+    }
+  }
+
+  &--brand {
+    color: var(--text-brand);
+
+    &:hover:not(:disabled) {
+      background: var(--action-ghost-hover);
+    }
+  }
+
+  &--danger {
+    color: var(--red-500);
+
+    &:hover:not(:disabled) {
+      background: var(--red-50);
+    }
+  }
+}

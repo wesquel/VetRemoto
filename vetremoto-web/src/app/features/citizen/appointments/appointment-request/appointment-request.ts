@@ -2,12 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { PetService } from '../../pets/pet.service';
@@ -15,19 +9,25 @@ import { AppointmentService } from '../appointment.service';
 import { PetResponse } from '../../../../shared/models/pet.model';
 import { AppointmentType, TriageClassification } from '../../../../shared/models/appointment.model';
 import { ErrorResponse } from '../../../../shared/models/api-response.model';
+import { DsInput } from '../../../../shared/ui/input/ds-input';
+import { DsSelect, DsSelectOption } from '../../../../shared/ui/select/ds-select';
+import { DsRadioGroup, DsRadioOption } from '../../../../shared/ui/radio-group/ds-radio-group';
+import { DsButton } from '../../../../shared/ui/button/ds-button';
+import { Alert } from '../../../../shared/ui/alert/alert';
+
+const TRIAGE_OPTIONS: DsSelectOption[] = [
+  { value: 'routine', label: 'Rotina' },
+  { value: 'attention', label: 'Atenção — sintomas que preocupam' },
+  { value: 'emergency_redirect', label: 'Emergência' },
+];
+
+const APPOINTMENT_TYPE_OPTIONS: DsRadioOption[] = [
+  { value: 'on_demand', label: 'Assim que possível' },
+  { value: 'scheduled', label: 'Agendar horário' },
+];
 
 @Component({
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatRadioModule,
-    MatButtonModule,
-    MatIconModule,
-    PageHeader,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, PageHeader, DsInput, DsSelect, DsRadioGroup, DsButton, Alert],
   selector: 'app-appointment-request',
   styleUrl: './appointment-request.scss',
   templateUrl: './appointment-request.html',
@@ -38,6 +38,9 @@ export class AppointmentRequest {
   private readonly appointmentService = inject(AppointmentService);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
+
+  protected readonly triageOptions = TRIAGE_OPTIONS;
+  protected readonly appointmentTypeOptions = APPOINTMENT_TYPE_OPTIONS;
 
   protected readonly pets = signal<PetResponse[]>([]);
   protected readonly loadingPets = signal(true);
@@ -50,6 +53,10 @@ export class AppointmentRequest {
     appointmentType: ['on_demand' as AppointmentType, [Validators.required]],
     scheduledAt: [''],
   });
+
+  protected get petOptions(): DsSelectOption[] {
+    return this.pets().map((pet) => ({ value: pet.id, label: pet.name }));
+  }
 
   constructor() {
     this.petService.list(0, 100).subscribe({

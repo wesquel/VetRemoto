@@ -1,0 +1,19 @@
+<button
+  [type]="type()"
+  [disabled]="disabled() || loading()"
+  class="ds-btn"
+  [class]="'ds-btn--' + variant() + ' ds-btn--' + size()"
+  [class.ds-btn--full]="fullWidth()"
+>
+  @if (loading()) {
+    <i class="ph ph-circle-notch ds-btn__spinner" aria-hidden="true"></i>
+  } @else if (iconLeft(); as icon) {
+    <i class="ph ph-{{ icon }}" aria-hidden="true"></i>
+  }
+  <ng-content />
+  @if (iconRight(); as icon) {
+    @if (!loading()) {
+      <i class="ph ph-{{ icon }}" aria-hidden="true"></i>
+    }
+  }
+</button>

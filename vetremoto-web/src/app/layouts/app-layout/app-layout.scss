@@ -1,27 +1,166 @@
-.app-layout {
+// Shell autenticado (sidenav inverso + topbar), com base no padrão
+// "clinician-console" do Design System (ver
+// `Arquivos - Contexto/Design System/ui_kits/clinician-console/ConsoleShell.jsx`):
+// sidenav fixo de 248px em `--surface-inverse`, painel de conteúdo claro.
+
+:host {
+  display: block;
   height: 100vh;
+}
 
-  &__sidenav {
-    width: 240px;
+.app-layout {
+  height: 100%;
+}
+
+.app-layout__sidenav {
+  display: flex;
+  flex-direction: column;
+  width: 248px;
+  padding: var(--space-7) var(--space-5) var(--space-6);
+  background: var(--surface-inverse);
+  box-shadow: none;
+  border: none;
+}
+
+.app-layout__brand {
+  display: block;
+  padding: 0 var(--space-5) var(--space-8);
+  text-decoration: none;
+}
+
+.app-layout__eyebrow {
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--text-eyebrow-size);
+  letter-spacing: var(--text-eyebrow-track);
+  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
+  color: rgb(255 255 255 / 0.45);
+}
+
+.app-layout__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-layout__nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 38px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-control);
+  color: rgb(255 255 255 / 0.74);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition: var(--transition-control);
+
+  i {
+    flex: none;
+    font-size: 18px;
   }
 
-  &__brand {
-    display: block;
-    padding: 1rem;
-    text-decoration: none;
+  &:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: #fff;
   }
 
-  &__nav-item--active {
-    --mat-list-list-item-label-text-color: var(--mat-sys-primary);
-    --mat-list-list-item-leading-icon-color: var(--mat-sys-primary);
-    font-weight: 600;
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring-inverse);
   }
 
-  &__content {
-    padding: 1.5rem;
+  &--active {
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
+    font-weight: var(--weight-semibold);
+  }
+}
+
+.app-layout__sidenav-footer {
+  display: flex;
+  margin-top: auto;
+  padding: var(--space-6) var(--space-3) 0;
+  border-top: 1px solid var(--border-inverse);
+}
+
+.app-layout__body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface-page);
+}
+
+.app-layout__topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  flex: none;
+  min-height: 64px;
+  padding: 0 var(--space-8);
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.app-layout__menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: calc(var(--space-5) * -1);
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-body);
+  font-size: 20px;
+  cursor: pointer;
+  transition: var(--transition-control);
+
+  &:hover {
+    background: var(--n-100);
   }
 
-  &__toolbar-spacer {
-    flex: 1 1 auto;
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.app-layout__title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: var(--text-title-m-size);
+  line-height: var(--text-title-m-lh);
+  letter-spacing: var(--text-title-m-track);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-layout__toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.app-layout__content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-8);
+}
+
+@media (max-width: 900px) {
+  .app-layout__topbar {
+    padding: 0 var(--space-6);
+  }
+
+  .app-layout__content {
+    padding: var(--space-6);
   }
 }

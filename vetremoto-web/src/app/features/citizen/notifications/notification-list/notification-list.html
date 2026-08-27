@@ -1,4 +1,4 @@
-<app-page-header title="Notificações" />
+<app-page-header title="Notificações" subtitle="Avisos sobre seus atendimentos e sua conta." />
 
 @if (loading()) {
   <mat-progress-bar mode="indeterminate" />
@@ -9,22 +9,32 @@
     message="Avisos sobre seus atendimentos aparecem nesta lista."
   />
 } @else {
-  <mat-nav-list>
+  <ul class="notification-list">
     @for (notification of notifications(); track notification.id) {
-      <a
-        mat-list-item
-        class="notification-item"
-        [class.notification-item--unread]="notification.status !== 'read'"
-        (click)="markRead(notification)"
-      >
-        <mat-icon matListItemIcon>{{ channelIcons[notification.channel] }}</mat-icon>
-        <span matListItemTitle>{{ notification.template_code | notificationMessage }}</span>
-        <span matListItemLine>{{ notification.created_at | dateBr: true }}</span>
-      </a>
+      <li>
+        <button
+          type="button"
+          class="notification-item"
+          [class.notification-item--unread]="notification.status !== 'read'"
+          (click)="markRead(notification)"
+        >
+          <span class="notification-item__icon" aria-hidden="true">
+            <i class="ph ph-{{ channelIcons[notification.channel] }}"></i>
+          </span>
+          <span class="notification-item__body">
+            <span class="notification-item__message">{{ notification.template_code | notificationMessage }}</span>
+            <span class="notification-item__date">{{ notification.created_at | dateBr: true }}</span>
+          </span>
+          @if (notification.status !== 'read') {
+            <span class="notification-item__dot" aria-hidden="true" title="Não lida"></span>
+          }
+        </button>
+      </li>
     }
-  </mat-nav-list>
+  </ul>
 
   <mat-paginator
+    class="notification-list__paginator"
     [length]="totalElements()"
     [pageIndex]="pageIndex()"
     [pageSize]="pageSize()"

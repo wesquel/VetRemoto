@@ -1,8 +1,4 @@
 import { Component, inject, signal } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -10,7 +6,8 @@ import { LgpdService } from '../../../core/consent/lgpd.service';
 import { CONSENT_TYPE_LABELS, CURRENT_CONSENT_VERSION } from '../../../core/consent/consent-catalog';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
-import { StatusLabelPipe } from '../../../shared/pipes/status-label.pipe';
+import { StatusBadge } from '../../../shared/components/status-badge/status-badge';
+import { DsButton } from '../../../shared/ui/button/ds-button';
 import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
 import { ConsentResponse, ConsentType, DataSubjectRequestResponse, DsrRequestType } from '../../../shared/models/lgpd.model';
 
@@ -18,24 +15,15 @@ const CONSENT_TYPES: { type: ConsentType; label: string }[] = (
   Object.entries(CONSENT_TYPE_LABELS) as [ConsentType, string][]
 ).map(([type, label]) => ({ type, label }));
 
-const DSR_TYPES: { type: DsrRequestType; label: string; description: string }[] = [
-  { type: 'access', label: 'Acessar meus dados', description: 'Receber uma cópia dos seus dados armazenados.' },
-  { type: 'correction', label: 'Corrigir meus dados', description: 'Solicitar correção de uma informação incorreta.' },
-  { type: 'portability', label: 'Portabilidade', description: 'Exportar seus dados para outro serviço.' },
-  { type: 'elimination', label: 'Eliminar meus dados', description: 'Solicitar a exclusão dos seus dados (irreversível).' },
+const DSR_TYPES: { type: DsrRequestType; label: string; description: string; icon: string }[] = [
+  { type: 'access', label: 'Acessar meus dados', description: 'Receber uma cópia dos seus dados armazenados.', icon: 'download-simple' },
+  { type: 'correction', label: 'Corrigir meus dados', description: 'Solicitar correção de uma informação incorreta.', icon: 'pencil-simple' },
+  { type: 'portability', label: 'Portabilidade', description: 'Exportar seus dados para outro serviço.', icon: 'arrow-right' },
+  { type: 'elimination', label: 'Eliminar meus dados', description: 'Solicitar a exclusão dos seus dados (irreversível).', icon: 'warning' },
 ];
 
 @Component({
-  imports: [
-    MatCardModule,
-    MatButtonModule,
-    MatIconModule,
-    MatListModule,
-    MatProgressBarModule,
-    PageHeader,
-    StatusLabelPipe,
-    DateBrPipe,
-  ],
+  imports: [MatProgressBarModule, PageHeader, StatusBadge, DsButton, DateBrPipe],
   selector: 'app-lgpd',
   styleUrl: './lgpd.scss',
   templateUrl: './lgpd.html',

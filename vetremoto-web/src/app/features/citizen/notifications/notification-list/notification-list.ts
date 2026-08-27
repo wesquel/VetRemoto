@@ -1,6 +1,4 @@
 import { Component, inject, OnDestroy, signal } from '@angular/core';
-import { MatListModule } from '@angular/material/list';
-import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Subscription, timer } from 'rxjs';
@@ -11,11 +9,12 @@ import { EmptyState } from '../../../../shared/components/empty-state/empty-stat
 import { NotificationMessagePipe } from '../../../../shared/pipes/notification-message.pipe';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 
+/** Slugs do Phosphor Icons (ver `Design System/SKILL.md`) por canal de envio. */
 const CHANNEL_ICONS: Record<NotificationChannel, string> = {
-  app: 'notifications',
-  sms: 'sms',
-  whatsapp: 'chat',
-  email: 'email',
+  app: 'bell',
+  sms: 'device-mobile',
+  whatsapp: 'chat-circle-text',
+  email: 'envelope-simple',
 };
 
 const POLL_INTERVAL_MS = 30000;
@@ -28,8 +27,6 @@ const POLL_INTERVAL_MS = 30000;
  */
 @Component({
   imports: [
-    MatListModule,
-    MatIconModule,
     MatPaginatorModule,
     MatProgressBarModule,
     PageHeader,

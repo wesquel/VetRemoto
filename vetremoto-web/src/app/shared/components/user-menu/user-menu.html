@@ -1,20 +1,10 @@
-<button mat-icon-button type="button" [matMenuTriggerFor]="menu" aria-label="Menu do usuário">
-  <mat-icon>account_circle</mat-icon>
+<a class="user-menu" [routerLink]="profileRoute()">
+  <span class="user-menu__avatar" aria-hidden="true">{{ initials() }}</span>
+  <span class="user-menu__identity">
+    <span class="user-menu__name">{{ authStore.user()?.full_name }}</span>
+    <span class="user-menu__role">{{ primaryRoleLabel() }}</span>
+  </span>
+</a>
+<button type="button" class="user-menu__signout" (click)="logout()" aria-label="Sair">
+  <i class="ph ph-sign-out" aria-hidden="true"></i>
 </button>
-
-<mat-menu #menu="matMenu">
-  @if (authStore.user(); as user) {
-    <div class="user-menu__header">
-      <strong>{{ user.full_name }}</strong>
-      <span>{{ user.email }}</span>
-    </div>
-  }
-  <a mat-menu-item [routerLink]="profileRoute()">
-    <mat-icon>person</mat-icon>
-    <span>Meu Perfil</span>
-  </a>
-  <button mat-menu-item type="button" (click)="logout()">
-    <mat-icon>logout</mat-icon>
-    <span>Sair</span>
-  </button>
-</mat-menu>

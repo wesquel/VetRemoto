@@ -1,14 +1,13 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatIconModule } from '@angular/material/icon';
-import { MatButtonModule } from '@angular/material/button';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthStore } from '../../../core/store/auth.store';
+import { roleLabel } from '../../../core/auth/role-labels';
+import { initials } from '../../utils/initials';
 
-/** Menu do usuário no cabeçalho — "Meu Perfil" e "Sair", em qualquer perfil. */
+/** Identidade do usuário no rodapé do sidenav (`AppLayout`) — nome/papel levam a "Meu Perfil"; ícone à parte faz logout. */
 @Component({
-  imports: [RouterLink, MatMenuModule, MatIconModule, MatButtonModule],
+  imports: [RouterLink],
   selector: 'app-user-menu',
   styleUrl: './user-menu.scss',
   templateUrl: './user-menu.html',
@@ -19,6 +18,16 @@ export class UserMenu {
   protected readonly authStore = inject(AuthStore);
 
   readonly profileRoute = input.required<string>();
+
+  protected readonly initials = computed(() => {
+    const user = this.authStore.user();
+    return user ? initials(user.full_name) : '';
+  });
+
+  protected readonly primaryRoleLabel = computed(() => {
+    const role = this.authStore.roles()[0];
+    return role ? roleLabel(role) : '';
+  });
 
   protected logout(): void {
     this.authService.logout().subscribe({
