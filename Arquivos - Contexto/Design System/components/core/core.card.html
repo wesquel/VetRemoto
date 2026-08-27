@@ -1,0 +1,49 @@
+<!-- @dsCard group="Components" viewport="700x300" name="Core" subtitle="Button, IconButton, Badge, Tag, Card" -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Core components</title>
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{background:var(--surface-page);padding:16px}.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}.lbl{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);font-weight:600;width:100%;margin-bottom:2px}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const { Button, IconButton, Badge, Tag, Card } = window.HaldenHealthDesignSystem_a48a34;
+function Demo(){return (<div>
+  <div className="row"><span className="lbl">Buttons</span>
+    <Button>Book appointment</Button>
+    <Button variant="secondary">Reschedule</Button>
+    <Button variant="ghost" iconLeft="paperclip">Attach</Button>
+    <Button variant="danger" size="s">Cancel</Button>
+    <Button size="s" loading>Booking</Button>
+    <Button size="s" disabled>Unavailable</Button>
+  </div>
+  <div className="row"><span className="lbl">Icon buttons &amp; status</span>
+    <IconButton icon="dots-three-vertical" label="More" />
+    <IconButton icon="bell" label="Notifications" tone="brand" />
+    <IconButton icon="video-camera" label="Start call" tone="solid" shape="round" />
+    <IconButton icon="trash" label="Delete" tone="danger" size="s" />
+    <Badge tone="confirmed" icon="check-circle">Confirmed</Badge>
+    <Badge tone="pending">Awaiting confirmation</Badge>
+    <Badge tone="urgent" icon="warning">Review needed</Badge>
+    <Badge tone="live" dot>In consultation</Badge>
+    <Badge tone="neutral" size="s">Completed</Badge>
+  </div>
+  <div className="row"><span className="lbl">Tags</span>
+    <Tag icon="pill">Metformin 500mg</Tag><Tag icon="first-aid">Penicillin allergy</Tag>
+    <Tag tone="brand" onRemove={()=>{}}>Video visits</Tag>
+  </div>
+  <div className="row" style={{alignItems:"stretch"}}><span className="lbl">Cards</span>
+    <Card style={{flex:1}} tone="brand" title="Tuesday 14 May, 09:20" subtitle="Dr Ilse Vermeer, Cardiology" action={<Badge tone="confirmed">Confirmed</Badge>} footer={<Button size="s" iconLeft="video-camera">Join consultation</Button>}>
+      <p style={{fontSize:"var(--text-body-s-size)",color:"var(--text-body)"}}>Video consultation. Join up to 10 minutes early.</p>
+    </Card>
+    <Card style={{flex:1}} interactive title="Blood panel" subtitle="Collected 2 May" action={<IconButton icon="download-simple" label="Download" size="s" />}>
+      <p style={{fontSize:"var(--text-body-s-size)",color:"var(--text-body)"}}>All 14 markers within reference range.</p>
+    </Card>
+  </div>
+</div>);}
+ReactDOM.createRoot(document.getElementById("root")).render(<Demo />);
+</script></body></html>

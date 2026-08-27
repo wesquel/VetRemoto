@@ -1,0 +1,37 @@
+<!-- @dsCard group="Components" viewport="700x330" name="Feedback" subtitle="Dialog, Toast, Tooltip" -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Feedback components</title>
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{background:var(--surface-page);padding:16px}</style>
+</head><body><div id="root"></div>
+<script type="text/babel">
+const { Toast, Tooltip, Dialog, Button, Icon } = window.HaldenHealthDesignSystem_a48a34;
+function Demo(){
+  const [open,setOpen]=React.useState(false);
+  return (<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:20,alignItems:"start"}}>
+    <div style={{display:"grid",gap:12}}>
+      <Toast tone="success" title="Appointment booked" message="Tuesday 14 May, 09:20 with Dr Vermeer." onDismiss={()=>{}} />
+      <Toast inline tone="warning" title="Two results need review" message="Flagged by the lab on 2 May." action={<Button variant="ghost" size="s">Open results</Button>} />
+      <Toast inline tone="danger" title="Connection lost" message="Reconnecting to the consultation." />
+    </div>
+    <div style={{display:"grid",gap:16,justifyItems:"start"}}>
+      <Button variant="secondary" onClick={()=>setOpen(true)}>Open confirmation dialog</Button>
+      <div style={{display:"flex",gap:20,alignItems:"center",padding:"10px 0"}}>
+        <Tooltip label="Reference range 4.0 to 5.6 mmol/L"><span className="tabular" style={{fontFamily:"var(--font-mono)",fontSize:"15px",color:"var(--text-strong)",borderBottom:"1px dotted var(--border-strong)"}}>5.4 mmol/L</span></Tooltip>
+        <Tooltip label="Encrypted end to end" placement="right"><span style={{display:"inline-flex",color:"var(--text-brand)"}}><Icon name="lock-simple" size={20} /></span></Tooltip>
+      </div>
+      <Toast tone="info" inline title="Waiting room" message="Dr Vermeer is running about 6 minutes late." />
+    </div>
+    <Dialog open={open} tone="danger" width={420} onClose={()=>setOpen(false)}
+      title="Cancel Tuesday's appointment?"
+      description="Dr Vermeer will be notified. The 09:20 slot may be taken by another patient."
+      footer={<><Button variant="secondary" onClick={()=>setOpen(false)}>Keep appointment</Button><Button variant="danger" onClick={()=>setOpen(false)}>Cancel appointment</Button></>} />
+  </div>);
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<Demo />);
+</script></body></html>

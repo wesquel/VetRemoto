@@ -1,0 +1,15 @@
+<!-- @dsCard group="Colors" viewport="700x160" name="Clinical status" subtitle="Five states used across appointments, results and records." -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Clinical status</title>
+<link rel="stylesheet" href="../styles.css">
+<style>body{background:var(--surface-card);padding:18px;font-family:var(--font-sans)}.sw{display:flex;flex-direction:column;gap:0}.mono{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);letter-spacing:.01em}.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:var(--radius-pill);font-size:12.5px;font-weight:600}.dot{width:6px;height:6px;border-radius:99px;background:currentColor}</style>
+</head><body><div style="display:flex;flex-wrap:wrap;gap:10px">
+<span class="chip" style="color:var(--status-confirmed-fg);background:var(--status-confirmed-bg)">Confirmed</span>
+<span class="chip" style="color:var(--status-pending-fg);background:var(--status-pending-bg)">Awaiting confirmation</span>
+<span class="chip" style="color:var(--status-urgent-fg);background:var(--status-urgent-bg)">Review needed</span>
+<span class="chip" style="color:var(--status-live-fg);background:var(--status-live-bg)"><span class="dot"></span>In consultation</span>
+<span class="chip" style="color:var(--status-neutral-fg);background:var(--status-neutral-bg)">Completed</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px">
+<div><div style="height:8px;border-radius:2px;background:var(--status-confirmed-bg)"></div><div style="height:8px;border-radius:2px;background:var(--status-confirmed-fg);margin-top:3px"></div><span class="mono">confirmed</span></div><div><div style="height:8px;border-radius:2px;background:var(--status-pending-bg)"></div><div style="height:8px;border-radius:2px;background:var(--status-pending-fg);margin-top:3px"></div><span class="mono">pending</span></div><div><div style="height:8px;border-radius:2px;background:var(--status-urgent-bg)"></div><div style="height:8px;border-radius:2px;background:var(--status-urgent-fg);margin-top:3px"></div><span class="mono">urgent</span></div><div><div style="height:8px;border-radius:2px;background:var(--status-live-bg)"></div><div style="height:8px;border-radius:2px;background:var(--status-live-fg);margin-top:3px"></div><span class="mono">live</span></div><div><div style="height:8px;border-radius:2px;background:var(--status-neutral-bg)"></div><div style="height:8px;border-radius:2px;background:var(--status-neutral-fg);margin-top:3px"></div><span class="mono">neutral</span></div>
+</div><p style="margin-top:12px;font-size:12.5px;color:var(--text-muted)">Status is always carried by a Badge, never by colouring a row or a whole card.</p></body></html>

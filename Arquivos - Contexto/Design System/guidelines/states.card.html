@@ -1,0 +1,12 @@
+<!-- @dsCard group="Brand" viewport="700x190" name="Interaction states" subtitle="Rest, hover, press, focus, disabled on the primary control." -->
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Interaction states</title>
+<link rel="stylesheet" href="../styles.css">
+<style>body{background:var(--surface-card);padding:18px;font-family:var(--font-sans)}.sw{display:flex;flex-direction:column;gap:0}.mono{font-family:var(--font-mono);font-size:11px;color:var(--text-faint);letter-spacing:.01em}.b{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:var(--radius-control);font-size:15px;font-weight:600;color:#fff;background:var(--action-primary)}</style>
+</head><body><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><span class="b">Book</span><span class="mono">rest · teal-700</span></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><span class="b" style="background:var(--action-primary-hover)">Book</span><span class="mono">hover · teal-800</span></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><span class="b" style="background:var(--action-primary-active);transform:scale(.985)">Book</span><span class="mono">press · 985 scale</span></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><span class="b" style="box-shadow:var(--focus-ring)">Book</span><span class="mono">focus · 3px ring</span></div>
+<div style="display:flex;flex-direction:column;gap:6px;align-items:center"><span class="b" style="background:var(--action-disabled);color:var(--action-disabled-text);border:1px solid var(--border-default)">Book</span><span class="mono">disabled</span></div>
+</div><p style="margin-top:14px;font-size:12.5px;color:var(--text-muted)">Hover darkens by one step, never lightens. Press adds a 0.985 scale over 80ms. Focus ring is teal at 30 percent, 3px, always visible.</p></body></html>
