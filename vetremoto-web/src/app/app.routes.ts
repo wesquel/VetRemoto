@@ -63,5 +63,15 @@ export const routes: Routes = [
     pathMatch: 'full',
     loadComponent: () => import('./features/landing/landing').then((m) => m.Landing),
   },
+  {
+    // Variação de teste da landing, focada no tutor do pet — ver comentário
+    // no componente `LandingPage2`. Rota digitada como "/lading_page_2" no
+    // pedido original; usando a grafia correta em kebab-case pra seguir o
+    // padrão das demais rotas da aplicação.
+    path: 'landing-page-2',
+    pathMatch: 'full',
+    loadComponent: () =>
+      import('./features/landing-page-2/landing-page-2').then((m) => m.LandingPage2),
+  },
   { path: '**', component: PageNotFound },
 ];

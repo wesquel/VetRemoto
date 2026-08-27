@@ -1,0 +1,185 @@
+<a class="pet-skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="pet-nav">
+  <div class="pet-nav__inner">
+    <app-brand-mark />
+
+    <nav class="pet-nav__links" aria-label="Navegação principal">
+      <a href="#amamos">Por que tutores amam</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#pets">Pra todo pet</a>
+    </nav>
+
+    <app-ds-button variant="secondary" size="s" routerLink="/auth/login">Entrar</app-ds-button>
+  </div>
+</header>
+
+<main id="conteudo">
+  <!-- Hero -->
+  <section class="pet-hero">
+    <i class="ph-fill ph-paw-print pet-hero__deco pet-hero__deco--1" aria-hidden="true"></i>
+    <i class="ph-fill ph-paw-print pet-hero__deco pet-hero__deco--2" aria-hidden="true"></i>
+    <i class="ph-fill ph-paw-print pet-hero__deco pet-hero__deco--3" aria-hidden="true"></i>
+
+    <div class="pet-hero__inner">
+      <div class="pet-hero__copy">
+        <span class="pet-hero__badge">
+          <i class="ph-fill ph-heart" aria-hidden="true"></i>
+          Feito para quem ama um pet
+        </span>
+
+        <h1 class="pet-hero__title">Um veterinário a um vídeo de distância do seu pet</h1>
+        <p class="pet-hero__subtitle">
+          Nada de esperar dias por uma consulta ou se preocupar sozinho. Conte o que está
+          acontecendo, fale com um veterinário por vídeo e fique tranquilo — tudo pelo celular ou
+          computador, na hora que precisar.
+        </p>
+
+        <div class="pet-hero__actions">
+          <app-ds-button size="l" iconRight="arrow-right" routerLink="/auth/login">
+            Cuidar do meu pet agora
+          </app-ds-button>
+          <app-ds-button size="l" variant="secondary" href="#como-funciona">Ver como funciona</app-ds-button>
+        </div>
+
+        <p class="pet-hero__note">
+          <i class="ph-fill ph-sparkle" aria-hidden="true"></i>
+          Sem custo pra você, sem letras miúdas.
+        </p>
+      </div>
+
+      <div class="pet-hero__visual">
+        <div class="pet-hero__blob" aria-hidden="true"></div>
+
+        <div class="pet-hero__card">
+          <div class="pet-hero__card-header">
+            <span class="pet-hero__avatar"><i class="ph-fill ph-dog"></i></span>
+            <div class="pet-hero__identity">
+              <span class="pet-hero__name">Rex está sendo atendido</span>
+              <span class="pet-hero__meta">com a Dra. Marina, agora</span>
+            </div>
+          </div>
+          <p class="pet-hero__reason">"Ele vomitou duas vezes hoje de manhã, será que é grave?"</p>
+          <div class="pet-hero__pulse">
+            <span class="pet-hero__dot"></span>
+            Consulta em andamento
+          </div>
+        </div>
+
+        <div class="pet-hero__sticker">
+          <i class="ph-fill ph-star" aria-hidden="true"></i>
+          Cuidado de verdade
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Por que tutores amam -->
+  <section class="pet-benefits" id="amamos">
+    <div class="pet-benefits__inner">
+      <span class="pet-eyebrow">Por que tutores amam</span>
+      <h2 class="pet-benefits__title">Tudo pensado pra tirar aquele peso das suas costas</h2>
+
+      <div class="pet-benefits__grid">
+        <article class="pet-benefit pet-benefit--amber">
+          <span class="pet-benefit__icon"><i class="ph-fill ph-video-camera"></i></span>
+          <h3>Consulta na hora</h3>
+          <p>Fale com um veterinário por vídeo assim que abrir o app, sem fila de espera física.</p>
+        </article>
+        <article class="pet-benefit pet-benefit--teal">
+          <span class="pet-benefit__icon"><i class="ph-fill ph-heart"></i></span>
+          <h3>Sem custo, sem burocracia</h3>
+          <p>Cadastre seu pet em minutos e peça atendimento sem pagar nada por isso.</p>
+        </article>
+        <article class="pet-benefit pet-benefit--teal">
+          <span class="pet-benefit__icon"><i class="ph-fill ph-clock-counter-clockwise"></i></span>
+          <h3>Histórico sempre com você</h3>
+          <p>Consultas, diagnósticos e receitas guardados no prontuário do seu pet, pra sempre.</p>
+        </article>
+        <article class="pet-benefit pet-benefit--amber">
+          <span class="pet-benefit__icon"><i class="ph-fill ph-shield-check"></i></span>
+          <h3>Seus dados protegidos</h3>
+          <p>Conformidade com a LGPD do início ao fim — seus dados são só seus.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Como funciona -->
+  <section class="pet-steps" id="como-funciona">
+    <div class="pet-steps__inner">
+      <span class="pet-eyebrow">Como funciona</span>
+      <h2 class="pet-steps__title">Três passos entre você e um veterinário</h2>
+
+      <div class="pet-steps__row">
+        <div class="pet-step">
+          <span class="pet-step__icon"><i class="ph-fill ph-note-pencil"></i></span>
+          <h3>Conte o que está acontecendo</h3>
+          <p>Descreva os sintomas do seu pet em poucos toques.</p>
+        </div>
+        <i class="ph ph-paw-print pet-steps__connector" aria-hidden="true"></i>
+        <div class="pet-step">
+          <span class="pet-step__icon"><i class="ph-fill ph-video-camera"></i></span>
+          <h3>Fale com um veterinário</h3>
+          <p>A consulta acontece por vídeo, direto do navegador.</p>
+        </div>
+        <i class="ph ph-paw-print pet-steps__connector" aria-hidden="true"></i>
+        <div class="pet-step">
+          <span class="pet-step__icon"><i class="ph-fill ph-chat-circle-dots"></i></span>
+          <h3>Acompanhe o cuidado</h3>
+          <p>Veja orientações, diagnóstico e receitas no prontuário.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pra todo tipo de pet -->
+  <section class="pet-species" id="pets">
+    <div class="pet-species__inner">
+      <span class="pet-eyebrow pet-eyebrow--inverse">Pra todo tipo de pet</span>
+      <h2 class="pet-species__title">Cachorro, gato ou qualquer outro companheiro</h2>
+      <p class="pet-species__subtitle">
+        Se ele faz parte da sua família, também faz parte da nossa — o cuidado é o mesmo,
+        não importa o tamanho, a espécie ou a idade.
+      </p>
+
+      <div class="pet-species__grid">
+        <div class="pet-species-card">
+          <i class="ph-fill ph-dog"></i>
+          <span>Cães</span>
+        </div>
+        <div class="pet-species-card">
+          <i class="ph-fill ph-cat"></i>
+          <span>Gatos</span>
+        </div>
+        <div class="pet-species-card">
+          <i class="ph-fill ph-paw-print"></i>
+          <span>Outros pets</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA final -->
+  <section class="pet-closing">
+    <div class="pet-closing__inner">
+      <i class="ph-fill ph-confetti pet-closing__deco" aria-hidden="true"></i>
+      <h2>Seu pet não escolhe a hora de precisar de você.</h2>
+      <p>A gente também não escolhe — estamos aqui todos os dias, prontos pra ajudar.</p>
+      <app-ds-button size="l" variant="secondary" iconRight="arrow-right" routerLink="/auth/login">
+        Começar agora
+      </app-ds-button>
+    </div>
+  </section>
+</main>
+
+<footer class="pet-footer">
+  <div class="pet-footer__inner">
+    <app-brand-mark [inverted]="true" />
+    <p>
+      Feito com carinho para tutores. Programa oferecido sem custo, viabilizado por parcerias com
+      prefeituras participantes.
+    </p>
+    <a routerLink="/auth/login">Entrar na plataforma</a>
+  </div>
+</footer>
