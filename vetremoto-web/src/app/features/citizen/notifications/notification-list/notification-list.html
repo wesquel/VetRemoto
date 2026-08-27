@@ -1,0 +1,34 @@
+<app-page-header title="Notificações" />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (notifications().length === 0) {
+  <app-empty-state
+    icon="notifications_none"
+    title="Nenhuma notificação por aqui"
+    message="Avisos sobre seus atendimentos aparecem nesta lista."
+  />
+} @else {
+  <mat-nav-list>
+    @for (notification of notifications(); track notification.id) {
+      <a
+        mat-list-item
+        class="notification-item"
+        [class.notification-item--unread]="notification.status !== 'read'"
+        (click)="markRead(notification)"
+      >
+        <mat-icon matListItemIcon>{{ channelIcons[notification.channel] }}</mat-icon>
+        <span matListItemTitle>{{ notification.template_code | notificationMessage }}</span>
+        <span matListItemLine>{{ notification.created_at | dateBr: true }}</span>
+      </a>
+    }
+  </mat-nav-list>
+
+  <mat-paginator
+    [length]="totalElements()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50]"
+    (page)="onPageChange($event)"
+  />
+}

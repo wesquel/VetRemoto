@@ -1,0 +1,8 @@
+<div class="empty-state">
+  <mat-icon class="empty-state__icon" aria-hidden="true">{{ icon() }}</mat-icon>
+  <h2 class="empty-state__title">{{ title() }}</h2>
+  @if (message(); as messageText) {
+    <p class="empty-state__message">{{ messageText }}</p>
+  }
+  <ng-content select="[emptyStateAction]" />
+</div>

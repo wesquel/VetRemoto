@@ -1,0 +1,30 @@
+<h2 mat-dialog-title>Possível pet duplicado</h2>
+
+<mat-dialog-content>
+  <p>{{ data.message }}</p>
+
+  <ul class="duplicate-pet-list">
+    @for (candidate of data.candidates; track candidate.id) {
+      <li class="duplicate-pet-list__item">
+        <app-pet-avatar [photoUrl]="candidate.photo_url" />
+        <div>
+          <strong>{{ candidate.name }}</strong>
+          <span>
+            {{ candidate.species | petSpecies }}
+            @if (candidate.breed) {
+              , {{ candidate.breed }}
+            }
+          </span>
+        </div>
+      </li>
+    }
+  </ul>
+
+  <p class="duplicate-pet-hint">
+    Para cadastrar mesmo assim, altere algum dado (nome ou data de nascimento) e tente novamente.
+  </p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-flat-button color="primary" mat-dialog-close type="button">Entendi</button>
+</mat-dialog-actions>

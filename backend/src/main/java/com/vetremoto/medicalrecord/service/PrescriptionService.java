@@ -6,6 +6,7 @@ import com.vetremoto.medicalrecord.domain.Prescription;
 import com.vetremoto.medicalrecord.domain.PrescriptionItem;
 import com.vetremoto.medicalrecord.dto.CreatePrescriptionRequest;
 import com.vetremoto.medicalrecord.dto.PrescriptionItemInput;
+import com.vetremoto.medicalrecord.dto.PrescriptionResponse;
 import com.vetremoto.medicalrecord.repository.MedicalRecordRepository;
 import com.vetremoto.medicalrecord.repository.PrescriptionRepository;
 import com.vetremoto.shared.domain.FileEntity;
@@ -60,9 +61,17 @@ public class PrescriptionService {
         return prescriptionRepository.save(prescription);
     }
 
+    /**
+     * Mapeia para {@link PrescriptionResponse} aqui dentro (não no controller) de
+     * propósito: {@code Prescription.items} é {@code FetchType.LAZY} — inicializar
+     * fora da transação (ex.: no controller, após este método retornar) lança
+     * {@code LazyInitializationException} e vira um 500 sem nenhuma pista do motivo.
+     */
     @Transactional(readOnly = true)
-    public List<Prescription> listByMedicalRecord(UUID medicalRecordId) {
-        return prescriptionRepository.findByMedicalRecordId(medicalRecordId);
+    public List<PrescriptionResponse> listByMedicalRecord(UUID medicalRecordId) {
+        return prescriptionRepository.findByMedicalRecordId(medicalRecordId).stream()
+                .map(PrescriptionResponse::from)
+                .toList();
     }
 
     @Transactional

@@ -1,0 +1,21 @@
+<h1 class="dashboard-greeting">
+  @if (authStore.user(); as user) {
+    Olá, {{ user.full_name }}!
+  } @else {
+    Olá!
+  }
+</h1>
+
+<div class="dashboard-grid">
+  @for (card of cards; track card.route) {
+    <a class="dashboard-card-link" [routerLink]="card.route">
+      <mat-card class="dashboard-card">
+        <mat-card-content>
+          <mat-icon class="dashboard-card__icon">{{ card.icon }}</mat-icon>
+          <h2 class="dashboard-card__title">{{ card.title }}</h2>
+          <p class="dashboard-card__description">{{ card.description }}</p>
+        </mat-card-content>
+      </mat-card>
+    </a>
+  }
+</div>

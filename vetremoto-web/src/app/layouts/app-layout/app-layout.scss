@@ -5,6 +5,18 @@
     width: 240px;
   }
 
+  &__brand {
+    display: block;
+    padding: 1rem;
+    text-decoration: none;
+  }
+
+  &__nav-item--active {
+    --mat-list-list-item-label-text-color: var(--mat-sys-primary);
+    --mat-list-list-item-leading-icon-color: var(--mat-sys-primary);
+    font-weight: 600;
+  }
+
   &__content {
     padding: 1.5rem;
   }

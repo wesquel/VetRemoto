@@ -1,0 +1,71 @@
+<app-page-header title="Detalhe do Atendimento" />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (record(); as record) {
+  <mat-card>
+    <mat-card-content>
+      <p class="medical-record-detail__date">{{ record.created_at | dateBr: true }}</p>
+
+      <dl class="medical-record-detail__fields">
+        <dt>Queixa</dt>
+        <dd>{{ record.queixa ?? '—' }}</dd>
+
+        <dt>Anamnese</dt>
+        <dd>{{ record.anamnese ?? '—' }}</dd>
+
+        <dt>Avaliação</dt>
+        <dd>{{ record.avaliacao ?? '—' }}</dd>
+
+        <dt>Diagnóstico</dt>
+        <dd>{{ record.diagnostico ?? '—' }}</dd>
+
+        <dt>Conduta</dt>
+        <dd>{{ record.conduta ?? '—' }}</dd>
+      </dl>
+    </mat-card-content>
+  </mat-card>
+
+  @if (prescriptions().length > 0) {
+    <h2 class="medical-record-detail__section-title">Prescrições</h2>
+
+    @for (prescription of prescriptions(); track prescription.id) {
+      <mat-card class="medical-record-detail__prescription">
+        <mat-card-content>
+          <ul class="medical-record-detail__items">
+            @for (item of prescription.items; track item.id) {
+              <li>
+                <strong>{{ item.medication }}</strong>
+                @if (item.dosage) {
+                  — {{ item.dosage }}
+                }
+                @if (item.frequency) {
+                  , {{ item.frequency }}
+                }
+                @if (item.duration) {
+                  ({{ item.duration }})
+                }
+              </li>
+            }
+          </ul>
+
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="downloadingId() === prescription.id"
+            (click)="downloadPrescription(prescription)"
+          >
+            <mat-icon>download</mat-icon>
+            @if (downloadingId() === prescription.id) {
+              Gerando PDF...
+            } @else {
+              Baixar receita
+            }
+          </button>
+        </mat-card-content>
+      </mat-card>
+    }
+  }
+} @else {
+  <p>Não foi possível carregar este prontuário.</p>
+}

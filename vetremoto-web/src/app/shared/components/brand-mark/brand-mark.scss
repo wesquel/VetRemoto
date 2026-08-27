@@ -1,0 +1,36 @@
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--mat-sys-primary);
+
+  &__icon {
+    color: inherit;
+  }
+
+  &__wordmark {
+    font: var(--mat-sys-title-large);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  &--inverted {
+    color: var(--mat-sys-on-primary);
+  }
+
+  &--large {
+    gap: 0.75rem;
+
+    .brand-mark__icon {
+      font-size: 2rem;
+      width: 2rem;
+      height: 2rem;
+    }
+
+    .brand-mark__wordmark {
+      font: var(--mat-sys-headline-small);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+  }
+}

@@ -50,6 +50,16 @@ public class DataSubjectRequestService {
         return repository.findByUserId(SecurityUtils.getCurrentUserId(), pageable);
     }
 
+    /**
+     * {@code municipal_admin}/{@code platform_admin}: fila do tenant inteiro pra
+     * resolver — RLS ({@code tenant_isolation_dsr}, V7) já restringe ao tenant do
+     * ator, mesmo padrão de {@code AppointmentService#listForTenantStaff}.
+     */
+    @Transactional(readOnly = true)
+    public Page<DataSubjectRequest> listForTenantStaff(Pageable pageable) {
+        return repository.findAll(pageable);
+    }
+
     @Transactional(readOnly = true)
     public DataSubjectRequest getById(UUID id) {
         DataSubjectRequest dsr = repository.findById(id)

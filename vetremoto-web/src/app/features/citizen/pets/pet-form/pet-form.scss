@@ -1,0 +1,26 @@
+.pet-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 480px;
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  &__photo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  &__photo-hint {
+    font-size: 0.75rem;
+    color: var(--mat-sys-on-surface-variant);
+    margin: 0.25rem 0 0;
+  }
+}

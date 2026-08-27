@@ -1,0 +1,61 @@
+<app-page-header title="Dashboard de Uso" subtitle="Uso do plano contratado pelo município." />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else {
+  @if (currentContract(); as contract) {
+    <mat-card class="usage-card">
+      <mat-card-content>
+        <h2 class="usage-card__title">Contrato atual</h2>
+        <p>Vidas contratadas: <strong>{{ contract.contracted_lives }}</strong></p>
+        <p>Vigente desde {{ contract.start_date | dateBr }}</p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (usageUnavailable()) {
+    <app-empty-state
+      icon="hourglass_empty"
+      title="Ainda sem dados de uso deste mês"
+      message="O fechamento diário de uso ainda não rodou neste ambiente. Volte mais tarde."
+    />
+  } @else if (usage(); as snapshot) {
+    <mat-card class="usage-card">
+      <mat-card-content>
+        <h2 class="usage-card__title">Uso do mês corrente ({{ snapshot.period }})</h2>
+        <p>
+          <strong>{{ snapshot.active_lives_count }}</strong> de
+          <strong>{{ snapshot.contracted_lives }}</strong> vidas ativas
+        </p>
+        <p>Valor devido: {{ snapshot.amount_due | number: '1.2-2' }}</p>
+        <p>Status do fechamento: {{ snapshot.status === 'closed' ? 'Fechado' : 'Em aberto' }}</p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (history().length > 0) {
+    <h2 class="usage-section-title">Histórico mensal</h2>
+    <table class="usage-history-table">
+      <thead>
+        <tr>
+          <th>Período</th>
+          <th>Vidas ativas</th>
+          <th>Vidas contratadas</th>
+          <th>Valor devido</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (snapshot of history(); track snapshot.period) {
+          <tr>
+            <td>{{ snapshot.period }}</td>
+            <td>{{ snapshot.active_lives_count }}</td>
+            <td>{{ snapshot.contracted_lives }}</td>
+            <td>{{ snapshot.amount_due | number: '1.2-2' }}</td>
+            <td>{{ snapshot.status === 'closed' ? 'Fechado' : 'Em aberto' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+}

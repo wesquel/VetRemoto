@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
-import { ComingSoon } from '../../shared/components/coming-soon/coming-soon';
+import { Queue } from './queue/queue';
+import { ConsultationPage } from './consultation/consultation';
 
-/** Substituído pela Fase 4B do roadmap (Fila, Consulta, Prontuário, Prescrição). */
+/** Fase 4B: Fila, Atendimento (consulta + prontuário + prescrição). */
 export const VETERINARIAN_ROUTES: Routes = [
-  { path: 'dashboard', component: ComingSoon, data: { title: 'Dashboard do Veterinário' } },
+  { path: 'dashboard', component: Queue, data: { title: 'Fila de Atendimento' } },
+  { path: 'atendimentos/:id', component: ConsultationPage, data: { title: 'Atendimento' } },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
 ];

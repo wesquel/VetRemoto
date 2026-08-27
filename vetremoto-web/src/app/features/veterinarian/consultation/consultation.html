@@ -1,0 +1,171 @@
+<app-page-header title="Atendimento" />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (appointment(); as appt) {
+  @if (blockedMessage(); as message) {
+    <div class="consultation-banner">
+      <mat-icon>info</mat-icon>
+      <p>{{ message }}</p>
+    </div>
+  }
+
+  <mat-card class="consultation-summary">
+    <mat-card-content>
+      <h2>{{ pet()?.name ?? 'Pet' }}</h2>
+      <p>{{ appt.reason_text }}</p>
+    </mat-card-content>
+  </mat-card>
+
+  @if (!medicalRecord() && (appt.status === 'queued' || appt.status === 'scheduled')) {
+    <button mat-flat-button color="primary" type="button" [disabled]="starting()" (click)="startConsultation()">
+      @if (starting()) {
+        Iniciando...
+      } @else {
+        Iniciar atendimento
+      }
+    </button>
+  }
+
+  @if (medicalRecord()) {
+    <h2 class="consultation-section-title">
+      Prontuário
+      @if (saving()) {
+        <span class="consultation-saving">Salvando...</span>
+      }
+    </h2>
+
+    <form [formGroup]="recordForm" class="consultation-form">
+      <mat-form-field appearance="outline">
+        <mat-label>Queixa</mat-label>
+        <textarea matInput formControlName="queixa" rows="2"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Anamnese</mat-label>
+        <textarea matInput formControlName="anamnese" rows="3"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Avaliação</mat-label>
+        <textarea matInput formControlName="avaliacao" rows="3"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Diagnóstico</mat-label>
+        <textarea matInput formControlName="diagnostico" rows="2"></textarea>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Conduta</mat-label>
+        <textarea matInput formControlName="conduta" rows="3"></textarea>
+      </mat-form-field>
+    </form>
+
+    <h2 class="consultation-section-title">Prescrição</h2>
+
+    @for (prescription of prescriptions(); track prescription.id) {
+      <mat-card class="consultation-prescription">
+        <mat-card-content>
+          <ul>
+            @for (item of prescription.items; track item.id) {
+              <li>
+                <strong>{{ item.medication }}</strong>
+                @if (item.dosage) {
+                  — {{ item.dosage }}
+                }
+                @if (item.frequency) {
+                  , {{ item.frequency }}
+                }
+                @if (item.duration) {
+                  ({{ item.duration }})
+                }
+              </li>
+            }
+          </ul>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="downloadingId() === prescription.id"
+            (click)="downloadPrescription(prescription)"
+          >
+            <mat-icon>download</mat-icon>
+            @if (downloadingId() === prescription.id) {
+              Gerando PDF...
+            } @else {
+              Baixar receita
+            }
+          </button>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    @if (pendingItems().length > 0) {
+      <ul class="consultation-pending-items">
+        @for (item of pendingItems(); track $index) {
+          <li>
+            <span>
+              <strong>{{ item.medication }}</strong>
+              @if (item.dosage) {
+                — {{ item.dosage }}
+              }
+              @if (item.frequency) {
+                , {{ item.frequency }}
+              }
+              @if (item.duration) {
+                ({{ item.duration }})
+              }
+            </span>
+            <button mat-icon-button type="button" (click)="removePendingItem($index)" aria-label="Remover item">
+              <mat-icon>close</mat-icon>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <form [formGroup]="prescriptionForm" (ngSubmit)="addPendingItem()" class="consultation-form">
+      <mat-form-field appearance="outline">
+        <mat-label>Medicamento</mat-label>
+        <input matInput formControlName="medication" required />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Dosagem</mat-label>
+        <input matInput formControlName="dosage" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Frequência</mat-label>
+        <input matInput formControlName="frequency" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Duração</mat-label>
+        <input matInput formControlName="duration" />
+      </mat-form-field>
+
+      <button mat-stroked-button type="submit">Adicionar item</button>
+    </form>
+
+    @if (pendingItems().length > 0) {
+      <button mat-flat-button color="primary" type="button" [disabled]="addingPrescription()" (click)="issuePrescription()">
+        @if (addingPrescription()) {
+          Emitindo...
+        } @else {
+          Emitir prescrição ({{ pendingItems().length }} {{ pendingItems().length === 1 ? 'item' : 'itens' }})
+        }
+      </button>
+    }
+
+    <div class="consultation-actions">
+      <button mat-flat-button color="warn" type="button" [disabled]="ending()" (click)="endConsultation()">
+        @if (ending()) {
+          Encerrando...
+        } @else {
+          Encerrar atendimento
+        }
+      </button>
+    </div>
+  }
+}

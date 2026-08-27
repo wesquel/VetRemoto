@@ -1,0 +1,88 @@
+<app-page-header title="Atendimento" />
+
+@if (loading()) {
+  <div class="appointment-detail__loading">
+    <mat-progress-spinner mode="indeterminate" diameter="32" />
+  </div>
+} @else if (notFound() || !appointment()) {
+  <p>Não foi possível carregar este atendimento.</p>
+  <a routerLink="/cidadao/atendimentos">Voltar para meus atendimentos</a>
+} @else {
+  @if (appointment(); as appt) {
+    @if (showEmergencyBanner()) {
+      <div class="appointment-detail__emergency-banner">
+        <mat-icon>warning</mat-icon>
+        <p>
+          Caso classificado como emergência. Se o quadro for grave, procure atendimento presencial
+          imediatamente — não espere pela teleconsulta.
+        </p>
+      </div>
+    }
+
+    <mat-card>
+      <mat-card-content>
+        <div class="appointment-detail__header-row">
+          <h2>{{ pet()?.name ?? 'Pet' }}</h2>
+          <span class="appointment-detail__status-chip">{{ appt.status | statusLabel: 'appointment' }}</span>
+        </div>
+
+        <p class="appointment-detail__reason">{{ appt.reason_text }}</p>
+
+        <dl class="appointment-detail__meta">
+          <dt>Classificação</dt>
+          <dd>{{ appt.triage_classification | statusLabel: 'triage' }}</dd>
+
+          <dt>Solicitado em</dt>
+          <dd>{{ appt.created_at | dateBr: true }}</dd>
+
+          @if (appt.scheduled_at) {
+            <dt>Horário desejado</dt>
+            <dd>{{ appt.scheduled_at | dateBr: true }}</dd>
+          }
+        </dl>
+
+        @switch (appt.status) {
+          @case ('queued') {
+            <p class="appointment-detail__status-message">
+              Você está na fila de atendimento. Assim que um veterinário disponível assumir seu
+              caso, esta página é atualizada automaticamente.
+            </p>
+          }
+          @case ('scheduled') {
+            <p class="appointment-detail__status-message">Seu atendimento está agendado.</p>
+          }
+          @case ('in_progress') {
+            <p class="appointment-detail__status-message">
+              Sua consulta está em andamento com o veterinário.
+            </p>
+          }
+          @case ('completed') {
+            <p class="appointment-detail__status-message">Atendimento concluído.</p>
+          }
+          @case ('cancelled') {
+            <p class="appointment-detail__status-message">Este atendimento foi cancelado.</p>
+          }
+          @case ('no_show') {
+            <p class="appointment-detail__status-message">Não comparecimento registrado.</p>
+          }
+        }
+
+        @if (appt.status === 'queued') {
+          <button
+            mat-stroked-button
+            color="warn"
+            type="button"
+            [disabled]="cancelling()"
+            (click)="cancel()"
+          >
+            @if (cancelling()) {
+              Cancelando...
+            } @else {
+              Cancelar solicitação
+            }
+          </button>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+}

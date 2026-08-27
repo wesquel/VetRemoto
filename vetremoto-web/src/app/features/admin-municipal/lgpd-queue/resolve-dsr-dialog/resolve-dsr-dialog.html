@@ -1,0 +1,26 @@
+<h2 mat-dialog-title>Resolver solicitação</h2>
+
+<mat-dialog-content>
+  <p>{{ data.requestTypeLabel }}</p>
+
+  <form [formGroup]="form" class="resolve-dsr-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Resultado</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="completed">Concluída</mat-option>
+        <mat-option value="in_review">Em análise</mat-option>
+        <mat-option value="rejected">Rejeitada</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Observações (opcional)</mat-label>
+      <textarea matInput formControlName="resolutionNotes" rows="3"></textarea>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button color="primary" type="button" (click)="confirm()">Confirmar</button>
+</mat-dialog-actions>

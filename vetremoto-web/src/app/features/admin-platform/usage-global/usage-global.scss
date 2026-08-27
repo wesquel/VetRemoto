@@ -1,0 +1,21 @@
+.usage-global-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.usage-global-card {
+  text-align: center;
+
+  &__value {
+    font: var(--mat-sys-headline-medium);
+    color: var(--mat-sys-primary);
+    margin: 0;
+  }
+
+  &__label {
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+    margin: 0.25rem 0 0;
+  }
+}

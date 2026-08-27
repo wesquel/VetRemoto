@@ -1,0 +1,57 @@
+<app-page-header title="Planos" subtitle="Catálogo de planos comerciais oferecidos aos municípios.">
+  <button pageHeaderActions mat-flat-button color="primary" type="button" (click)="openCreate()">
+    <mat-icon>add</mat-icon>
+    Novo plano
+  </button>
+</app-page-header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (plans().length === 0) {
+  <app-empty-state icon="inventory_2" title="Nenhum plano cadastrado ainda" />
+} @else {
+  <table mat-table [dataSource]="plans()" class="plan-table">
+    <ng-container matColumnDef="name">
+      <th mat-header-cell *matHeaderCellDef>Nome</th>
+      <td mat-cell *matCellDef="let plan">{{ plan.name }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="lives">
+      <th mat-header-cell *matHeaderCellDef>Vidas</th>
+      <td mat-cell *matCellDef="let plan">
+        {{ plan.min_lives }}
+        @if (plan.max_lives) {
+          – {{ plan.max_lives }}
+        } @else {
+          +
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="price">
+      <th mat-header-cell *matHeaderCellDef>Preço base</th>
+      <td mat-cell *matCellDef="let plan">{{ plan.base_price | number: '1.2-2' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="visibility">
+      <th mat-header-cell *matHeaderCellDef>Visibilidade</th>
+      <td mat-cell *matCellDef="let plan">
+        <mat-chip [class.plan-table__legacy]="plan.visibility === 'legacy'">
+          {{ plan.visibility === 'available' ? 'Disponível' : 'Legado' }}
+        </mat-chip>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let plan">
+        <button mat-icon-button type="button" (click)="openEdit(plan)" aria-label="Editar plano">
+          <mat-icon>edit</mat-icon>
+        </button>
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+}

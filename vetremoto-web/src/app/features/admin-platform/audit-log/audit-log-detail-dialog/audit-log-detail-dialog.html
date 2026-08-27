@@ -1,0 +1,41 @@
+<h2 mat-dialog-title>Evento de auditoria</h2>
+
+<mat-dialog-content>
+  <dl class="audit-detail-fields">
+    <dt>Ator</dt>
+    <dd>{{ data.detail.actor_email }}</dd>
+
+    <dt>Ação</dt>
+    <dd>{{ data.detail.action }}</dd>
+
+    <dt>Recurso</dt>
+    <dd>{{ data.detail.resource_type }} ({{ data.detail.resource_id }})</dd>
+
+    <dt>Quando</dt>
+    <dd>{{ data.detail.created_at | dateBr: true }}</dd>
+
+    @if (data.detail.ip_address) {
+      <dt>IP</dt>
+      <dd>{{ data.detail.ip_address }}</dd>
+    }
+
+    @if (data.detail.justification) {
+      <dt>Justificativa</dt>
+      <dd>{{ data.detail.justification }}</dd>
+    }
+  </dl>
+
+  @if (data.detail.before) {
+    <h3>Antes</h3>
+    <pre class="audit-detail-json">{{ data.detail.before | json }}</pre>
+  }
+
+  @if (data.detail.after) {
+    <h3>Depois</h3>
+    <pre class="audit-detail-json">{{ data.detail.after | json }}</pre>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-flat-button color="primary" mat-dialog-close type="button">Fechar</button>
+</mat-dialog-actions>

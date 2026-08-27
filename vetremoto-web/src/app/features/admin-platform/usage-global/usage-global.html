@@ -1,0 +1,28 @@
+<app-page-header title="Uso Global" subtitle="Agregado de todos os municípios na plataforma." />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (usage(); as data) {
+  <div class="usage-global-grid">
+    <mat-card class="usage-global-card">
+      <mat-card-content>
+        <p class="usage-global-card__value">{{ data.active_tenants_count }}</p>
+        <p class="usage-global-card__label">Municípios ativos</p>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="usage-global-card">
+      <mat-card-content>
+        <p class="usage-global-card__value">{{ data.global_active_lives }}</p>
+        <p class="usage-global-card__label">Vidas ativas (total)</p>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="usage-global-card">
+      <mat-card-content>
+        <p class="usage-global-card__value">{{ data.estimated_mrr | number: '1.2-2' }}</p>
+        <p class="usage-global-card__label">MRR estimado</p>
+      </mat-card-content>
+    </mat-card>
+  </div>
+}

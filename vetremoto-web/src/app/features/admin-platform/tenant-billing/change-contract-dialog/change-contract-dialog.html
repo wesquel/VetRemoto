@@ -1,0 +1,29 @@
+<h2 mat-dialog-title>{{ data.mode === 'create' ? 'Criar contrato' : 'Alterar plano do contrato' }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="change-contract-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Plano</mat-label>
+      <mat-select formControlName="planId" required>
+        @for (plan of plans(); track plan.id) {
+          <mat-option [value]="plan.id">{{ plan.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Vidas contratadas</mat-label>
+      <input matInput type="number" formControlName="contractedLives" min="1" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Data de início</mat-label>
+      <input matInput type="date" formControlName="startDate" required />
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button color="primary" type="button" (click)="confirm()">Confirmar</button>
+</mat-dialog-actions>

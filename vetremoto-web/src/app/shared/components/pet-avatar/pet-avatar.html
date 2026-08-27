@@ -1,0 +1,7 @@
+<div class="pet-avatar">
+  @if (photoUrl() && !broken()) {
+    <img class="pet-avatar__img" [src]="photoUrl()" alt="" (error)="onError()" />
+  } @else {
+    <mat-icon class="pet-avatar__icon" aria-hidden="true">pets</mat-icon>
+  }
+</div>

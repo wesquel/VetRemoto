@@ -1,0 +1,80 @@
+<app-page-header title="Meus Dados (LGPD)" subtitle="Consentimentos e solicitações sobre seus dados pessoais." />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else {
+  <h2 class="lgpd-section-title">Consentimentos</h2>
+  <mat-card class="lgpd-card">
+    <mat-card-content>
+      <mat-list>
+        @for (consentType of consentTypes; track consentType.type) {
+          <mat-list-item>
+            <span matListItemTitle>{{ consentType.label }}</span>
+            <div matListItemMeta>
+              @if (hasAcceptedCurrentVersion(consentType.type)) {
+                <span class="lgpd-accepted">
+                  <mat-icon>check_circle</mat-icon>
+                  Aceito
+                </span>
+              } @else {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="savingConsent() === consentType.type"
+                  (click)="acceptConsent(consentType.type)"
+                >
+                  @if (savingConsent() === consentType.type) {
+                    Salvando...
+                  } @else {
+                    Aceitar
+                  }
+                </button>
+              }
+            </div>
+          </mat-list-item>
+        }
+      </mat-list>
+    </mat-card-content>
+  </mat-card>
+
+  <h2 class="lgpd-section-title">Solicitar meus direitos</h2>
+  <div class="lgpd-dsr-grid">
+    @for (dsrType of dsrTypes; track dsrType.type) {
+      <mat-card class="lgpd-card">
+        <mat-card-content>
+          <h3 class="lgpd-dsr-grid__title">{{ dsrType.label }}</h3>
+          <p class="lgpd-dsr-grid__description">{{ dsrType.description }}</p>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="savingDsr() === dsrType.type"
+            (click)="requestDsr(dsrType.type)"
+          >
+            @if (savingDsr() === dsrType.type) {
+              Enviando...
+            } @else {
+              Solicitar
+            }
+          </button>
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+
+  @if (dataSubjectRequests().length > 0) {
+    <h2 class="lgpd-section-title">Minhas solicitações</h2>
+    <mat-card class="lgpd-card">
+      <mat-card-content>
+        <mat-list>
+          @for (dsr of dataSubjectRequests(); track dsr.id) {
+            <mat-list-item>
+              <span matListItemTitle>{{ dsrTypeLabel(dsr.request_type) }}</span>
+              <span matListItemLine>{{ dsr.created_at | dateBr }}</span>
+              <div matListItemMeta>{{ dsr.status | statusLabel: 'dsr' }}</div>
+            </mat-list-item>
+          }
+        </mat-list>
+      </mat-card-content>
+    </mat-card>
+  }
+}

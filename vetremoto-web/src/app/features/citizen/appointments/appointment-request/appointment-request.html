@@ -1,0 +1,76 @@
+<app-page-header title="Solicitar Atendimento" />
+
+<form [formGroup]="form" (ngSubmit)="submit()" class="appointment-request">
+  <mat-form-field appearance="outline">
+    <mat-label>Pet</mat-label>
+    <mat-select formControlName="petId" required>
+      @for (pet of pets(); track pet.id) {
+        <mat-option [value]="pet.id">{{ pet.name }}</mat-option>
+      }
+    </mat-select>
+    @if (!loadingPets() && pets().length === 0) {
+      <mat-hint>
+        Você ainda não tem pets ativos cadastrados. <a routerLink="/cidadao/pets/novo">Cadastre um pet</a> primeiro.
+      </mat-hint>
+    }
+    @if (form.controls.petId.hasError('required') && form.controls.petId.touched) {
+      <mat-error>Selecione um pet.</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Descreva o que está acontecendo</mat-label>
+    <textarea matInput formControlName="reasonText" rows="4" maxlength="500" required></textarea>
+    @if (form.controls.reasonText.hasError('required')) {
+      <mat-error>Descreva o motivo do atendimento.</mat-error>
+    }
+    @if (form.controls.reasonText.hasError('minlength')) {
+      <mat-error>Escreva pelo menos 5 caracteres.</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Classificação</mat-label>
+    <mat-select formControlName="triageClassification" required>
+      <mat-option value="routine">Rotina</mat-option>
+      <mat-option value="attention">Atenção — sintomas que preocupam</mat-option>
+      <mat-option value="emergency_redirect">Emergência</mat-option>
+    </mat-select>
+  </mat-form-field>
+
+  @if (form.controls.triageClassification.value === 'emergency_redirect') {
+    <div class="appointment-request__emergency-banner">
+      <mat-icon>warning</mat-icon>
+      <p>
+        Se o quadro for grave, procure atendimento presencial de emergência imediatamente — a
+        teleconsulta não substitui um pronto-socorro veterinário.
+      </p>
+    </div>
+  }
+
+  <mat-radio-group formControlName="appointmentType" class="appointment-request__radio-group">
+    <mat-radio-button value="on_demand">Assim que possível</mat-radio-button>
+    <mat-radio-button value="scheduled">Agendar horário</mat-radio-button>
+  </mat-radio-group>
+
+  @if (form.controls.appointmentType.value === 'scheduled') {
+    <mat-form-field appearance="outline">
+      <mat-label>Data e hora</mat-label>
+      <input matInput type="datetime-local" formControlName="scheduledAt" required />
+      @if (form.controls.scheduledAt.hasError('required')) {
+        <mat-error>Escolha a data e hora do agendamento.</mat-error>
+      }
+    </mat-form-field>
+  }
+
+  <div class="appointment-request__actions">
+    <button mat-button type="button" routerLink="/cidadao/atendimentos">Cancelar</button>
+    <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+      @if (saving()) {
+        Enviando...
+      } @else {
+        Solicitar
+      }
+    </button>
+  </div>
+</form>

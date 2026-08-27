@@ -1,0 +1,36 @@
+.medical-record-detail {
+  &__date {
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+    margin: 0 0 1rem;
+  }
+
+  &__fields {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+    margin: 0;
+
+    dt {
+      font-weight: 600;
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+
+  &__section-title {
+    font: var(--mat-sys-title-medium);
+    margin: 1.5rem 0 0.75rem;
+  }
+
+  &__prescription {
+    margin-bottom: 0.75rem;
+  }
+
+  &__items {
+    margin: 0 0 1rem;
+    padding-left: 1.25rem;
+  }
+}

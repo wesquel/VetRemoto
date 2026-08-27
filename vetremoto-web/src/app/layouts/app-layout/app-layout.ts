@@ -1,21 +1,114 @@
-import { Component } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { Component, inject } from '@angular/core';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
+import { BrandMark } from '../../shared/components/brand-mark/brand-mark';
+import { AuthService } from '../../core/auth/auth.service';
+import { AuthStore } from '../../core/store/auth.store';
+
+interface NavItem {
+  label: string;
+  route: string;
+  icon: string;
+}
+
+/** Itens de navegação por seção (primeiro segmento da URL). */
+const NAV_ITEMS: Record<string, NavItem[]> = {
+  cidadao: [
+    { label: 'Dashboard', route: '/cidadao/dashboard', icon: 'space_dashboard' },
+    { label: 'Meus Pets', route: '/cidadao/pets', icon: 'pets' },
+    { label: 'Meus Atendimentos', route: '/cidadao/atendimentos', icon: 'medical_services' },
+    { label: 'Notificações', route: '/cidadao/notificacoes', icon: 'notifications' },
+    { label: 'Meus Dados (LGPD)', route: '/cidadao/lgpd', icon: 'privacy_tip' },
+  ],
+  veterinario: [{ label: 'Fila de Atendimento', route: '/veterinario/dashboard', icon: 'medical_services' }],
+  admin: [
+    { label: 'Dashboard de Uso', route: '/admin/dashboard', icon: 'space_dashboard' },
+    { label: 'Faturas', route: '/admin/faturas', icon: 'receipt_long' },
+    { label: 'Fila LGPD', route: '/admin/lgpd', icon: 'privacy_tip' },
+  ],
+  plataforma: [
+    { label: 'Uso Global', route: '/plataforma/dashboard', icon: 'space_dashboard' },
+    { label: 'Planos', route: '/plataforma/planos', icon: 'inventory_2' },
+    { label: 'Contratos e Faturas', route: '/plataforma/faturamento', icon: 'receipt_long' },
+    { label: 'Auditoria', route: '/plataforma/auditoria', icon: 'fact_check' },
+  ],
+};
 
 /**
  * Shell com sidenav + header — usado por todas as rotas autenticadas
- * (cidadão, veterinário, admin municipal, admin plataforma).
- *
- * <p>Os itens de navegação reais (dependentes do papel do usuário logado)
- * entram na Fase 2/3, junto com o AuthStore e o HasRoleDirective.</p>
+ * (cidadão, veterinário, admin municipal, admin plataforma). O título na
+ * toolbar lê `data.title` da rota folha ativa (mesma convenção já usada pelo
+ * `ComingSoon`) — cada tela de feature só precisa declarar `data: { title }`
+ * na sua rota para aparecer aqui, sem lógica própria. Os itens do menu lateral
+ * são escolhidos pelo primeiro segmento da URL (`/cidadao`, `/veterinario`...).
  */
 @Component({
-  imports: [RouterLink, RouterOutlet, MatToolbarModule, MatSidenavModule, MatListModule, MatIconModule],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    MatToolbarModule,
+    MatSidenavModule,
+    MatListModule,
+    MatIconModule,
+    BrandMark,
+  ],
   selector: 'app-app-layout',
   styleUrl: './app-layout.scss',
   templateUrl: './app-layout.html',
 })
-export class AppLayout {}
+export class AppLayout {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly authService = inject(AuthService);
+  protected readonly authStore = inject(AuthStore);
+
+  protected readonly pageTitle = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => this.deepestTitle(this.route)),
+    ),
+    { initialValue: this.deepestTitle(this.route) },
+  );
+
+  protected readonly navItems = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => this.navItemsForCurrentUrl()),
+    ),
+    { initialValue: this.navItemsForCurrentUrl() },
+  );
+
+  constructor() {
+    // Hidrata o AuthStore quando o usuário chega direto numa rota protegida
+    // (ex.: F5 na página) — o AuthGuard já validou o token, mas o /auth/me
+    // só é chamado no fluxo de login, então o store fica vazio sem isso.
+    if (!this.authStore.isAuthenticated()) {
+      this.authService.loadProfile().subscribe();
+    }
+  }
+
+  private deepestTitle(route: ActivatedRoute): string {
+    let current = route;
+    while (current.firstChild) {
+      current = current.firstChild;
+    }
+    // No momento da construção do componente (antes da 1ª NavigationEnd), o
+    // Router ainda pode não ter povoado o snapshot dos filhos — evita lançar
+    // e deixar o componente inteiro sem renderizar; a próxima NavigationEnd
+    // recalcula com o valor certo.
+    return (current.snapshot?.data?.['title'] as string | undefined) ?? '';
+  }
+
+  private navItemsForCurrentUrl(): NavItem[] {
+    const topSegment = this.router.url.split('/').filter(Boolean)[0] ?? '';
+    return NAV_ITEMS[topSegment] ?? [];
+  }
+}

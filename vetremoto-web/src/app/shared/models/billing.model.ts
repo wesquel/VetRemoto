@@ -90,6 +90,7 @@ export interface GlobalUsageResponse {
 
 /** POST /api/v1/tenants/{tenantId}/consumption-reports — síncrono, não é fila real. */
 export interface CreateConsumptionReportRequest {
+  /** É `LocalDate` no backend — data completa (YYYY-MM-DD), não "YYYY-MM". */
   period: string;
 }
 

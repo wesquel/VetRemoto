@@ -1,0 +1,11 @@
+.notification-item {
+  cursor: pointer;
+
+  &--unread {
+    font-weight: 600;
+
+    ::ng-deep .mdc-list-item__primary-text {
+      font-weight: 600;
+    }
+  }
+}

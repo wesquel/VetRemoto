@@ -1,0 +1,36 @@
+<app-page-header
+  title="Prontuário"
+  [subtitle]="pet() ? 'Histórico clínico de ' + pet()!.name : undefined"
+/>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (records().length === 0) {
+  <app-empty-state
+    icon="history_edu"
+    title="Nenhum atendimento registrado ainda"
+    message="Quando um veterinário atender este pet, o histórico aparece aqui."
+  />
+} @else {
+  <div class="medical-record-timeline">
+    @for (record of records(); track record.id) {
+      <mat-card class="medical-record-timeline__item" (click)="openDetail(record)">
+        <mat-card-content>
+          <p class="medical-record-timeline__date">{{ record.created_at | dateBr: true }}</p>
+          <p class="medical-record-timeline__queixa">{{ record.queixa ?? 'Sem queixa registrada' }}</p>
+          @if (record.conduta_resumo) {
+            <p class="medical-record-timeline__conduta">{{ record.conduta_resumo }}</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+
+  <mat-paginator
+    [length]="totalElements()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50]"
+    (page)="onPageChange($event)"
+  />
+}

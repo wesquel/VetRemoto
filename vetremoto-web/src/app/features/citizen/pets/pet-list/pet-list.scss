@@ -1,0 +1,18 @@
+.pet-table {
+  width: 100%;
+
+  &__pet {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__status--inactive {
+    opacity: 0.7;
+  }
+
+  &__actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+}

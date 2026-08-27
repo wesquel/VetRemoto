@@ -42,9 +42,7 @@ public class PrescriptionController {
     @PreAuthorize("hasAnyRole('citizen','veterinarian')")
     @Operation(summary = "Listar prescricoes do prontuario")
     public ResponseEntity<ApiResponse<List<PrescriptionResponse>>> list(@PathVariable UUID medicalRecordId) {
-        List<PrescriptionResponse> items = prescriptionService.listByMedicalRecord(medicalRecordId).stream()
-                .map(PrescriptionResponse::from)
-                .toList();
+        List<PrescriptionResponse> items = prescriptionService.listByMedicalRecord(medicalRecordId);
         return ResponseEntity.ok(ApiResponse.ok(items));
     }
 

@@ -6,6 +6,7 @@ import com.vetremoto.lgpd.dto.UpdateDataSubjectRequestRequest;
 import com.vetremoto.lgpd.service.DataSubjectRequestService;
 import com.vetremoto.shared.dto.ApiResponse;
 import com.vetremoto.shared.dto.PageResponse;
+import com.vetremoto.shared.security.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -35,9 +36,11 @@ public class DataSubjectRequestController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar minhas solicitacoes")
+    @Operation(summary = "Listar solicitacoes (citizen: as proprias; municipal_admin/platform_admin: fila do tenant)")
     public ResponseEntity<PageResponse<DataSubjectRequestResponse>> list(Pageable pageable) {
-        var page = service.listMine(pageable).map(DataSubjectRequestResponse::from);
+        boolean isStaff = SecurityUtils.hasRole("municipal_admin") || SecurityUtils.hasRole("platform_admin");
+        var records = isStaff ? service.listForTenantStaff(pageable) : service.listMine(pageable);
+        var page = records.map(DataSubjectRequestResponse::from);
         return ResponseEntity.ok(PageResponse.from(page));
     }
 

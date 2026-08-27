@@ -1,13 +1,20 @@
 <mat-sidenav-container class="app-layout">
   <mat-sidenav mode="side" opened class="app-layout__sidenav">
+    <a class="app-layout__brand" routerLink="/">
+      <app-brand-mark />
+    </a>
     <mat-nav-list>
-      <!-- Itens reais de navegação por papel entram na Fase 2/3 -->
-      <a mat-list-item routerLink="/">VetRemoto</a>
+      @for (item of navItems(); track item.route) {
+        <a mat-list-item [routerLink]="item.route" routerLinkActive="app-layout__nav-item--active">
+          <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+          <span matListItemTitle>{{ item.label }}</span>
+        </a>
+      }
     </mat-nav-list>
   </mat-sidenav>
 
   <mat-sidenav-content>
-    <mat-toolbar color="primary">VetRemoto</mat-toolbar>
+    <mat-toolbar color="primary">{{ pageTitle() }}</mat-toolbar>
     <main class="app-layout__content">
       <router-outlet />
     </main>

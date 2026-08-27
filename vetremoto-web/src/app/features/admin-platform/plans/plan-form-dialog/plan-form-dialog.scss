@@ -1,0 +1,13 @@
+.plan-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 340px;
+  margin-top: 0.5rem;
+}
+
+.plan-form__error {
+  color: var(--mat-sys-error);
+  font-size: 0.875rem;
+  margin: 0 0 0.5rem;
+}

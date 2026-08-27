@@ -7,13 +7,19 @@
 
 html {
   height: 100%;
+  // Identidade do produto (não de um município específico — VetRemoto é
+  // multi-tenant): teal transmite saúde/confiança, laranja dá o toque
+  // acolhedor/humano como acento em CTAs e destaques.
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$cyan-palette,
+        tertiary: mat.$orange-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: Roboto,
+        brand-family: Nunito,
+      ),
       density: 0,
     )
   );

@@ -1,0 +1,75 @@
+<app-page-header title="Meus Pets" subtitle="Cadastre e gerencie os pets da sua família.">
+  <button pageHeaderActions mat-flat-button color="primary" type="button" routerLink="/cidadao/pets/novo">
+    <mat-icon>add</mat-icon>
+    Novo pet
+  </button>
+</app-page-header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (pets().length === 0) {
+  <app-empty-state icon="pets" title="Nenhum pet cadastrado ainda" message="Cadastre o primeiro pet da sua família para começar a usar o VetRemoto.">
+    <button emptyStateAction mat-flat-button color="primary" type="button" routerLink="/cidadao/pets/novo">
+      Cadastrar pet
+    </button>
+  </app-empty-state>
+} @else {
+  <table mat-table [dataSource]="pets()" class="pet-table">
+    <ng-container matColumnDef="pet">
+      <th mat-header-cell *matHeaderCellDef>Pet</th>
+      <td mat-cell *matCellDef="let pet">
+        <div class="pet-table__pet">
+          <app-pet-avatar [photoUrl]="pet.photo_url" />
+          <span>{{ pet.name }}</span>
+        </div>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="species">
+      <th mat-header-cell *matHeaderCellDef>Espécie</th>
+      <td mat-cell *matCellDef="let pet">
+        {{ pet.species | petSpecies }}
+        @if (pet.breed) {
+          ({{ pet.breed }})
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="status">
+      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <td mat-cell *matCellDef="let pet">
+        <mat-chip [class.pet-table__status--inactive]="pet.status === 'inactive'">
+          {{ pet.status | statusLabel: 'pet' }}
+        </mat-chip>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="actions">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let pet" class="pet-table__actions">
+        <button mat-icon-button type="button" [routerLink]="['/cidadao/pets', pet.id, 'prontuario']" aria-label="Ver prontuário">
+          <mat-icon>history_edu</mat-icon>
+        </button>
+        <button mat-icon-button type="button" [routerLink]="['/cidadao/pets', pet.id, 'editar']" aria-label="Editar pet">
+          <mat-icon>edit</mat-icon>
+        </button>
+        @if (pet.status === 'active') {
+          <button mat-icon-button type="button" (click)="deactivate(pet)" aria-label="Desativar pet">
+            <mat-icon>block</mat-icon>
+          </button>
+        }
+      </td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+  </table>
+
+  <mat-paginator
+    [length]="totalElements()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="[10, 20, 50]"
+    (page)="onPageChange($event)"
+  />
+}

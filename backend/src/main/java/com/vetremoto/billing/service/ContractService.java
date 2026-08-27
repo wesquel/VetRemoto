@@ -29,13 +29,21 @@ public class ContractService {
                 .orElseThrow(() -> new BusinessRuleException("Tenant nao possui contrato ativo."));
     }
 
-    /** Cria um novo contrato "current" — encerra o anterior. Nunca faz UPDATE dos campos de negocio. */
+    /**
+     * Cria um novo contrato "current" — encerra o anterior. Nunca faz UPDATE dos campos de negocio.
+     *
+     * <p>{@code saveAndFlush} (não {@code save}) no contrato antigo é proposital: o Hibernate
+     * ordena o flush automático por tipo de operação (todos os INSERTs antes dos UPDATEs),
+     * não pela ordem das chamadas — sem forçar o flush aqui, o INSERT do contrato novo roda
+     * antes do UPDATE que desativa o antigo e colide com o índice único parcial
+     * {@code idx_contracts_one_current_per_tenant} (só uma linha com is_current=true por tenant).</p>
+     */
     @Transactional
     public Contract createOrChangePlan(UUID tenantId, CreateContractRequest request) {
         contractRepository.findByTenantIdAndIsCurrentTrue(tenantId).ifPresent(current -> {
             current.setCurrent(false);
             current.setEndDate(request.startDate().minusDays(1));
-            contractRepository.save(current);
+            contractRepository.saveAndFlush(current);
         });
 
         Contract contract = new Contract();

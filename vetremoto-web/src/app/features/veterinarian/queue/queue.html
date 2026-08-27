@@ -1,0 +1,64 @@
+<app-page-header title="Fila de Atendimento" />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else {
+  <h2 class="queue-section-title">Aguardando veterinário</h2>
+  @if (waiting().length === 0) {
+    <app-empty-state icon="check_circle" title="Ninguém na fila agora" />
+  } @else {
+    <div class="queue-grid">
+      @for (appointment of waiting(); track appointment.id) {
+        <mat-card class="queue-card">
+          <mat-card-content>
+            <h3 class="queue-card__pet">{{ petName(appointment.pet_id) }}</h3>
+            <p class="queue-card__triage">{{ appointment.triage_classification | statusLabel: 'triage' }}</p>
+            <p class="queue-card__reason">{{ appointment.reason_text }}</p>
+            <p class="queue-card__date">{{ appointment.created_at | dateBr: true }}</p>
+            <button
+              mat-flat-button
+              color="primary"
+              type="button"
+              [disabled]="claimingId() === appointment.id"
+              (click)="claim(appointment)"
+            >
+              @if (claimingId() === appointment.id) {
+                Assumindo...
+              } @else {
+                Assumir
+              }
+            </button>
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+
+  <h2 class="queue-section-title">Meus atendimentos</h2>
+  @if (mine().length === 0) {
+    <app-empty-state icon="medical_services" title="Nenhum atendimento assumido ainda" />
+  } @else {
+    <div class="queue-grid">
+      @for (appointment of mine(); track appointment.id) {
+        <mat-card class="queue-card">
+          <mat-card-content>
+            <div class="queue-card__header">
+              <h3 class="queue-card__pet">{{ petName(appointment.pet_id) }}</h3>
+              <span class="queue-card__status">{{ appointment.status | statusLabel: 'appointment' }}</span>
+            </div>
+            <p class="queue-card__reason">{{ appointment.reason_text }}</p>
+            @if (appointment.status === 'queued' || appointment.status === 'scheduled') {
+              <button mat-flat-button color="primary" type="button" (click)="openConsultation(appointment)">
+                Iniciar atendimento
+              </button>
+            } @else if (appointment.status === 'in_progress') {
+              <button mat-flat-button color="primary" type="button" (click)="openConsultation(appointment)">
+                Continuar atendimento
+              </button>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
+    </div>
+  }
+}

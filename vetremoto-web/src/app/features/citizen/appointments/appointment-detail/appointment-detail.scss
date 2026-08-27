@@ -1,0 +1,67 @@
+.appointment-detail {
+  &__loading {
+    display: flex;
+    justify-content: center;
+    padding: 3rem 0;
+  }
+
+  &__header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+
+    h2 {
+      margin: 0;
+      font: var(--mat-sys-title-medium);
+    }
+  }
+
+  &__status-chip {
+    font: var(--mat-sys-label-large);
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--mat-sys-corner-full);
+  }
+
+  &__reason {
+    margin: 1rem 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &__meta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0 0 1rem;
+
+    dt {
+      font-weight: 600;
+    }
+
+    dd {
+      margin: 0;
+    }
+  }
+
+  &__status-message {
+    margin: 0 0 1rem;
+  }
+
+  &__emergency-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+    border-radius: var(--mat-sys-corner-medium);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+
+    p {
+      margin: 0;
+      font-size: 0.875rem;
+    }
+  }
+}
