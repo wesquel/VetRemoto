@@ -5,6 +5,12 @@
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 
+// Tokens do Design System (cor, tipografia, espaçamento, radius, elevação,
+// motion) usados pelas telas já migradas para a nova linguagem visual.
+// Namespace isolado (--n-*, --teal-*, --text-*, --surface-* etc.), não
+// interfere nas variáveis --mat-sys-* consumidas pelo restante do app.
+@import 'styles/design-tokens.css';
+
 html {
   height: 100%;
   // Identidade do produto (não de um município específico — VetRemoto é

@@ -1,67 +1,132 @@
-<mat-card class="login-card">
-  <mat-card-header>
-    <mat-card-title>Entrar na plataforma</mat-card-title>
-  </mat-card-header>
+<div class="login">
+  <div class="login__ambient" aria-hidden="true"></div>
 
-  <mat-card-content>
-    <form [formGroup]="form" (ngSubmit)="submit()" class="login-form">
-      <mat-form-field appearance="outline">
-        <mat-label>E-mail</mat-label>
-        <input matInput type="email" formControlName="email" autocomplete="username" required />
-        @if (form.controls.email.hasError('required')) {
-          <mat-error>O e-mail é obrigatório.</mat-error>
-        }
-        @if (form.controls.email.hasError('email')) {
-          <mat-error>Informe um e-mail válido.</mat-error>
-        }
-      </mat-form-field>
+  <div class="login__card">
+    <header class="login__header">
+      <span class="login__badge" aria-hidden="true"><i class="ph ph-stethoscope"></i></span>
+      <h1 class="login__title">Entrar na plataforma</h1>
+      <p class="login__subtitle">
+        Acesse o atendimento veterinário remoto do seu município.
+      </p>
+    </header>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Senha</mat-label>
-        <input
-          matInput
-          [type]="hidePassword() ? 'password' : 'text'"
-          formControlName="password"
-          autocomplete="current-password"
-          required
-        />
-        <button
-          mat-icon-button
-          matSuffix
-          type="button"
-          (click)="togglePasswordVisibility()"
-          [attr.aria-label]="hidePassword() ? 'Mostrar senha' : 'Ocultar senha'"
+    <form [formGroup]="form" (ngSubmit)="submit()" class="login__form" novalidate>
+      <div class="field">
+        <label class="field__label" for="login-email">E-mail</label>
+        <div
+          class="field__control"
+          [class.field__control--error]="
+            form.controls.email.invalid && form.controls.email.touched
+          "
         >
-          <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
-        </button>
-        @if (form.controls.password.hasError('required')) {
-          <mat-error>A senha é obrigatória.</mat-error>
+          <i class="ph ph-envelope-simple field__icon" aria-hidden="true"></i>
+          <input
+            id="login-email"
+            class="field__input"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            placeholder="voce@prefeitura.gov.br"
+            required
+            [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+            [attr.aria-describedby]="
+              form.controls.email.invalid && form.controls.email.touched ? 'login-email-error' : null
+            "
+          />
+        </div>
+        @if (form.controls.email.hasError('required') && form.controls.email.touched) {
+          <p class="field__error" id="login-email-error">
+            <i class="ph ph-warning-circle" aria-hidden="true"></i>O e-mail é obrigatório.
+          </p>
+        } @else if (form.controls.email.hasError('email') && form.controls.email.touched) {
+          <p class="field__error" id="login-email-error">
+            <i class="ph ph-warning-circle" aria-hidden="true"></i>Informe um e-mail válido.
+          </p>
         }
-      </mat-form-field>
+      </div>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Município (opcional)</mat-label>
-        <input matInput formControlName="tenantSlug" autocomplete="organization" />
-        <mat-hint>Deixe em branco se você é da equipe da plataforma.</mat-hint>
-      </mat-form-field>
+      <div class="field">
+        <label class="field__label" for="login-password">Senha</label>
+        <div
+          class="field__control"
+          [class.field__control--error]="
+            form.controls.password.invalid && form.controls.password.touched
+          "
+        >
+          <i class="ph ph-lock-simple field__icon" aria-hidden="true"></i>
+          <input
+            id="login-password"
+            class="field__input"
+            [type]="hidePassword() ? 'password' : 'text'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            required
+            [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+            [attr.aria-describedby]="
+              form.controls.password.invalid && form.controls.password.touched
+                ? 'login-password-error'
+                : null
+            "
+          />
+          <button
+            type="button"
+            class="field__suffix-btn"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="hidePassword() ? 'Mostrar senha' : 'Ocultar senha'"
+          >
+            <i class="ph" [class.ph-eye]="hidePassword()" [class.ph-eye-slash]="!hidePassword()"></i>
+          </button>
+        </div>
+        @if (form.controls.password.hasError('required') && form.controls.password.touched) {
+          <p class="field__error" id="login-password-error">
+            <i class="ph ph-warning-circle" aria-hidden="true"></i>A senha é obrigatória.
+          </p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="login-tenant">
+          Município <span class="field__optional">(opcional)</span>
+        </label>
+        <div class="field__control">
+          <i class="ph ph-map-pin field__icon" aria-hidden="true"></i>
+          <input
+            id="login-tenant"
+            class="field__input"
+            formControlName="tenantSlug"
+            autocomplete="organization"
+            placeholder="ex: sao-jose-dos-campos"
+          />
+        </div>
+        <p class="field__hint">Deixe em branco se você é da equipe da plataforma.</p>
+      </div>
 
       @if (authStore.error(); as errorMessage) {
-        <p class="login-error" role="alert">{{ errorMessage }}</p>
+        <div class="login__alert" role="alert">
+          <i class="ph ph-warning-circle" aria-hidden="true"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
       }
 
       <button
-        mat-flat-button
-        color="primary"
         type="submit"
-        class="login-submit"
+        class="btn btn--primary login__submit"
         [disabled]="authStore.isLoading()"
       >
         @if (authStore.isLoading()) {
-          <mat-progress-spinner diameter="20" mode="indeterminate" />
+          <i class="ph ph-circle-notch btn__spinner" aria-hidden="true"></i>
+          <span>Entrando…</span>
         } @else {
-          Entrar
+          <span>Entrar</span>
+          <i class="ph ph-arrow-right" aria-hidden="true"></i>
         }
       </button>
     </form>
-  </mat-card-content>
-</mat-card>
+
+    <footer class="login__footer">
+      <i class="ph ph-shield-check" aria-hidden="true"></i>
+      <span>Conexão segura. Seus dados são protegidos conforme a LGPD.</span>
+    </footer>
+  </div>
+</div>
