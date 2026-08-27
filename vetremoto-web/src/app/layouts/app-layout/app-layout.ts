@@ -7,6 +7,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { BrandMark } from '../../shared/components/brand-mark/brand-mark';
+import { NotificationBadge } from '../../shared/components/notification-badge/notification-badge';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthStore } from '../../core/store/auth.store';
 
@@ -25,19 +26,29 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Notificações', route: '/cidadao/notificacoes', icon: 'notifications' },
     { label: 'Meus Dados (LGPD)', route: '/cidadao/lgpd', icon: 'privacy_tip' },
   ],
-  veterinario: [{ label: 'Fila de Atendimento', route: '/veterinario/dashboard', icon: 'medical_services' }],
+  veterinario: [
+    { label: 'Fila de Atendimento', route: '/veterinario/dashboard', icon: 'medical_services' },
+    { label: 'Notificações', route: '/veterinario/notificacoes', icon: 'notifications' },
+  ],
   admin: [
     { label: 'Dashboard de Uso', route: '/admin/dashboard', icon: 'space_dashboard' },
     { label: 'Faturas', route: '/admin/faturas', icon: 'receipt_long' },
     { label: 'Fila LGPD', route: '/admin/lgpd', icon: 'privacy_tip' },
+    { label: 'Notificações', route: '/admin/notificacoes', icon: 'notifications' },
   ],
   plataforma: [
     { label: 'Uso Global', route: '/plataforma/dashboard', icon: 'space_dashboard' },
     { label: 'Planos', route: '/plataforma/planos', icon: 'inventory_2' },
     { label: 'Contratos e Faturas', route: '/plataforma/faturamento', icon: 'receipt_long' },
     { label: 'Auditoria', route: '/plataforma/auditoria', icon: 'fact_check' },
+    { label: 'Notificações', route: '/plataforma/notificacoes', icon: 'notifications' },
   ],
 };
+
+/** Mesmo padrão de rota (`/{seção}/notificacoes`) em todo perfil — usado pelo sino do cabeçalho. */
+function notificationsRouteFor(topSegment: string): string {
+  return `/${topSegment}/notificacoes`;
+}
 
 /**
  * Shell com sidenav + header — usado por todas as rotas autenticadas
@@ -57,6 +68,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     MatListModule,
     MatIconModule,
     BrandMark,
+    NotificationBadge,
   ],
   selector: 'app-app-layout',
   styleUrl: './app-layout.scss',
@@ -86,6 +98,15 @@ export class AppLayout {
     { initialValue: this.navItemsForCurrentUrl() },
   );
 
+  protected readonly notificationsRoute = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => notificationsRouteFor(this.topSegment())),
+    ),
+    { initialValue: notificationsRouteFor(this.topSegment()) },
+  );
+
   constructor() {
     // Hidrata o AuthStore quando o usuário chega direto numa rota protegida
     // (ex.: F5 na página) — o AuthGuard já validou o token, mas o /auth/me
@@ -108,7 +129,10 @@ export class AppLayout {
   }
 
   private navItemsForCurrentUrl(): NavItem[] {
-    const topSegment = this.router.url.split('/').filter(Boolean)[0] ?? '';
-    return NAV_ITEMS[topSegment] ?? [];
+    return NAV_ITEMS[this.topSegment()] ?? [];
+  }
+
+  private topSegment(): string {
+    return this.router.url.split('/').filter(Boolean)[0] ?? '';
   }
 }

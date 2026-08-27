@@ -2,11 +2,16 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { environment } from '../../../../environments/environment';
-import { ApiResponse, PageResponse } from '../../../shared/models/api-response.model';
-import { NotificationResponse } from '../../../shared/models/notification.model';
+import { environment } from '../../../environments/environment';
+import { ApiResponse, PageResponse } from '../../shared/models/api-response.model';
+import { NotificationResponse } from '../../shared/models/notification.model';
 
-/** Chamadas HTTP de `/api/v1/notifications` — acessível a qualquer papel autenticado. */
+/**
+ * Chamadas HTTP de `/api/v1/notifications` — acessível a qualquer papel
+ * autenticado (sem `@PreAuthorize` no backend). Fica em `core/` (não numa
+ * pasta de feature) porque é consumido de forma transversal: pela lista de
+ * notificações de cada perfil e pelo badge global do `AppLayout` (Fase 5).
+ */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private readonly http = inject(HttpClient);

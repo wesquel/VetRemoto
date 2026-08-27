@@ -2,11 +2,13 @@ import { Routes } from '@angular/router';
 import { UsageDashboard } from './billing/usage-dashboard/usage-dashboard';
 import { InvoiceList } from './billing/invoice-list/invoice-list';
 import { LgpdQueue } from './lgpd-queue/lgpd-queue';
+import { NotificationList } from '../citizen/notifications/notification-list/notification-list';
 
-/** Fase 4C: Dashboard de uso, Faturas (leitura) e Fila LGPD. Sem gestão de usuários — sem endpoint no backend ainda. */
+/** Fase 4C: Dashboard de uso, Faturas (leitura) e Fila LGPD. Notificações é transversal (Fase 5). */
 export const ADMIN_MUNICIPAL_ROUTES: Routes = [
   { path: 'dashboard', component: UsageDashboard, data: { title: 'Dashboard de Uso' } },
   { path: 'faturas', component: InvoiceList, data: { title: 'Faturas' } },
   { path: 'lgpd', component: LgpdQueue, data: { title: 'Fila LGPD' } },
+  { path: 'notificacoes', component: NotificationList, data: { title: 'Notificações' } },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
 ];

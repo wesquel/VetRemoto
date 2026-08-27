@@ -1,9 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { NotificationService } from '../notification.service';
+import { Subscription, timer } from 'rxjs';
+import { NotificationService } from '../../../../core/notifications/notification.service';
 import { NotificationChannel, NotificationResponse } from '../../../../shared/models/notification.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
@@ -17,7 +18,14 @@ const CHANNEL_ICONS: Record<NotificationChannel, string> = {
   email: 'email',
 };
 
-/** Sem campo de "não lida" separado no backend — usa `status !== 'read'`. */
+const POLL_INTERVAL_MS = 30000;
+
+/**
+ * Sem campo de "não lida" separado no backend — usa `status !== 'read'`.
+ * Sem SSE/WebSocket (roadmap) — atualiza sozinha por polling simples a cada
+ * 30s enquanto a tela estiver aberta, sem piscar o spinner de carregamento
+ * nas atualizações silenciosas (só na primeira carga e na troca de página).
+ */
 @Component({
   imports: [
     MatListModule,
@@ -33,7 +41,7 @@ const CHANNEL_ICONS: Record<NotificationChannel, string> = {
   styleUrl: './notification-list.scss',
   templateUrl: './notification-list.html',
 })
-export class NotificationList {
+export class NotificationList implements OnDestroy {
   private readonly notificationService = inject(NotificationService);
 
   protected readonly notifications = signal<NotificationResponse[]>([]);
@@ -43,14 +51,21 @@ export class NotificationList {
   protected readonly totalElements = signal(0);
   protected readonly channelIcons = CHANNEL_ICONS;
 
+  private pollSubscription: Subscription | null = null;
+
   constructor() {
-    this.load();
+    this.load(true);
+    this.startPolling();
+  }
+
+  ngOnDestroy(): void {
+    this.pollSubscription?.unsubscribe();
   }
 
   protected onPageChange(event: PageEvent): void {
     this.pageIndex.set(event.pageIndex);
     this.pageSize.set(event.pageSize);
-    this.load();
+    this.load(true);
   }
 
   protected markRead(notification: NotificationResponse): void {
@@ -66,8 +81,14 @@ export class NotificationList {
     });
   }
 
-  private load(): void {
-    this.loading.set(true);
+  private startPolling(): void {
+    this.pollSubscription = timer(POLL_INTERVAL_MS, POLL_INTERVAL_MS).subscribe(() => this.load(false));
+  }
+
+  private load(showSpinner: boolean): void {
+    if (showSpinner) {
+      this.loading.set(true);
+    }
     this.notificationService.list(this.pageIndex(), this.pageSize()).subscribe({
       next: (page) => {
         this.notifications.set(page.data);

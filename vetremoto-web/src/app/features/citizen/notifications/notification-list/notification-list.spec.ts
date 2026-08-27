@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { NotificationList } from './notification-list';
-import { NotificationService } from '../notification.service';
+import { NotificationService } from '../../../../core/notifications/notification.service';
 import { NotificationResponse } from '../../../../shared/models/notification.model';
 import { PageResponse } from '../../../../shared/models/api-response.model';
 

@@ -14,7 +14,11 @@
   </mat-sidenav>
 
   <mat-sidenav-content>
-    <mat-toolbar color="primary">{{ pageTitle() }}</mat-toolbar>
+    <mat-toolbar color="primary" class="app-layout__toolbar">
+      <span>{{ pageTitle() }}</span>
+      <span class="app-layout__toolbar-spacer"></span>
+      <app-notification-badge [route]="notificationsRoute()" />
+    </mat-toolbar>
     <main class="app-layout__content">
       <router-outlet />
     </main>

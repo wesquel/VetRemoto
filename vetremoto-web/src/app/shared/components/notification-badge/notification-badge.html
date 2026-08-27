@@ -1,0 +1,12 @@
+<button
+  mat-icon-button
+  type="button"
+  [routerLink]="route()"
+  [attr.aria-label]="unreadCount() > 0 ? unreadCount() + ' notificações não lidas' : 'Notificações'"
+>
+  @if (unreadCount() > 0) {
+    <mat-icon [matBadge]="unreadCount()" matBadgeColor="accent" matBadgeSize="small">notifications</mat-icon>
+  } @else {
+    <mat-icon>notifications</mat-icon>
+  }
+</button>
