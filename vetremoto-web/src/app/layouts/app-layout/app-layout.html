@@ -18,6 +18,7 @@
       <span>{{ pageTitle() }}</span>
       <span class="app-layout__toolbar-spacer"></span>
       <app-notification-badge [route]="notificationsRoute()" />
+      <app-user-menu [profileRoute]="profileRoute()" />
     </mat-toolbar>
     <main class="app-layout__content">
       <router-outlet />

@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { LgpdService } from '../../citizen/lgpd/lgpd.service';
+import { LgpdService } from '../../../core/consent/lgpd.service';
 import { ResolveDsrDialog } from './resolve-dsr-dialog/resolve-dsr-dialog';
 import { DataSubjectRequestResponse } from '../../../shared/models/lgpd.model';
 import { PageHeader } from '../../../shared/components/page-header/page-header';

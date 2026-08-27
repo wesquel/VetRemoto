@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Lgpd } from './lgpd';
-import { LgpdService } from './lgpd.service';
+import { LgpdService } from '../../../core/consent/lgpd.service';
 import { ConsentResponse, DataSubjectRequestResponse } from '../../../shared/models/lgpd.model';
 import { PageResponse } from '../../../shared/models/api-response.model';
 

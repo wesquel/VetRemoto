@@ -9,8 +9,9 @@ import { MedicalRecordTimeline } from './medical-records/medical-record-timeline
 import { MedicalRecordDetail } from './medical-records/medical-record-detail/medical-record-detail';
 import { NotificationList } from './notifications/notification-list/notification-list';
 import { Lgpd } from './lgpd/lgpd';
+import { Profile } from './profile/profile';
 
-/** Fase 4A completa: Pets, Atendimentos, Prontuário, Notificações e LGPD. */
+/** Fase 4A completa: Pets, Atendimentos, Prontuário, Notificações e LGPD. Perfil é transversal (Fase 6). */
 export const CITIZEN_ROUTES: Routes = [
   { path: 'dashboard', component: Dashboard, data: { title: 'Dashboard do Cidadão' } },
   { path: 'pets', component: PetList, data: { title: 'Meus Pets' } },
@@ -23,5 +24,6 @@ export const CITIZEN_ROUTES: Routes = [
   { path: 'atendimentos/:id', component: AppointmentDetail, data: { title: 'Atendimento' } },
   { path: 'notificacoes', component: NotificationList, data: { title: 'Notificações' } },
   { path: 'lgpd', component: Lgpd, data: { title: 'Meus Dados (LGPD)' } },
+  { path: 'perfil', component: Profile, data: { title: 'Meu Perfil' } },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
 ];

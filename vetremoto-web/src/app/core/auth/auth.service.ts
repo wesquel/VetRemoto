@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, tap } from 'rxjs';
+import { finalize, Observable, of, tap } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../../shared/models/api-response.model';
@@ -60,6 +60,12 @@ export class AuthService {
       );
   }
 
+  /**
+   * Limpa a sessão local via `finalize` (não `tap`) de propósito — precisa
+   * rodar mesmo se `POST /auth/logout` falhar (rede, token já revogado
+   * etc.); sem isso o usuário ficaria preso numa sessão "logada" no
+   * navegador mesmo tendo pedido pra sair.
+   */
   logout(): Observable<void> {
     const refreshToken = this.tokenService.getRefreshToken();
     const request$: Observable<unknown> = refreshToken
@@ -68,7 +74,7 @@ export class AuthService {
 
     return request$.pipe(
       map(() => undefined),
-      tap(() => this.clearLocalSession()),
+      finalize(() => this.clearLocalSession()),
     );
   }
 

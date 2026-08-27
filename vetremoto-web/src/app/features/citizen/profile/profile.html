@@ -1,0 +1,35 @@
+<app-page-header title="Meu Perfil" />
+
+@if (authStore.user(); as user) {
+  <mat-card>
+    <mat-card-content>
+      <dl class="profile-fields">
+        <dt>Nome</dt>
+        <dd>{{ user.full_name }}</dd>
+
+        <dt>E-mail</dt>
+        <dd>{{ user.email }}</dd>
+
+        <dt>Município</dt>
+        <dd>{{ user.tenant_slug ?? 'Escopo global (plataforma)' }}</dd>
+
+        <dt>Papéis</dt>
+        <dd>
+          @for (role of user.roles; track role) {
+            <span class="profile-fields__role">{{ roleLabel(role) }}</span>
+          }
+        </dd>
+
+        <dt>Autenticação em duas etapas</dt>
+        <dd>{{ user.mfa_enabled ? 'Ativada' : 'Desativada' }}</dd>
+
+        @if (user.last_login_at) {
+          <dt>Último acesso</dt>
+          <dd>{{ user.last_login_at | dateBr: true }}</dd>
+        }
+      </dl>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <mat-progress-bar mode="indeterminate" />
+}

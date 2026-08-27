@@ -6,27 +6,17 @@ import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { LgpdService } from './lgpd.service';
+import { LgpdService } from '../../../core/consent/lgpd.service';
+import { CONSENT_TYPE_LABELS, CURRENT_CONSENT_VERSION } from '../../../core/consent/consent-catalog';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { StatusLabelPipe } from '../../../shared/pipes/status-label.pipe';
 import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
 import { ConsentResponse, ConsentType, DataSubjectRequestResponse, DsrRequestType } from '../../../shared/models/lgpd.model';
 
-/**
- * Versão "atual" de cada tipo de consentimento — não existe endpoint pra
- * descobrir isso no backend (a versão é uma string livre em
- * `CreateConsentRequest`), então o frontend precisa saber qual é a vigente,
- * como qualquer app real faria com seus próprios termos/política.
- */
-const CURRENT_CONSENT_VERSION = '2026-01';
-
-const CONSENT_TYPES: { type: ConsentType; label: string }[] = [
-  { type: 'terms_of_use', label: 'Termos de uso' },
-  { type: 'privacy_policy', label: 'Política de privacidade' },
-  { type: 'video_recording', label: 'Gravação de vídeo nas teleconsultas' },
-  { type: 'whatsapp_contact', label: 'Contato via WhatsApp' },
-];
+const CONSENT_TYPES: { type: ConsentType; label: string }[] = (
+  Object.entries(CONSENT_TYPE_LABELS) as [ConsentType, string][]
+).map(([type, label]) => ({ type, label }));
 
 const DSR_TYPES: { type: DsrRequestType; label: string; description: string }[] = [
   { type: 'access', label: 'Acessar meus dados', description: 'Receber uma cópia dos seus dados armazenados.' },

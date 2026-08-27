@@ -1,0 +1,31 @@
+<h2 mat-dialog-title>Antes de continuar</h2>
+
+<mat-dialog-content>
+  <p>
+    Pra usar o VetRemoto, você precisa aceitar os termos de uso e a política de privacidade
+    vigentes.
+  </p>
+
+  <form [formGroup]="form" class="consent-gate-form">
+    <mat-checkbox formControlName="termsOfUse">
+      Li e aceito os <strong>{{ labels.terms_of_use }}</strong>
+    </mat-checkbox>
+    <mat-checkbox formControlName="privacyPolicy">
+      Li e aceito a <strong>{{ labels.privacy_policy }}</strong>
+    </mat-checkbox>
+  </form>
+
+  @if (errorMessage(); as message) {
+    <p class="consent-gate-error" role="alert">{{ message }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-flat-button color="primary" type="button" [disabled]="form.invalid || saving()" (click)="confirm()">
+    @if (saving()) {
+      Salvando...
+    } @else {
+      Aceitar e continuar
+    }
+  </button>
+</mat-dialog-actions>

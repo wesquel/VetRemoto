@@ -6,10 +6,15 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
+import { MatDialog } from '@angular/material/dialog';
 import { BrandMark } from '../../shared/components/brand-mark/brand-mark';
 import { NotificationBadge } from '../../shared/components/notification-badge/notification-badge';
+import { UserMenu } from '../../shared/components/user-menu/user-menu';
 import { AuthService } from '../../core/auth/auth.service';
 import { AuthStore } from '../../core/store/auth.store';
+import { LgpdService } from '../../core/consent/lgpd.service';
+import { ConsentGateDialog } from '../../core/consent/consent-gate-dialog';
+import { CURRENT_CONSENT_VERSION, MANDATORY_CONSENT_TYPES } from '../../core/consent/consent-catalog';
 
 interface NavItem {
   label: string;
@@ -50,6 +55,11 @@ function notificationsRouteFor(topSegment: string): string {
   return `/${topSegment}/notificacoes`;
 }
 
+/** Mesmo padrão de rota (`/{seção}/perfil`) em todo perfil — usado pelo menu do usuário. */
+function profileRouteFor(topSegment: string): string {
+  return `/${topSegment}/perfil`;
+}
+
 /**
  * Shell com sidenav + header — usado por todas as rotas autenticadas
  * (cidadão, veterinário, admin municipal, admin plataforma). O título na
@@ -69,6 +79,7 @@ function notificationsRouteFor(topSegment: string): string {
     MatIconModule,
     BrandMark,
     NotificationBadge,
+    UserMenu,
   ],
   selector: 'app-app-layout',
   styleUrl: './app-layout.scss',
@@ -78,6 +89,8 @@ export class AppLayout {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
+  private readonly lgpdService = inject(LgpdService);
+  private readonly dialog = inject(MatDialog);
   protected readonly authStore = inject(AuthStore);
 
   protected readonly pageTitle = toSignal(
@@ -107,6 +120,15 @@ export class AppLayout {
     { initialValue: notificationsRouteFor(this.topSegment()) },
   );
 
+  protected readonly profileRoute = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      startWith(null),
+      map(() => profileRouteFor(this.topSegment())),
+    ),
+    { initialValue: profileRouteFor(this.topSegment()) },
+  );
+
   constructor() {
     // Hidrata o AuthStore quando o usuário chega direto numa rota protegida
     // (ex.: F5 na página) — o AuthGuard já validou o token, mas o /auth/me
@@ -114,6 +136,21 @@ export class AppLayout {
     if (!this.authStore.isAuthenticated()) {
       this.authService.loadProfile().subscribe();
     }
+
+    this.checkMandatoryConsents();
+  }
+
+  private checkMandatoryConsents(): void {
+    this.lgpdService.listConsents().subscribe({
+      next: (consents) => {
+        const missing = MANDATORY_CONSENT_TYPES.some(
+          (type) => !consents.some((c) => c.consent_type === type && c.version === CURRENT_CONSENT_VERSION),
+        );
+        if (missing) {
+          this.dialog.open(ConsentGateDialog, { disableClose: true });
+        }
+      },
+    });
   }
 
   private deepestTitle(route: ActivatedRoute): string {

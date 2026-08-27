@@ -2,22 +2,24 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { environment } from '../../../../environments/environment';
-import { ApiResponse, PageResponse } from '../../../shared/models/api-response.model';
+import { environment } from '../../../environments/environment';
+import { ApiResponse, PageResponse } from '../../shared/models/api-response.model';
 import {
   ConsentResponse,
   CreateConsentRequest,
   CreateDataSubjectRequestRequest,
   DataSubjectRequestResponse,
   UpdateDataSubjectRequestRequest,
-} from '../../../shared/models/lgpd.model';
+} from '../../shared/models/lgpd.model';
 
 /**
  * Chamadas HTTP de `/api/v1/consents` e `/api/v1/data-subject-requests`.
  * `listDataSubjectRequests`/`resolve` são consumidos tanto pelo cidadão
  * (lista só as próprias) quanto pelo `municipal_admin` (lista o tenant
  * inteiro e resolve) — o backend decide o escopo pelo papel do token, o
- * cliente só chama o mesmo endpoint.
+ * cliente só chama o mesmo endpoint. Fica em `core/` porque o gate de
+ * consentimento obrigatório (Fase 6) o usa pra qualquer perfil autenticado,
+ * não só o cidadão.
  */
 @Injectable({ providedIn: 'root' })
 export class LgpdService {
