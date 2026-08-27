@@ -133,6 +133,23 @@ snake_case, até o backend corrigir a inconsistência.
 
 ## Resolvidos
 
+### `AuthService.logout()` não limpava a sessão local se o backend falhasse
+
+**Encontrado e corrigido em:** 2026-08-27, ao construir o `UserMenu` (Fase 6) — mesma
+classe de bug já corrigida no login (Fase 3): `logout()` usava `tap()` pra chamar
+`clearLocalSession()`, mas `tap` só roda no `next`, nunca no `error`. Se `POST /auth/logout`
+falhasse (rede, refresh token já revogado etc.), o usuário ficava preso numa sessão "logada"
+no navegador mesmo tendo clicado em "Sair".
+
+**Correção aplicada:** trocado `tap()` por `finalize()` — roda em qualquer desfecho
+(sucesso, erro ou unsubscribe), garantindo que a sessão local é sempre limpa
+independentemente do que acontecer no backend. Uma linha.
+
+**Verificado:** testado ao vivo — `POST /auth/logout` com token e refresh_token reais
+retorna `200`.
+
+---
+
 ### `ContractService.createOrChangePlan` quebrava toda troca de plano (`500`)
 
 **Encontrado e corrigido em:** 2026-08-27, ao construir a tela de Contratos/Faturas da
