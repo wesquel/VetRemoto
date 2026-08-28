@@ -1,0 +1,71 @@
+.patient-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--gap-default);
+}
+
+.patient-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+
+  &:hover,
+  &:focus-visible {
+    box-shadow: var(--shadow-popover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.patient-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-brand-subtle);
+  color: var(--text-brand);
+  font-size: 20px;
+}
+
+.patient-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.patient-card__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-s-size);
+  line-height: var(--text-title-s-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
+
+.patient-card__meta {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}
+
+.patient-card__caret {
+  flex: none;
+  font-size: 16px;
+  color: var(--text-faint);
+}

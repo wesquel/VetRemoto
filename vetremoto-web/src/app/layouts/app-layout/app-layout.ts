@@ -43,6 +43,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
   ],
   veterinario: [
     { label: 'Fila de Atendimento', route: '/veterinario/dashboard', icon: 'calendar-dot' },
+    { label: 'Meus Pacientes', route: '/veterinario/pacientes', icon: 'paw-print' },
     { label: 'Notificações', route: '/veterinario/notificacoes', icon: 'bell' },
   ],
   admin: [

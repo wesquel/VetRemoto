@@ -27,9 +27,15 @@ describe('ConsultationPage', () => {
       imports: [ConsultationPage],
       providers: [
         provideRouter([]),
-        { provide: AppointmentService, useValue: { get: () => of(appointment) } },
+        {
+          provide: AppointmentService,
+          useValue: { get: () => of(appointment), listAttachments: () => of([]) },
+        },
         { provide: PetService, useValue: { get: () => of(pet) } },
-        { provide: MedicalRecordService, useValue: {} },
+        {
+          provide: MedicalRecordService,
+          useValue: { timeline: () => of({ data: [], meta: { page: 0, size: 5, total_elements: 0, total_pages: 0 } }) },
+        },
         { provide: ConsultationService, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap } } },
       ],
@@ -109,7 +115,10 @@ describe('ConsultationPage', () => {
       imports: [ConsultationPage],
       providers: [
         provideRouter([]),
-        { provide: AppointmentService, useValue: { get: () => of(appointment) } },
+        {
+          provide: AppointmentService,
+          useValue: { get: () => of(appointment), listAttachments: () => of([]) },
+        },
         {
           provide: PetService,
           useValue: {
@@ -125,7 +134,13 @@ describe('ConsultationPage', () => {
               }),
           },
         },
-        { provide: MedicalRecordService, useValue: { createPrescription } },
+        {
+          provide: MedicalRecordService,
+          useValue: {
+            createPrescription,
+            timeline: () => of({ data: [], meta: { page: 0, size: 5, total_elements: 0, total_pages: 0 } }),
+          },
+        },
         { provide: ConsultationService, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'a3' }) } } },
       ],

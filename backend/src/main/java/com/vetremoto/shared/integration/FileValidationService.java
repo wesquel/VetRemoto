@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 public class FileValidationService {
 
     private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024; // 5 MB
+    private static final long MAX_DOCUMENT_BYTES = 5L * 1024 * 1024; // 5 MB
 
     /** Retorna o MIME type real detectado, ou lanca {@link BusinessRuleException} se invalido. */
     public String validateImage(byte[] content) {
@@ -27,6 +28,29 @@ public class FileValidationService {
         if (mimeType == null) {
             throw new BusinessRuleException(
                     "Tipo de arquivo nao suportado. Apenas JPEG e PNG sao aceitos para fotos.");
+        }
+        return mimeType;
+    }
+
+    /**
+     * Igual a {@link #validateImage}, mas tambem aceita PDF — usado pelos anexos de
+     * atendimento (documentos/imagens enviados pelo tutor antes da consulta).
+     */
+    public String validateDocument(byte[] content) {
+        if (content == null || content.length == 0) {
+            throw new BusinessRuleException("Arquivo vazio.");
+        }
+        if (content.length > MAX_DOCUMENT_BYTES) {
+            throw new BusinessRuleException("Arquivo excede o tamanho maximo permitido (5 MB).");
+        }
+
+        String mimeType = sniffImageMimeType(content);
+        if (mimeType == null && startsWith(content, 0x25, 0x50, 0x44, 0x46)) {
+            mimeType = "application/pdf";
+        }
+        if (mimeType == null) {
+            throw new BusinessRuleException(
+                    "Tipo de arquivo nao suportado. Apenas JPEG, PNG e PDF sao aceitos como anexo.");
         }
         return mimeType;
     }

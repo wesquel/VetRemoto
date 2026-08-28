@@ -9,5 +9,6 @@ public enum FileOwnerType {
     medical_record,
     prescription,
     consultation,
-    consumption_report
+    consumption_report,
+    appointment
 }

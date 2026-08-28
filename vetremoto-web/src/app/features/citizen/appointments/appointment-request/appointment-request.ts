@@ -13,6 +13,7 @@ import { DsInput } from '../../../../shared/ui/input/ds-input';
 import { DsSelect, DsSelectOption } from '../../../../shared/ui/select/ds-select';
 import { DsRadioGroup, DsRadioOption } from '../../../../shared/ui/radio-group/ds-radio-group';
 import { DsButton } from '../../../../shared/ui/button/ds-button';
+import { DsIconButton } from '../../../../shared/ui/icon-button/ds-icon-button';
 import { Alert } from '../../../../shared/ui/alert/alert';
 
 const TRIAGE_OPTIONS: DsSelectOption[] = [
@@ -27,7 +28,17 @@ const APPOINTMENT_TYPE_OPTIONS: DsRadioOption[] = [
 ];
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, PageHeader, DsInput, DsSelect, DsRadioGroup, DsButton, Alert],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    PageHeader,
+    DsInput,
+    DsSelect,
+    DsRadioGroup,
+    DsButton,
+    DsIconButton,
+    Alert,
+  ],
   selector: 'app-appointment-request',
   styleUrl: './appointment-request.scss',
   templateUrl: './appointment-request.html',
@@ -45,6 +56,7 @@ export class AppointmentRequest {
   protected readonly pets = signal<PetResponse[]>([]);
   protected readonly loadingPets = signal(true);
   protected readonly saving = signal(false);
+  protected readonly attachments = signal<File[]>([]);
 
   protected readonly form = this.fb.nonNullable.group({
     petId: ['', [Validators.required]],
@@ -56,6 +68,19 @@ export class AppointmentRequest {
 
   protected get petOptions(): DsSelectOption[] {
     return this.pets().map((pet) => ({ value: pet.id, label: pet.name }));
+  }
+
+  protected onAttachmentsSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (files.length > 0) {
+      this.attachments.update((current) => [...current, ...files]);
+    }
+  }
+
+  protected removeAttachment(index: number): void {
+    this.attachments.update((current) => current.filter((_, i) => i !== index));
   }
 
   constructor() {
@@ -90,15 +115,58 @@ export class AppointmentRequest {
         scheduled_at: isScheduled ? new Date(raw.scheduledAt).toISOString() : undefined,
       })
       .subscribe({
-        next: (appointment) => {
-          this.saving.set(false);
-          this.router.navigate(['/cidadao/atendimentos', appointment.id]);
-        },
+        next: (appointment) => this.uploadAttachmentsThenNavigate(appointment.id),
         error: (error: unknown) => {
           this.saving.set(false);
           this.showError(error);
         },
       });
+  }
+
+  /**
+   * O atendimento já foi criado nesse ponto — falha ao enviar um anexo não deve
+   * travar a navegação, só avisar. Envio sequencial (não `forkJoin`) pra não perder
+   * os anexos que deram certo se um deles falhar.
+   */
+  private uploadAttachmentsThenNavigate(appointmentId: string): void {
+    const files = this.attachments();
+    if (files.length === 0) {
+      this.saving.set(false);
+      this.router.navigate(['/cidadao/atendimentos', appointmentId]);
+      return;
+    }
+
+    let failures = 0;
+    let remaining = files.length;
+    const finish = () => {
+      this.saving.set(false);
+      if (failures > 0) {
+        this.snackBar.open(
+          `${failures} de ${files.length} anexo(s) não puderam ser enviados. Você pode tentar novamente na tela do atendimento.`,
+          'Fechar',
+          { duration: 6000 },
+        );
+      }
+      this.router.navigate(['/cidadao/atendimentos', appointmentId]);
+    };
+
+    for (const file of files) {
+      this.appointmentService.uploadAttachment(appointmentId, file).subscribe({
+        next: () => {
+          remaining -= 1;
+          if (remaining === 0) {
+            finish();
+          }
+        },
+        error: () => {
+          failures += 1;
+          remaining -= 1;
+          if (remaining === 0) {
+            finish();
+          }
+        },
+      });
+    }
   }
 
   private showError(error: unknown): void {

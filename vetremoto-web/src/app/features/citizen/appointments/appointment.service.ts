@@ -6,7 +6,9 @@ import { environment } from '../../../../environments/environment';
 import { ApiResponse, PageResponse } from '../../../shared/models/api-response.model';
 import {
   AppointmentResponse,
+  AttachmentResponse,
   CreateAppointmentRequest,
+  PatientSummary,
 } from '../../../shared/models/appointment.model';
 
 /**
@@ -50,6 +52,29 @@ export class AppointmentService {
   assign(id: string): Observable<AppointmentResponse> {
     return this.http
       .post<ApiResponse<AppointmentResponse>>(`${this.baseUrl}/${id}/assign`, {})
+      .pipe(map((res) => res.data));
+  }
+
+  /** `POST /appointments/{id}/attachments` — só `citizen`, dono do atendimento. JPEG/PNG/PDF, até 5MB. */
+  uploadAttachment(appointmentId: string, file: File): Observable<AttachmentResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http
+      .post<ApiResponse<AttachmentResponse>>(`${this.baseUrl}/${appointmentId}/attachments`, formData)
+      .pipe(map((res) => res.data));
+  }
+
+  /** `GET /appointments/{id}/attachments` — cidadão dono, vet atribuído, ou staff do tenant. */
+  listAttachments(appointmentId: string): Observable<AttachmentResponse[]> {
+    return this.http
+      .get<ApiResponse<AttachmentResponse[]>>(`${this.baseUrl}/${appointmentId}/attachments`)
+      .pipe(map((res) => res.data));
+  }
+
+  /** `GET /appointments/me/patients` — só `veterinarian`. Pets distintos com atendimento assumido por ele. */
+  listMyPatients(): Observable<PatientSummary[]> {
+    return this.http
+      .get<ApiResponse<PatientSummary[]>>(`${this.baseUrl}/me/patients`)
       .pipe(map((res) => res.data));
   }
 }

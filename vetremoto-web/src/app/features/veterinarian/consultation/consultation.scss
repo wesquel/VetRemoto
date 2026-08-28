@@ -122,6 +122,67 @@
   }
 }
 
+.consultation-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+  max-width: 560px;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-s-size);
+    color: var(--text-link);
+
+    &:hover {
+      color: var(--text-link-hover);
+    }
+
+    i {
+      font-size: 16px;
+    }
+  }
+}
+
+.consultation-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+  max-width: 560px;
+
+  li {
+    padding: var(--space-4);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-md);
+  }
+}
+
+.consultation-history__date {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.consultation-history__queixa {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-body);
+}
+
 .consultation-actions {
   margin-top: var(--space-9);
   padding-top: var(--space-6);

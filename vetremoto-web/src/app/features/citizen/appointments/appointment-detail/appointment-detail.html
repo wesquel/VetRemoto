@@ -57,5 +57,21 @@
         </app-ds-button>
       }
     </div>
+
+    <h2 class="appointment-detail__section-title">Documentos anexados</h2>
+    @if (attachments().length === 0) {
+      <app-empty-state icon="attach_file" title="Nenhum documento anexado" />
+    } @else {
+      <ul class="appointment-detail__attachments">
+        @for (attachment of attachments(); track attachment.id) {
+          <li>
+            <a [href]="attachment.url" target="_blank" rel="noopener">
+              <i class="ph ph-file-text" aria-hidden="true"></i>
+              {{ attachment.mime_type }}
+            </a>
+          </li>
+        }
+      </ul>
+    }
   }
 }

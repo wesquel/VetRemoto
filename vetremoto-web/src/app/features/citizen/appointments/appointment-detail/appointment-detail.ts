@@ -10,9 +10,14 @@ import { DsButton } from '../../../../shared/ui/button/ds-button';
 import { Alert } from '../../../../shared/ui/alert/alert';
 import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
+import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { AppointmentService } from '../appointment.service';
 import { PetService } from '../../pets/pet.service';
-import { AppointmentResponse, AppointmentStatus } from '../../../../shared/models/appointment.model';
+import {
+  AppointmentResponse,
+  AppointmentStatus,
+  AttachmentResponse,
+} from '../../../../shared/models/appointment.model';
 import { PetResponse } from '../../../../shared/models/pet.model';
 
 const POLL_INTERVAL_MS = 8000;
@@ -37,7 +42,7 @@ const STATUS_MESSAGES: Partial<Record<AppointmentStatus, string>> = {
  * mensagem — nenhum link de vídeo/chat real para mostrar nesta fase.
  */
 @Component({
-  imports: [RouterLink, PageHeader, StatusBadge, DsButton, Alert, StatusLabelPipe, DateBrPipe],
+  imports: [RouterLink, PageHeader, StatusBadge, DsButton, Alert, StatusLabelPipe, DateBrPipe, EmptyState],
   selector: 'app-appointment-detail',
   styleUrl: './appointment-detail.scss',
   templateUrl: './appointment-detail.html',
@@ -51,6 +56,7 @@ export class AppointmentDetail implements OnDestroy {
 
   protected readonly appointment = signal<AppointmentResponse | null>(null);
   protected readonly pet = signal<PetResponse | null>(null);
+  protected readonly attachments = signal<AttachmentResponse[]>([]);
   protected readonly loading = signal(true);
   protected readonly cancelling = signal(false);
   protected readonly notFound = signal(false);
@@ -121,6 +127,9 @@ export class AppointmentDetail implements OnDestroy {
           this.appointment.set(appointment);
           if (isFirstLoad) {
             this.petService.get(appointment.pet_id).subscribe({ next: (pet) => this.pet.set(pet) });
+            this.appointmentService
+              .listAttachments(appointment.id)
+              .subscribe({ next: (attachments) => this.attachments.set(attachments) });
           }
           if (TERMINAL_STATUSES.includes(appointment.status)) {
             this.pollSubscription?.unsubscribe();

@@ -98,3 +98,43 @@
   font-size: var(--text-body-s-size);
   color: var(--text-body);
 }
+
+.appointment-detail__section-title {
+  margin: var(--space-9) 0 var(--space-5);
+  font-family: var(--font-display);
+  font-size: var(--text-title-m-size);
+  line-height: var(--text-title-m-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
+
+.appointment-detail__attachments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 560px;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-s-size);
+    color: var(--text-link);
+
+    &:hover {
+      color: var(--text-link-hover);
+    }
+
+    i {
+      font-size: 16px;
+    }
+  }
+}

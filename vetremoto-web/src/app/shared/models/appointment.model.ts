@@ -43,3 +43,21 @@ export interface UpdateAppointmentStatusRequest {
   status: AppointmentStatus;
   cancellation_reason?: string;
 }
+
+/** GET/POST /api/v1/appointments/{id}/attachments — documento/imagem anexado pelo tutor. */
+export interface AttachmentResponse {
+  id: string;
+  mime_type: string;
+  /** URL assinada de curta duração. */
+  url: string;
+  uploaded_at: string;
+}
+
+/** GET /api/v1/appointments/me/patients — só `veterinarian`. */
+export interface PatientSummary {
+  pet_id: string;
+  pet_name: string;
+  pet_species: 'dog' | 'cat';
+  last_appointment_at: string;
+  appointments_count: number;
+}

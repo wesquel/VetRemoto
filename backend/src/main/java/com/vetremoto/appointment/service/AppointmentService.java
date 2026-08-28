@@ -4,16 +4,23 @@ import com.vetremoto.appointment.domain.Appointment;
 import com.vetremoto.appointment.domain.AppointmentStatus;
 import com.vetremoto.appointment.domain.AppointmentStatusTransition;
 import com.vetremoto.appointment.domain.Veterinarian;
+import com.vetremoto.appointment.dto.AttachmentResponse;
 import com.vetremoto.appointment.dto.CreateAppointmentRequest;
+import com.vetremoto.appointment.dto.PatientSummary;
 import com.vetremoto.appointment.repository.AppointmentRepository;
 import com.vetremoto.appointment.repository.VeterinarianRepository;
 import com.vetremoto.pets.domain.Pet;
 import com.vetremoto.pets.domain.Tutor;
 import com.vetremoto.pets.repository.PetRepository;
 import com.vetremoto.pets.repository.TutorRepository;
+import com.vetremoto.shared.domain.FileEntity;
+import com.vetremoto.shared.domain.FileOwnerType;
 import com.vetremoto.shared.exception.BusinessRuleException;
 import com.vetremoto.shared.exception.ForbiddenException;
 import com.vetremoto.shared.exception.ResourceNotFoundException;
+import com.vetremoto.shared.integration.FileStorageService;
+import com.vetremoto.shared.integration.FileValidationService;
+import com.vetremoto.shared.repository.FileRepository;
 import com.vetremoto.shared.security.SecurityUtils;
 import com.vetremoto.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -21,8 +28,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.security.MessageDigest;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -36,6 +49,9 @@ public class AppointmentService {
     private final PetRepository petRepository;
     private final TutorRepository tutorRepository;
     private final VeterinarianRepository veterinarianRepository;
+    private final FileRepository fileRepository;
+    private final FileStorageService fileStorageService;
+    private final FileValidationService fileValidationService;
 
     @Transactional
     public Appointment createAppointment(CreateAppointmentRequest request) {
@@ -161,5 +177,83 @@ public class AppointmentService {
     public Veterinarian currentVeterinarian() {
         return veterinarianRepository.findByUserId(SecurityUtils.getCurrentUserId())
                 .orElseThrow(() -> new ForbiddenException("Usuario nao e um veterinario cadastrado."));
+    }
+
+    /**
+     * Anexo enviado pelo tutor ao solicitar o atendimento (antes de existir
+     * consultation/medical_record) — mesmo padrao de {@code PetService.uploadPhoto}.
+     */
+    @Transactional
+    public AttachmentResponse uploadAttachment(UUID appointmentId, MultipartFile file) {
+        Appointment appointment = getAppointmentForCurrentActor(appointmentId);
+
+        byte[] content;
+        try {
+            content = file.getBytes();
+        } catch (java.io.IOException e) {
+            throw new BusinessRuleException("Falha ao ler o arquivo enviado.");
+        }
+
+        String mimeType = fileValidationService.validateDocument(content);
+        String s3Key = fileStorageService.store(
+                appointment.getTenantId(), "appointment", appointment.getId(), file.getOriginalFilename(), content);
+
+        FileEntity fileEntity = new FileEntity();
+        fileEntity.setTenantId(appointment.getTenantId());
+        fileEntity.setOwnerType(FileOwnerType.appointment);
+        fileEntity.setOwnerId(appointment.getId());
+        fileEntity.setS3Key(s3Key);
+        fileEntity.setMimeType(mimeType);
+        fileEntity.setChecksum(sha256(content));
+        fileEntity.setUploadedBy(SecurityUtils.getCurrentUserId());
+        FileEntity saved = fileRepository.save(fileEntity);
+        return AttachmentResponse.from(saved, fileStorageService);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AttachmentResponse> listAttachments(UUID appointmentId) {
+        getAppointmentForCurrentActor(appointmentId);
+        return fileRepository.findByOwnerTypeAndOwnerId(FileOwnerType.appointment, appointmentId).stream()
+                .map(file -> AttachmentResponse.from(file, fileStorageService))
+                .toList();
+    }
+
+    /** "Meus Pacientes": pets distintos com pelo menos um atendimento assumido por este vet. */
+    @Transactional(readOnly = true)
+    public List<PatientSummary> listPatientsForCurrentVet() {
+        Veterinarian vet = currentVeterinarian();
+        List<Appointment> appointments = appointmentRepository.findByVetIdOrderByCreatedAtDesc(vet.getId());
+
+        Map<UUID, List<Appointment>> byPet = new LinkedHashMap<>();
+        for (Appointment appointment : appointments) {
+            byPet.computeIfAbsent(appointment.getPetId(), key -> new java.util.ArrayList<>()).add(appointment);
+        }
+
+        Map<UUID, Pet> pets = petRepository.findAllById(byPet.keySet()).stream()
+                .collect(java.util.stream.Collectors.toMap(Pet::getId, pet -> pet));
+
+        return byPet.entrySet().stream()
+                .filter(entry -> pets.containsKey(entry.getKey()))
+                .map(entry -> {
+                    Pet pet = pets.get(entry.getKey());
+                    List<Appointment> petAppointments = entry.getValue(); // ja vem desc por createdAt
+                    return new PatientSummary(
+                            pet.getId(),
+                            pet.getName(),
+                            pet.getSpecies(),
+                            petAppointments.get(0).getCreatedAt(),
+                            petAppointments.size());
+                })
+                .sorted(Comparator.comparing(PatientSummary::lastAppointmentAt).reversed())
+                .toList();
+    }
+
+    private String sha256(byte[] content) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(content));
+        } catch (Exception e) {
+            throw new BusinessRuleException("Falha ao processar o arquivo enviado.");
+        }
     }
 }

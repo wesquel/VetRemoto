@@ -34,4 +34,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
             """)
     Page<Appointment> findOwnAndQueueForVet(
             @Param("vetId") UUID vetId, @Param("queued") AppointmentStatus queued, Pageable pageable);
+
+    /** Base de "Meus Pacientes": todo atendimento que este vet ja assumiu, mais recente primeiro. */
+    List<Appointment> findByVetIdOrderByCreatedAtDesc(UUID vetId);
 }

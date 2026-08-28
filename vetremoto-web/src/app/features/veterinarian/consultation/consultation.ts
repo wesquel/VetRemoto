@@ -16,10 +16,13 @@ import { DsInput } from '../../../shared/ui/input/ds-input';
 import { DsButton } from '../../../shared/ui/button/ds-button';
 import { DsIconButton } from '../../../shared/ui/icon-button/ds-icon-button';
 import { Alert } from '../../../shared/ui/alert/alert';
-import { AppointmentResponse } from '../../../shared/models/appointment.model';
+import { EmptyState } from '../../../shared/components/empty-state/empty-state';
+import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
+import { AppointmentResponse, AttachmentResponse } from '../../../shared/models/appointment.model';
 import { PetResponse } from '../../../shared/models/pet.model';
 import {
   MedicalRecordResponse,
+  MedicalRecordSummary,
   PrescriptionItemInput,
   PrescriptionResponse,
 } from '../../../shared/models/medical-record.model';
@@ -34,7 +37,17 @@ import { ErrorResponse } from '../../../shared/models/api-response.model';
  * `debitos-tecnicos.md`); a tela avisa e direciona pro Prontuário do pet.
  */
 @Component({
-  imports: [ReactiveFormsModule, MatProgressBarModule, PageHeader, DsInput, DsButton, DsIconButton, Alert],
+  imports: [
+    ReactiveFormsModule,
+    MatProgressBarModule,
+    PageHeader,
+    DsInput,
+    DsButton,
+    DsIconButton,
+    Alert,
+    EmptyState,
+    DateBrPipe,
+  ],
   selector: 'app-consultation',
   styleUrl: './consultation.scss',
   templateUrl: './consultation.html',
@@ -56,6 +69,8 @@ export class ConsultationPage {
   protected readonly pet = signal<PetResponse | null>(null);
   protected readonly medicalRecord = signal<MedicalRecordResponse | null>(null);
   protected readonly prescriptions = signal<PrescriptionResponse[]>([]);
+  protected readonly patientHistory = signal<MedicalRecordSummary[]>([]);
+  protected readonly attachments = signal<AttachmentResponse[]>([]);
   protected readonly loading = signal(true);
   protected readonly starting = signal(false);
   protected readonly ending = signal(false);
@@ -85,6 +100,12 @@ export class ConsultationPage {
       next: (appointment) => {
         this.appointment.set(appointment);
         this.petService.get(appointment.pet_id).subscribe({ next: (pet) => this.pet.set(pet) });
+        this.medicalRecordService
+          .timeline(appointment.pet_id, 0, 5)
+          .subscribe({ next: (page) => this.patientHistory.set(page.data) });
+        this.appointmentService
+          .listAttachments(this.appointmentId)
+          .subscribe({ next: (attachments) => this.attachments.set(attachments) });
         this.loading.set(false);
 
         if (appointment.status === 'in_progress') {
@@ -99,6 +120,13 @@ export class ConsultationPage {
     });
 
     this.recordForm.valueChanges.pipe(debounceTime(1200)).subscribe(() => this.autosave());
+  }
+
+  protected openFullHistory(): void {
+    const petId = this.pet()?.id;
+    if (petId) {
+      this.router.navigate(['/veterinario/pacientes', petId, 'historico']);
+    }
   }
 
   protected startConsultation(): void {

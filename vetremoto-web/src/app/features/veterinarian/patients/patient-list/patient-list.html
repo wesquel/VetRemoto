@@ -1,0 +1,23 @@
+<app-page-header title="Meus Pacientes" />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (patients().length === 0) {
+  <app-empty-state icon="pets" title="Nenhum paciente ainda" message="Assim que você assumir um atendimento, o pet aparece aqui." />
+} @else {
+  <div class="patient-grid">
+    @for (patient of patients(); track patient.pet_id) {
+      <button type="button" class="patient-card" (click)="openHistory(patient)">
+        <span class="patient-card__icon"><i class="ph" [class]="speciesIcon(patient.pet_species)"></i></span>
+        <div class="patient-card__body">
+          <h3 class="patient-card__name">{{ patient.pet_name }}</h3>
+          <p class="patient-card__meta">
+            {{ patient.appointments_count }} {{ patient.appointments_count === 1 ? 'atendimento' : 'atendimentos' }}
+            · último em {{ patient.last_appointment_at | dateBr: true }}
+          </p>
+        </div>
+        <i class="ph ph-caret-right patient-card__caret" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+}

@@ -42,8 +42,15 @@ export class MedicalRecordTimeline {
     this.loadTimeline();
   }
 
+  /**
+   * Navega para `/{seção}/prontuarios/:id` — a seção (`cidadao`/`veterinario`) é
+   * lida da URL atual em vez de fixa, porque este componente é reaproveitado sob
+   * as rotas de ambos os papéis (ver `veterinarian.routes.ts`), cada um com sua
+   * própria rota irmã `prontuarios/:id`.
+   */
   protected openDetail(record: MedicalRecordSummary): void {
-    this.router.navigate(['/cidadao/prontuarios', record.id]);
+    const section = this.router.url.split('/').filter(Boolean)[0];
+    this.router.navigate([`/${section}/prontuarios`, record.id]);
   }
 
   private loadTimeline(): void {

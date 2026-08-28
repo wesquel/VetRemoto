@@ -2,7 +2,9 @@ package com.vetremoto.appointment.controller;
 
 import com.vetremoto.appointment.domain.Appointment;
 import com.vetremoto.appointment.dto.AppointmentResponse;
+import com.vetremoto.appointment.dto.AttachmentResponse;
 import com.vetremoto.appointment.dto.CreateAppointmentRequest;
+import com.vetremoto.appointment.dto.PatientSummary;
 import com.vetremoto.appointment.dto.UpdateAppointmentStatusRequest;
 import com.vetremoto.appointment.service.AppointmentService;
 import com.vetremoto.shared.dto.ApiResponse;
@@ -17,7 +19,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 /** Endpoints de Triagem & Agendamento — roadmap 4B / {@code vetremoto-api-triagem-agendamento.yaml}. */
@@ -78,5 +82,28 @@ public class AppointmentController {
     public ResponseEntity<ApiResponse<AppointmentResponse>> assign(@PathVariable UUID id) {
         Appointment appointment = appointmentService.claimForCurrentVet(id);
         return ResponseEntity.ok(ApiResponse.ok(AppointmentResponse.from(appointment)));
+    }
+
+    @PostMapping(value = "/{id}/attachments", consumes = "multipart/form-data")
+    @PreAuthorize("hasRole('citizen')")
+    @Operation(summary = "Anexar documento/imagem ao pedido de atendimento (JPEG/PNG/PDF, ate 5MB)")
+    public ResponseEntity<ApiResponse<AttachmentResponse>> uploadAttachment(
+            @PathVariable UUID id, @RequestParam("file") MultipartFile file) {
+        AttachmentResponse attachment = appointmentService.uploadAttachment(id, file);
+        return ResponseEntity.status(201).body(ApiResponse.created(attachment));
+    }
+
+    @GetMapping("/{id}/attachments")
+    @PreAuthorize("hasAnyRole('citizen','veterinarian','municipal_admin','platform_admin')")
+    @Operation(summary = "Listar documentos/imagens anexados ao atendimento")
+    public ResponseEntity<ApiResponse<List<AttachmentResponse>>> listAttachments(@PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.ok(appointmentService.listAttachments(id)));
+    }
+
+    @GetMapping("/me/patients")
+    @PreAuthorize("hasRole('veterinarian')")
+    @Operation(summary = "Listar pacientes (pets) com quem o veterinario atual ja teve atendimento")
+    public ResponseEntity<ApiResponse<List<PatientSummary>>> myPatients() {
+        return ResponseEntity.ok(ApiResponse.ok(appointmentService.listPatientsForCurrentVet()));
     }
 }
