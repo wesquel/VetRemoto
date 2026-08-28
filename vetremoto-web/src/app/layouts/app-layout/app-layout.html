@@ -5,9 +5,7 @@
     [opened]="!isMobile() || mobileNavOpen"
     (openedChange)="mobileNavOpen = $event"
   >
-    <a class="app-layout__brand" routerLink="/" (click)="closeMobileNav()">
-      <app-brand-mark [inverted]="true" />
-    </a>
+    <app-brand-mark class="app-layout__brand" [inverted]="true" (click)="closeMobileNav()" />
 
     @if (sectionLabel(); as section) {
       <p class="app-layout__eyebrow">{{ section }}</p>

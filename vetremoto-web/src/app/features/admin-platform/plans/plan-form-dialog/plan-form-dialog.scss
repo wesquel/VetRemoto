@@ -4,6 +4,59 @@
   gap: 0.25rem;
   min-width: 340px;
   margin-top: 0.5rem;
+
+  // Este dialog usa o Material "puro" (MatFormField/MatInput/MatSelect), sem
+  // os tokens do Design System — o tema M3 padrão do Material resolve cor de
+  // label/input via `light-dark()`, então com o SO/navegador em modo escuro
+  // o texto vinha quase branco sobre o card branco do dialog (correto em tema
+  // claro, invisível aqui). `color-scheme: light` força essa resolução pro
+  // lado claro, e os overrides abaixo cobrem tanto o estado normal quanto o
+  // desabilitado (Nome/Mínimo de vidas ficam [disabled] no modo de edição só
+  // pra indicar "não editável", não pra esconder o valor).
+  color-scheme: light;
+
+  // Sobrescreve direto as custom properties que o tema M3 do Material usa
+  // pra resolver essas cores (mais robusto que só sobrescrever `color`
+  // computado — evita disputa de especificidade com as próprias regras de
+  // estado do Material, tipo `.mdc-floating-label--float-above`).
+  --mdc-outlined-text-field-label-text-color: var(--text-muted, rgba(0, 0, 0, 0.6));
+  --mdc-outlined-text-field-focus-label-text-color: var(--text-muted, rgba(0, 0, 0, 0.6));
+  --mdc-outlined-text-field-input-text-color: var(--text-body, rgba(0, 0, 0, 0.87));
+  --mdc-outlined-text-field-disabled-label-text-color: var(--text-muted, rgba(0, 0, 0, 0.6));
+  --mdc-outlined-text-field-disabled-input-text-color: var(--text-body, rgba(0, 0, 0, 0.87));
+  --mat-select-enabled-trigger-text-color: var(--text-body, rgba(0, 0, 0, 0.87));
+  --mat-select-trigger-text-color: var(--text-body, rgba(0, 0, 0, 0.87));
+  --mat-form-field-disabled-input-text-placeholder-color: var(--text-muted, rgba(0, 0, 0, 0.6));
+
+  ::ng-deep {
+    .mdc-text-field__input,
+    .mat-mdc-select-value-text,
+    .mat-mdc-select-value {
+      color: var(--text-body, rgba(0, 0, 0, 0.87)) !important;
+      -webkit-text-fill-color: var(--text-body, rgba(0, 0, 0, 0.87)) !important;
+    }
+
+    .mdc-floating-label,
+    .mdc-floating-label--float-above {
+      color: var(--text-muted, rgba(0, 0, 0, 0.6)) !important;
+    }
+
+    .mat-form-field-disabled {
+      .mdc-text-field__input {
+        color: var(--text-body, rgba(0, 0, 0, 0.87)) !important;
+        -webkit-text-fill-color: var(--text-body, rgba(0, 0, 0, 0.87)) !important;
+      }
+
+      .mdc-floating-label,
+      .mdc-floating-label--float-above {
+        color: var(--text-muted, rgba(0, 0, 0, 0.6)) !important;
+      }
+    }
+
+    .mat-mdc-form-field-hint {
+      color: var(--text-muted, rgba(0, 0, 0, 0.6)) !important;
+    }
+  }
 }
 
 .plan-form__error {

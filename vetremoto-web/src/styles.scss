@@ -13,6 +13,16 @@
 
 html {
   height: 100%;
+  // O mixin `mat.theme()` abaixo define as custom properties `--mat-sys-*`
+  // aqui no `<html>` — sem isso, `<html>` fica com o `color-scheme: light
+  // dark` padrão da stylesheet do navegador (nada declara nada nele; só o
+  // `<body>` logo abaixo tinha `color-scheme: light`), então qualquer
+  // `light-dark()` usado por essas custom properties resolvia pro lado
+  // escuro em SO/navegador com tema escuro — inclusive em componentes
+  // Material "puros" (sem os tokens do Design System) como os dialogs de
+  // Planos, deixando labels praticamente brancas sobre fundo branco.
+  color-scheme: light;
+
   // Identidade do produto (não de um município específico — VetRemoto é
   // multi-tenant): teal transmite saúde/confiança, laranja dá o toque
   // acolhedor/humano como acento em CTAs e destaques.
