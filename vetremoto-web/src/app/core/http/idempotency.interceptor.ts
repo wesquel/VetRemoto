@@ -1,7 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 
 /**
- * Espelha `IdempotencyFilter.PROTECTED_PATTERNS` do backend — só estas 3 rotas
+ * Espelha `IdempotencyFilter.PROTECTED_PATTERNS` do backend — só estas rotas
  * exigem (e usam) o header. Mandar em qualquer outro POST não tem efeito
  * nenhum no backend, então nem geramos o header à toa.
  */
@@ -9,6 +9,7 @@ const PROTECTED_PATTERNS: RegExp[] = [
   /\/pets$/,
   /\/medical-records\/[^/]+\/prescriptions$/,
   /\/tenants\/[^/]+\/contracts$/,
+  /\/veterinarians$/,
 ];
 
 export const idempotencyInterceptor: HttpInterceptorFn = (req, next) => {

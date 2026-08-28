@@ -6,7 +6,7 @@
  * aqui, nos dois mapas.
  */
 
-export type StatusDomain = 'pet' | 'appointment' | 'triage' | 'dsr' | 'invoice' | 'usage' | 'plan';
+export type StatusDomain = 'pet' | 'appointment' | 'triage' | 'dsr' | 'invoice' | 'usage' | 'plan' | 'veterinarian';
 
 /** Tons do componente `Badge` do Design System — ver `tokens/colors.css` (`--status-*`). */
 export type BadgeTone = 'confirmed' | 'pending' | 'urgent' | 'live' | 'neutral';
@@ -49,6 +49,12 @@ const LABELS: Record<StatusDomain, Record<string, string>> = {
     available: 'Disponível',
     legacy: 'Legado',
   },
+  veterinarian: {
+    active: 'Ativo',
+    inactive: 'Inativo',
+    invited: 'Convidado',
+    suspended: 'Suspenso',
+  },
 };
 
 const TONES: Record<StatusDomain, Record<string, BadgeTone>> = {
@@ -88,6 +94,12 @@ const TONES: Record<StatusDomain, Record<string, BadgeTone>> = {
   plan: {
     available: 'confirmed',
     legacy: 'neutral',
+  },
+  veterinarian: {
+    active: 'confirmed',
+    inactive: 'neutral',
+    invited: 'pending',
+    suspended: 'urgent',
   },
 };
 

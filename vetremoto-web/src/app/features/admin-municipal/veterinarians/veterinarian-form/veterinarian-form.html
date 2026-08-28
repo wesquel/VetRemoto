@@ -1,0 +1,87 @@
+<app-page-header [title]="vetId() ? 'Editar veterinário' : 'Novo veterinário'" />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else {
+  <div class="veterinarian-form-card">
+    @if (errorMessage(); as message) {
+      <app-alert tone="danger">{{ message }}</app-alert>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="veterinarian-form">
+      <app-ds-input
+        label="Nome completo"
+        formControlName="fullName"
+        [required]="true"
+        [error]="form.controls.fullName.hasError('required') && form.controls.fullName.touched ? 'O nome é obrigatório.' : null"
+      />
+
+      <app-ds-input
+        label="E-mail"
+        type="email"
+        formControlName="email"
+        [required]="true"
+        [error]="
+          form.controls.email.touched && form.controls.email.hasError('required')
+            ? 'O e-mail é obrigatório.'
+            : form.controls.email.touched && form.controls.email.hasError('email')
+              ? 'Informe um e-mail válido.'
+              : null
+        "
+      />
+
+      <app-ds-input label="Telefone" formControlName="phone" />
+
+      <app-ds-input label="CRMV" formControlName="crmv" [required]="true" hint="Ex.: CRMV-PB-0001" />
+
+      <app-ds-input
+        label="Especialidades"
+        formControlName="specialties"
+        hint="Separadas por vírgula. Ex.: clínica geral, cirurgia"
+      />
+
+      @if (!vetId()) {
+        <div class="veterinarian-form__password">
+          <app-ds-input
+            label="Senha inicial"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            [required]="true"
+            hint="A prefeitura repassa essa senha ao veterinário por fora (telefone, WhatsApp etc.) — ele pode trocar depois no próprio perfil."
+            [error]="
+              form.controls.password.touched && form.controls.password.hasError('required')
+                ? 'A senha é obrigatória.'
+                : form.controls.password.touched && form.controls.password.hasError('minlength')
+                  ? 'A senha deve ter ao menos 8 caracteres.'
+                  : null
+            "
+          />
+          <div class="veterinarian-form__password-actions">
+            <app-ds-icon-button
+              [icon]="showPassword() ? 'eye-slash' : 'eye'"
+              [label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+              size="s"
+              (click)="showPassword.set(!showPassword())"
+            />
+            <app-ds-button variant="secondary" size="s" type="button" (click)="generatePassword()">
+              Gerar senha
+            </app-ds-button>
+          </div>
+        </div>
+      } @else {
+        <app-ds-select label="Status" formControlName="status" [options]="statusOptions" />
+      }
+
+      <div class="veterinarian-form__actions">
+        <app-ds-button variant="ghost" type="button" routerLink="/admin/veterinarios">Cancelar</app-ds-button>
+        <app-ds-button type="submit" [loading]="saving()" [disabled]="saving()">
+          @if (saving()) {
+            Salvando...
+          } @else {
+            Salvar
+          }
+        </app-ds-button>
+      </div>
+    </form>
+  </div>
+}

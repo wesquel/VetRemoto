@@ -50,6 +50,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Dashboard de Uso', route: '/admin/dashboard', icon: 'house' },
     { label: 'Faturas', route: '/admin/faturas', icon: 'receipt' },
     { label: 'Fila LGPD', route: '/admin/lgpd', icon: 'shield-check' },
+    { label: 'Veterinários', route: '/admin/veterinarios', icon: 'stethoscope' },
     { label: 'Notificações', route: '/admin/notificacoes', icon: 'bell' },
   ],
   plataforma: [

@@ -51,6 +51,43 @@
       }
     </dl>
   </section>
+
+  @if (isVeterinarian()) {
+    <section class="profile-card">
+      <h2 class="profile-card__section-title">Informações profissionais</h2>
+
+      @if (loadingVet()) {
+        <mat-progress-bar mode="indeterminate" />
+      } @else if (vetProfile(); as vet) {
+        <dl class="profile-fields">
+          <div class="profile-fields__row">
+            <dt>CRMV</dt>
+            <dd>{{ vet.crmv }}</dd>
+          </div>
+
+          <div class="profile-fields__row">
+            <dt>Especialidades</dt>
+            <dd>{{ vet.specialties && vet.specialties.length > 0 ? vet.specialties.join(', ') : 'Nenhuma cadastrada' }}</dd>
+          </div>
+        </dl>
+        <p class="profile-card__hint">
+          CRMV e especialidades são cadastrados pela prefeitura. Você pode editar telefone e disponibilidade abaixo.
+        </p>
+
+        <form [formGroup]="vetForm" (ngSubmit)="saveVetProfile()" class="profile-vet-form">
+          <app-ds-input label="Telefone" formControlName="phone" />
+          <app-ds-select label="Disponibilidade" formControlName="availabilityStatus" [options]="availabilityOptions" />
+          <app-ds-button type="submit" size="s" [loading]="savingVet()" [disabled]="savingVet()">
+            @if (savingVet()) {
+              Salvando...
+            } @else {
+              Salvar
+            }
+          </app-ds-button>
+        </form>
+      }
+    </section>
+  }
 } @else {
   <mat-progress-bar mode="indeterminate" />
 }

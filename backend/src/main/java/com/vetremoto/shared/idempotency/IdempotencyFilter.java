@@ -48,7 +48,8 @@ public class IdempotencyFilter extends org.springframework.web.filter.OncePerReq
     private static final Set<String> PROTECTED_PATTERNS = Set.of(
             "POST /api/v1/pets",
             "POST /api/v1/medical-records/*/prescriptions",
-            "POST /api/v1/tenants/*/contracts"
+            "POST /api/v1/tenants/*/contracts",
+            "POST /api/v1/veterinarians"
     );
 
     private final StringRedisTemplate redisTemplate;
