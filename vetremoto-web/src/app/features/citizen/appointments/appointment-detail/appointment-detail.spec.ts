@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { AppointmentDetail } from './appointment-detail';
 import { AppointmentService } from '../appointment.service';
 import { PetService } from '../../pets/pet.service';
+import { ConsultationService } from '../../../veterinarian/consultations/consultation.service';
 import { AppointmentResponse } from '../../../../shared/models/appointment.model';
 import { PetResponse } from '../../../../shared/models/pet.model';
 
@@ -34,8 +35,12 @@ describe('AppointmentDetail', () => {
       imports: [AppointmentDetail],
       providers: [
         provideRouter([]),
-        { provide: AppointmentService, useValue: { get: () => of(appointment) } },
+        {
+          provide: AppointmentService,
+          useValue: { get: () => of(appointment), listAttachments: () => of([]) },
+        },
         { provide: PetService, useValue: { get: () => of(pet) } },
+        { provide: ConsultationService, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap } } },
       ],
     }).compileComponents();

@@ -117,6 +117,7 @@ class RbacBoundaryTest extends AbstractIntegrationTest {
     @Test
     void createAppointment_veterinarianBlocked() throws Exception {
         mockMvc.perform(post(API + "/appointments").with(veterinarian())
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"pet_id":"%s","reason_text":"Consulta de rotina","triage_classification":"routine","appointment_type":"on_demand"}
@@ -233,6 +234,70 @@ class RbacBoundaryTest extends AbstractIntegrationTest {
     @Test
     void prometheusMetrics_platformAdminAllowed() throws Exception {
         mockMvc.perform(get("/actuator/prometheus").with(platformAdmin()))
+                .andExpect(status().isOk());
+    }
+
+    // ── Gestao de usuarios/papeis (Bloco C) ──────────────────────────────────
+
+    @Test
+    void listUsers_citizenBlocked() throws Exception {
+        mockMvc.perform(get(API + "/users").with(citizen()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listUsers_municipalAdminAllowed() throws Exception {
+        mockMvc.perform(get(API + "/users").with(municipalAdmin()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void createUser_citizenBlocked() throws Exception {
+        mockMvc.perform(post(API + "/users").with(citizen())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"full_name":"Fulano","email":"fulano@test.local","password":"Senha@123","role_code":"municipal_manager"}"""))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void createUser_municipalAdminGrantingGlobalRole_blocked() throws Exception {
+        // Escalada de privilegio: admin municipal nunca pode criar um usuario
+        // com papel de escopo global (platform_admin/auditor/support).
+        mockMvc.perform(post(API + "/users").with(municipalAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"full_name":"Escalada","email":"escalada-%s@test.local","password":"Senha@123","role_code":"platform_admin"}"""
+                                .formatted(UUID.randomUUID())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void grantRole_municipalAdminGrantingGlobalRoleToOwnTenantUser_blocked() throws Exception {
+        mockMvc.perform(post(API + "/users/" + citizenUserId + "/roles").with(municipalAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role_code\":\"platform_admin\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void getUser_crossTenantAccess_returnsNotFoundNotForbidden() throws Exception {
+        // Isolamento de tenant aplicado em codigo (users nao tem RLS): um admin
+        // municipal tentando ver um usuario de OUTRO tenant recebe 404, nao 403 —
+        // nao revela que a conta existe em outro municipio.
+        mockMvc.perform(get(API + "/users/" + citizenUserId).with(withRole("municipal_admin", UUID.randomUUID(), UUID.randomUUID(), false)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void disableMfa_citizenBlocked() throws Exception {
+        mockMvc.perform(post(API + "/users/" + UUID.randomUUID() + "/mfa/disable").with(citizen()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void listRoles_municipalAdminAllowed() throws Exception {
+        mockMvc.perform(get(API + "/roles").with(municipalAdmin()))
                 .andExpect(status().isOk());
     }
 

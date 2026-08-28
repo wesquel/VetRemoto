@@ -62,6 +62,10 @@ public class User extends BaseEntity {
     @Column(name = "mfa_enabled", nullable = false)
     private boolean mfaEnabled = false;
 
+    /** Segredo TOTP (base32). Gravado em /auth/mfa/setup, mantido apos confirmacao. */
+    @Column(name = "mfa_secret")
+    private String mfaSecret;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "status", nullable = false, columnDefinition = "user_status")

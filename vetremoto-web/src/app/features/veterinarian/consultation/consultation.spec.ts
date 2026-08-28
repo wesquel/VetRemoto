@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ConsultationPage } from './consultation';
 import { AppointmentService } from '../../citizen/appointments/appointment.service';
 import { PetService } from '../../citizen/pets/pet.service';
@@ -9,9 +9,16 @@ import { ConsultationService } from '../consultations/consultation.service';
 import { AppointmentResponse } from '../../../shared/models/appointment.model';
 import { PetResponse } from '../../../shared/models/pet.model';
 import { MedicalRecordResponse, PrescriptionResponse } from '../../../shared/models/medical-record.model';
+import { ConsultationResponse } from '../../../shared/models/consultation.model';
+
+const CONSULTATION_STUB: ConsultationResponse = {
+  id: 'c1',
+  appointment_id: 'a2',
+  channel: 'video',
+};
 
 describe('ConsultationPage', () => {
-  function setup(appointment: AppointmentResponse) {
+  function setup(appointment: AppointmentResponse, medicalRecordOverrides: Record<string, unknown> = {}) {
     const pet: PetResponse = {
       id: 'p1',
       tutor_id: 't1',
@@ -34,9 +41,13 @@ describe('ConsultationPage', () => {
         { provide: PetService, useValue: { get: () => of(pet) } },
         {
           provide: MedicalRecordService,
-          useValue: { timeline: () => of({ data: [], meta: { page: 0, size: 5, total_elements: 0, total_pages: 0 } }) },
+          useValue: {
+            timeline: () => of({ data: [], meta: { page: 0, size: 5, total_elements: 0, total_pages: 0 } }),
+            listPrescriptions: () => of([]),
+            ...medicalRecordOverrides,
+          },
         },
-        { provide: ConsultationService, useValue: {} },
+        { provide: ConsultationService, useValue: { getByAppointment: () => of(CONSULTATION_STUB) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap } } },
       ],
     }).compileComponents();
@@ -60,7 +71,7 @@ describe('ConsultationPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Iniciar atendimento');
   });
 
-  it('shows the resume-after-refresh warning for an appointment already in_progress', async () => {
+  it('recovers the medical record after a refresh mid-consultation, instead of a dead-end warning', async () => {
     const appointment: AppointmentResponse = {
       id: 'a2',
       pet_id: 'p1',
@@ -71,11 +82,45 @@ describe('ConsultationPage', () => {
       created_at: '2026-01-01T00:00:00Z',
       updated_at: '2026-01-01T00:00:00Z',
     };
-    await setup(appointment);
+    const record: MedicalRecordResponse = {
+      id: 'mr1',
+      tenant_id: 't1',
+      pet_id: 'p1',
+      consultation_id: 'c1',
+      vet_id: 'v1',
+      queixa: 'Queixa recuperada',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    };
+    await setup(appointment, { getByConsultation: () => of(record) });
     const fixture: ComponentFixture<ConsultationPage> = TestBed.createComponent(ConsultationPage);
     fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('atualizada');
+    expect(fixture.componentInstance['medicalRecord']()).toEqual(record);
+    expect(fixture.componentInstance['recordForm'].controls.queixa.value).toBe('Queixa recuperada');
+    expect(fixture.nativeElement.textContent).not.toContain('atualizada');
+  });
+
+  it('shows a warning (not a crash) when the medical record cannot be recovered after refresh', async () => {
+    const appointment: AppointmentResponse = {
+      id: 'a2',
+      pet_id: 'p1',
+      reason_text: 'Mancando',
+      triage_classification: 'attention',
+      appointment_type: 'on_demand',
+      status: 'in_progress',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    };
+    await setup(appointment, { getByConsultation: () => throwError(() => new Error('not found')) });
+    const fixture: ComponentFixture<ConsultationPage> = TestBed.createComponent(ConsultationPage);
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('não foi possível recuperar o prontuário');
   });
 
   it('accumulates prescription items locally and only calls the API once, on "emitir"', async () => {

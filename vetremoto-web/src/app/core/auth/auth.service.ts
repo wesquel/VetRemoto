@@ -7,6 +7,9 @@ import { ApiResponse } from '../../shared/models/api-response.model';
 import {
   LoginRequest,
   LoginResponse,
+  MfaConfirmRequest,
+  MfaDisableRequest,
+  MfaSetupResponse,
   MfaVerifyRequest,
   UserProfileDto,
 } from '../../shared/models/auth.model';
@@ -43,6 +46,27 @@ export class AuthService {
     );
   }
 
+  /** Inicia a ativação de MFA — gera segredo TOTP + QR code (mfa_enabled ainda false). */
+  setupMfa(): Observable<MfaSetupResponse> {
+    return this.http
+      .post<ApiResponse<MfaSetupResponse>>(`${this.baseUrl}/mfa/setup`, {})
+      .pipe(map((res) => res.data));
+  }
+
+  /** Confirma a ativação de MFA com o primeiro código válido. */
+  confirmMfa(request: MfaConfirmRequest): Observable<void> {
+    return this.http
+      .post<ApiResponse<void>>(`${this.baseUrl}/mfa/confirm`, request)
+      .pipe(map(() => undefined));
+  }
+
+  /** Desativa o MFA da própria conta — exige um código válido. */
+  disableMfa(request: MfaDisableRequest): Observable<void> {
+    return this.http
+      .post<ApiResponse<void>>(`${this.baseUrl}/mfa/disable`, request)
+      .pipe(map(() => undefined));
+  }
+
   /**
    * Usado pelo `RefreshInterceptor` — não mexe em `isLoading` do store (é uma
    * operação de fundo, silenciosa; não deve piscar spinner de tela nenhuma).
@@ -73,6 +97,19 @@ export class AuthService {
       : of(null);
 
     return request$.pipe(
+      map(() => undefined),
+      finalize(() => this.clearLocalSession()),
+    );
+  }
+
+  /**
+   * Encerra TODAS as sessões do usuário (qualquer dispositivo), não só a atual —
+   * mesmo padrão de `logout()` (limpa a sessão local via `finalize`, mesmo se a
+   * chamada ao backend falhar). Não precisa do refresh token no corpo: o backend
+   * revoga por `userId` do próprio access token.
+   */
+  logoutAll(): Observable<void> {
+    return this.http.post(`${this.baseUrl}/logout-all`, {}).pipe(
       map(() => undefined),
       finalize(() => this.clearLocalSession()),
     );

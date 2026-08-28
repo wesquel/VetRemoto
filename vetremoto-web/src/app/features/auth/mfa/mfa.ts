@@ -13,12 +13,11 @@ import { ErrorResponse } from '../../../shared/models/api-response.model';
 import { UserRole } from '../../../shared/models/auth.model';
 
 /**
- * `POST /auth/mfa/verify`. Nunca dispara no MVP (nenhum usuário semeado tem
- * `mfa_enabled=true` — hoje o backend sempre retorna `422` aqui), mas o
- * formulário existe por completude de contrato, como pedido no roadmap.
- * O `mfa_challenge_id` chega via `history.state` da navegação feita pelo
- * `Login`; se a página for recarregada esse estado se perde de propósito
- * (não há nada para retomar sem ele).
+ * `POST /auth/mfa/verify` — segunda etapa do login para qualquer usuário com
+ * `mfa_enabled=true` (ativado em Perfil → Segurança). O `mfa_challenge_id`
+ * chega via `history.state` da navegação feita pelo `Login`; se a página for
+ * recarregada esse estado se perde de propósito (não há nada para retomar
+ * sem ele — o usuário faz login de novo).
  */
 @Component({
   imports: [ReactiveFormsModule, RouterLink, MatCardModule, MatFormFieldModule, MatInputModule, MatButtonModule],

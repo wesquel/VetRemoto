@@ -9,35 +9,6 @@
 
 ## Backend
 
-### 0. Sem forma de buscar um prontuário por `consultation_id` (impede resumir atendimento após F5)
-
-**Encontrado em:** 2026-08-26, ao construir a tela de Atendimento do veterinário (Fase 4B).
-
-**Comportamento:** os únicos jeitos de ler um `MedicalRecord` são `GET /medical-records/{id}`
-(por ID do próprio prontuário) e `GET /pets/{petId}/medical-records` (timeline do pet). Não
-existe `GET /medical-records?consultation_id=X` nem equivalente. O fluxo do veterinário é
-`POST /consultations/{appointmentId}/start` (cria a consultation) → `POST /medical-records`
-com o `consultation_id` recebido (cria o prontuário) — o frontend só sabe o `id` do
-prontuário porque acabou de criá-lo na mesma sessão, guardado em memória (signal do
-componente). Se a página for atualizada no meio de um atendimento já `in_progress`, o
-componente perde essa referência e não tem como recuperá-la: uma nova tentativa de
-`POST /medical-records` com o mesmo `consultation_id` dá `409` (prontuário já existe), mas o
-corpo do erro não devolve o `id` do prontuário existente (ver item 1 abaixo).
-
-**Impacto atual:** a tela `ConsultationPage` do veterinário detecta `status=in_progress` no
-carregamento inicial e mostra um aviso explicando que não é possível retomar o formulário
-depois de um refresh — o veterinário precisa encerrar por ali e completar o registro depois
-pelo Prontuário do pet, se precisar. Não implementei nenhuma heurística de recuperação (ex.:
-"pegar o item mais recente da timeline do pet") de propósito — arriscaria anexar edições ao
-prontuário errado num cenário de duas consultas em sucessão rápida para o mesmo pet.
-
-**Correção sugerida (backend):** adicionar `GET /medical-records/by-consultation/{consultationId}`
-(ou aceitar `?consultation_id=` em `GET /medical-records`), e/ou fazer o `409` de
-`POST /medical-records` devolver o `id` do prontuário já existente no corpo do erro, pra o
-frontend conseguir se recuperar sem uma nova rota.
-
----
-
 ### 1. `GET /appointments?sort=<campo>` retorna `500` com nome de campo snake_case
 
 **Encontrado em:** 2026-08-26, verificação manual via curl durante a Fase 4A do frontend
@@ -57,9 +28,13 @@ snake_case", é natural (e vai acontecer) que um cliente HTTP — frontend ou qu
 integração futura — mande `sort=created_at,desc` esperando que funcione como todo o resto
 da API, e receba um `500` sem nenhuma pista do que deu errado.
 
-**Impacto atual:** nenhum — as telas do frontend construídas até agora (`PetList`,
-`AppointmentList`) não implementam ordenação por coluna, então não mandam `sort` nenhum.
-Isso muda assim que qualquer tela ganhar "ordenar por" na UI.
+**Impacto atual:** contido, não eliminado — `PetList`, `AppointmentList`, `InvoiceList`,
+`VeterinarianList` e os dois `UserList` já implementam "ordenar por coluna" e mandam `sort`
+sempre em **camelCase** (nome da propriedade Java: `createdAt`, `dueDate`, `fullName` etc.),
+seguindo a mitigação sugerida abaixo — nenhuma dessas telas aciona o `500`. O risco
+remanescente é qualquer cliente futuro (nova tela, integração externa) que assuma a "Regra
+de Ouro" snake_case também vale para `sort` e tome o `500` de surpresa; a causa raiz no
+backend continua sem correção.
 
 **Correção sugerida (backend):**
 - Capturar `PropertyReferenceException` (ou o que o Spring Data lança ao não achar a
@@ -120,18 +95,50 @@ assim que o backend trocar `LocalFileStorageService` por um `S3FileStorageServic
 
 ---
 
-### 4. Sem ordenação por coluna nas listagens (`PetList`, `AppointmentList`)
+## Resolvidos
 
-**Encontrado em:** 2026-08-26 — escopo consciente, não um bug.
+### Sem ordenação por coluna nas listagens (`PetList`, `AppointmentList`, `InvoiceList`, `VeterinarianList`, `UserList`)
 
-**Comportamento:** as duas telas de listagem paginada da Fase 4A não implementam "ordenar
-por" nenhuma coluna — só a ordem natural que o backend devolve. Ligado ao item 1 acima: ao
-implementar isso, lembrar de mandar `sort=` com o nome **camelCase** da propriedade Java, não
-snake_case, até o backend corrigir a inconsistência.
+**Encontrado em:** 2026-08-26 — escopo consciente, não um bug. **Resolvido em:** 2026-08-28,
+Bloco D (Parte D — polimento de listagens).
+
+**Correção aplicada:** `PetList`/`AppointmentList` já tinham `MatSortModule` de uma fase
+anterior; esta rodada estendeu o mesmo padrão (`mat-sort-header` + `sort` signal mandado como
+`sort=<campo>,<direção>` em **camelCase**, por causa do item 1 acima) para `InvoiceList`
+(`dueDate`/`status`) e, junto com paginador (`mat-paginator`, que nenhuma das três tinha
+antes — carregavam `list(0, 50)` fixo sem paginação real na tela), para `VeterinarianList`
+(`fullName`/`status`) e os dois `UserList` (prefeitura e plataforma, `fullName`/`status`).
+Ficaram de fora conscientemente: `PlanList` (serviço devolve array puro, não `PageResponse` —
+precisaria reescrever a paginação do zero), `AuditLogList` (paginação por cursor, incompatível
+com reordenação client-side) e `NotificationList`/`PatientList` (não são `mat-table`).
+
+**Verificado:** `ng build` limpo; `ng test --watch=false` — 84/84 (nenhuma regressão nos specs
+existentes de `VeterinarianList`/`UserList`/`InvoiceList`, que já mockavam `meta.total_elements`).
 
 ---
 
-## Resolvidos
+### 0. Sem forma de buscar um prontuário por `consultation_id` (impede resumir atendimento após F5)
+
+**Encontrado em:** 2026-08-26, ao construir a tela de Atendimento do veterinário (Fase 4B).
+**Resolvido em:** 2026-08-28, Bloco D (Parte A1).
+
+**Comportamento original:** os únicos jeitos de ler um `MedicalRecord` eram
+`GET /medical-records/{id}` (por ID do próprio prontuário) e `GET /pets/{petId}/medical-records`
+(timeline do pet) — sem `GET /medical-records?consultation_id=X` nem equivalente, o
+veterinário perdia a referência ao prontuário em andamento se desse refresh no meio de um
+atendimento `in_progress` (o `id` só existia em memória, no signal do componente).
+
+**Correção aplicada:** novo `GET /api/v1/medical-records/by-consultation/{consultationId}`
+(`MedicalRecordService.getByConsultationForCurrentActor`, mesma autorização de
+`getRecordForCurrentActor` via `assertCanViewPet` + auditoria `read_sensitive`). No frontend,
+`ConsultationPage` chama esse endpoint tanto no load inicial (quando `status=in_progress`)
+quanto no `409` de `startConsultation()`, populando `recordForm` com os dados reais em vez do
+antigo aviso estático sem recuperação.
+
+**Verificado:** `mvn test` — 35/35; `ng test --watch=false` — 83/83 (specs reescritos de
+`consultation.spec.ts` cobrindo recuperação bem-sucedida e o caso de falha).
+
+---
 
 ### `AuthService.logout()` não limpava a sessão local se o backend falhasse
 

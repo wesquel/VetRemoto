@@ -2,6 +2,10 @@ package com.vetremoto.pets.service;
 
 import com.vetremoto.appointment.service.AppointmentService;
 import com.vetremoto.appointment.domain.Veterinarian;
+import com.vetremoto.billing.domain.Contract;
+import com.vetremoto.billing.domain.Plan;
+import com.vetremoto.billing.repository.ContractRepository;
+import com.vetremoto.billing.repository.PlanRepository;
 import com.vetremoto.pets.domain.Pet;
 import com.vetremoto.pets.domain.PetStatus;
 import com.vetremoto.pets.domain.Tutor;
@@ -46,6 +50,8 @@ public class PetService {
     private final FileValidationService fileValidationService;
     private final FileStorageService fileStorageService;
     private final FileRepository fileRepository;
+    private final ContractRepository contractRepository;
+    private final PlanRepository planRepository;
 
     @Transactional
     public Pet createPet(CreatePetRequest request) {
@@ -57,6 +63,8 @@ public class PetService {
         if (!candidates.isEmpty()) {
             throw new PetDuplicateSuspectedException(candidates);
         }
+
+        assertWithinLivesPerTutorLimit(tutor);
 
         Pet pet = new Pet();
         pet.setTenantId(tutor.getTenantId());
@@ -181,6 +189,29 @@ public class PetService {
         pet.setStatus(PetStatus.inactive);
         petRepository.save(pet);
         eventPublisher.publishEvent(new PetDeactivatedEvent(pet.getTenantId(), pet.getId()));
+    }
+
+    /**
+     * "Vidas por tutor" — limite opcional definido no {@code Plan} do contrato atual do
+     * municipio. Sem contrato atual (ambiente incompleto) ou plano sem o limite configurado
+     * (NULL): nao bloqueia, comportamento igual ao de antes desta regra existir.
+     */
+    private void assertWithinLivesPerTutorLimit(Tutor tutor) {
+        Contract contract = contractRepository.findByTenantIdAndIsCurrentTrue(tutor.getTenantId())
+                .orElse(null);
+        if (contract == null) {
+            return;
+        }
+        Plan plan = planRepository.findById(contract.getPlanId()).orElse(null);
+        if (plan == null || plan.getMaxLivesPerTutor() == null) {
+            return;
+        }
+        long activeCount = petRepository.countByTutorIdAndStatus(tutor.getId(), PetStatus.active);
+        if (activeCount >= plan.getMaxLivesPerTutor()) {
+            throw new BusinessRuleException(
+                    "Limite de %d pet(s) por tutor atingido para o plano contratado pelo municipio."
+                            .formatted(plan.getMaxLivesPerTutor()));
+        }
     }
 
     private Pet getPetOrThrow(UUID petId) {

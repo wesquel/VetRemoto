@@ -9,6 +9,8 @@
 </app-page-header>
 
 <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="audit-filters">
+  <app-ds-select label="Município" formControlName="tenantId" [options]="tenantOptions()" />
+  <app-ds-input label="ID do ator" formControlName="actorId" placeholder="UUID do usuário" />
   <app-ds-select label="Ação" formControlName="action" [options]="actionOptions" />
   <app-ds-input label="Tipo de recurso" formControlName="resourceType" placeholder="ex.: plan, medical_record" />
   <app-ds-input label="De" type="date" formControlName="dateFrom" />

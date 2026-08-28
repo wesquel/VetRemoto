@@ -42,10 +42,16 @@ export interface CreateAuditExportRequest {
   format?: 'csv' | 'pdf';
 }
 
-/** POST /api/v1/audit-logs/exports — sempre síncrono, status já vem "ready" na resposta do POST (sem polling real). */
+/**
+ * POST /api/v1/audit-logs/exports devolve 202 com status "pending" na hora —
+ * o CSV é gerado em background. GET /api/v1/audit-logs/exports/{id} consulta
+ * o progresso (`pending -> processing -> ready|failed`); `file_url` só vem
+ * preenchida quando `ready`, `error_message` só quando `failed`.
+ */
 export interface AuditExportResponse {
   id: string;
-  status: 'ready';
-  file_url: string;
-  expires_at: string;
+  status: 'pending' | 'processing' | 'ready' | 'failed';
+  file_url?: string;
+  error_message?: string;
+  expires_at?: string;
 }

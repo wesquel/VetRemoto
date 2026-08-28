@@ -1,14 +1,16 @@
 package com.vetremoto.audit.service;
 
 import com.vetremoto.audit.domain.AuditAction;
+import com.vetremoto.audit.domain.AuditExport;
 import com.vetremoto.audit.domain.AuditLog;
+import com.vetremoto.audit.dto.AuditExportResponse;
 import com.vetremoto.audit.dto.AuditLogCursorPage;
 import com.vetremoto.audit.dto.AuditLogSummary;
 import com.vetremoto.audit.dto.CreateAuditExportRequest;
+import com.vetremoto.audit.repository.AuditExportRepository;
 import com.vetremoto.audit.repository.AuditLogRepository;
 import com.vetremoto.identity.repository.UserRepository;
 import com.vetremoto.shared.exception.ResourceNotFoundException;
-import com.vetremoto.shared.integration.FileStorageService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -36,8 +38,9 @@ public class AuditQueryService {
     private static final int DEFAULT_PAGE_SIZE = 50;
 
     private final AuditLogRepository auditLogRepository;
+    private final AuditExportRepository auditExportRepository;
     private final UserRepository userRepository;
-    private final FileStorageService fileStorageService;
+    private final AuditExportWorker auditExportWorker;
 
     @Transactional(readOnly = true)
     public AuditLogCursorPage findPage(UUID tenantId, UUID actorId, AuditAction action, String resourceType,
@@ -77,38 +80,42 @@ public class AuditQueryService {
         return userRepository.findById(actorId).map(u -> u.getEmail()).orElse(null);
     }
 
-    /** MVP sincrono: gera o CSV na hora e retorna a URL ja pronta (sem fila/Lambda). */
-    @Transactional(readOnly = true)
-    public String generateCsvExport(CreateAuditExportRequest request) {
-        Specification<AuditLog> spec = buildSpecification(request.tenantId(), request.actorId(), request.action(),
-                request.resourceType(), null, request.dateFrom(), request.dateTo(), null, null);
-        List<AuditLog> logs = auditLogRepository.findAll(spec, PageRequest.of(0, 5000)).getContent();
+    /**
+     * Grava a linha inicial ({@code status=pending}) e dispara o processamento em
+     * background — devolve na hora, sem esperar o CSV ficar pronto. {@code exportId}
+     * gerado aqui (nao {@code UUID.randomUUID()} solto) e o mesmo id da linha
+     * persistida, pra {@link #getExportStatus} conseguir encontra-la depois.
+     */
+    @Transactional
+    public AuditExportResponse requestExport(CreateAuditExportRequest request, UUID requestedBy) {
+        AuditExport export = new AuditExport();
+        export.setTenantId(request.tenantId());
+        export.setRequestedBy(requestedBy);
+        export.setStatus("pending");
+        export = auditExportRepository.save(export);
 
-        StringBuilder csv = new StringBuilder("id,tenant_id,actor_id,action,resource_type,resource_id,created_at\n");
-        for (AuditLog log : logs) {
-            csv.append(log.getId()).append(',')
-                    .append(log.getTenantId()).append(',')
-                    .append(log.getActorId()).append(',')
-                    .append(log.getAction()).append(',')
-                    .append(log.getResourceType()).append(',')
-                    .append(log.getResourceId()).append(',')
-                    .append(log.getCreatedAt())
-                    .append('\n');
-        }
+        auditExportWorker.process(export.getId(), request);
 
-        UUID exportId = UUID.randomUUID();
-        String key = fileStorageService.store(
-                request.tenantId() != null ? request.tenantId() : UUID.fromString("00000000-0000-0000-0000-000000000000"),
-                "audit_export", exportId, "audit-export-" + exportId + ".csv",
-                csv.toString().getBytes(StandardCharsets.UTF_8));
-
-        return fileStorageService.generateSignedUrl(key);
+        return AuditExportResponse.from(export);
     }
 
-    private Specification<AuditLog> buildSpecification(UUID tenantId, UUID actorId, AuditAction action,
-                                                         String resourceType, UUID resourceId,
-                                                         OffsetDateTime dateFrom, OffsetDateTime dateTo,
-                                                         OffsetDateTime cursorCreatedAt, UUID cursorId) {
+    /** Consulta o status atual de uma exportacao (pra polling do cliente). */
+    @Transactional(readOnly = true)
+    public AuditExportResponse getExportStatus(UUID exportId) {
+        AuditExport export = auditExportRepository.findById(exportId)
+                .orElseThrow(() -> new ResourceNotFoundException("AuditExport", exportId));
+        return AuditExportResponse.from(export);
+    }
+
+    /**
+     * Publico e estatico (sem estado de instancia) pra ser reaproveitado por
+     * {@link AuditExportWorker}, que roda em outra thread/transacao — nao delegaria
+     * corretamente pra um metodo de instancia privado daqui sem duplicar a logica.
+     */
+    static Specification<AuditLog> buildSpecification(UUID tenantId, UUID actorId, AuditAction action,
+                                                        String resourceType, UUID resourceId,
+                                                        OffsetDateTime dateFrom, OffsetDateTime dateTo,
+                                                        OffsetDateTime cursorCreatedAt, UUID cursorId) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (tenantId != null) predicates.add(cb.equal(root.get("tenantId"), tenantId));

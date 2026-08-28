@@ -1,12 +1,15 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Subscription, timer } from 'rxjs';
 import { AuditLogService, AuditLogFilters } from '../audit-log.service';
 import { AuditLogDetailDialog } from '../audit-log-detail-dialog/audit-log-detail-dialog';
-import { AuditAction, AuditLogSummary } from '../../../../shared/models/audit.model';
+import { AuditAction, AuditExportResponse, AuditLogSummary } from '../../../../shared/models/audit.model';
+import { TenantService } from '../../tenants/tenant.service';
+import { TenantSummaryResponse } from '../../../../shared/models/tenant.model';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { DsSelect, DsSelectOption } from '../../../../shared/ui/select/ds-select';
@@ -15,6 +18,8 @@ import { DsButton } from '../../../../shared/ui/button/ds-button';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 
 const DISPLAYED_COLUMNS = ['actor', 'action', 'resource', 'createdAt'];
+const EXPORT_POLL_INTERVAL_MS = 2000;
+const EXPORT_POLL_MAX_ATTEMPTS = 30;
 
 const ACTION_LABELS: Record<AuditAction, string> = {
   read_sensitive: 'Leitura sensível',
@@ -51,11 +56,14 @@ const ACTION_OPTIONS: DsSelectOption[] = [
   styleUrl: './audit-log-list.scss',
   templateUrl: './audit-log-list.html',
 })
-export class AuditLogList {
+export class AuditLogList implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly auditLogService = inject(AuditLogService);
+  private readonly tenantService = inject(TenantService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+
+  private exportPollSubscription: Subscription | null = null;
 
   protected readonly displayedColumns = DISPLAYED_COLUMNS;
   protected readonly actionOptions = ACTION_OPTIONS;
@@ -66,7 +74,15 @@ export class AuditLogList {
   protected readonly loadingMore = signal(false);
   protected readonly exporting = signal(false);
 
+  protected readonly tenants = signal<TenantSummaryResponse[]>([]);
+  protected readonly tenantOptions = computed<DsSelectOption[]>(() => [
+    { value: '', label: 'Todos os municípios' },
+    ...this.tenants().map((tenant) => ({ value: tenant.id, label: tenant.name })),
+  ]);
+
   protected readonly filterForm = this.fb.nonNullable.group({
+    tenantId: [''],
+    actorId: [''],
     action: [''],
     resourceType: [''],
     dateFrom: [''],
@@ -74,7 +90,12 @@ export class AuditLogList {
   });
 
   constructor() {
+    this.tenantService.list().subscribe({ next: (tenants) => this.tenants.set(tenants) });
     this.load();
+  }
+
+  ngOnDestroy(): void {
+    this.exportPollSubscription?.unsubscribe();
   }
 
   protected actionLabel(action: string): string {
@@ -123,18 +144,7 @@ export class AuditLogList {
         date_to: filters.dateTo,
       })
       .subscribe({
-        next: (result) => {
-          this.exporting.set(false);
-          if (result.file_url.startsWith('local-dev://')) {
-            this.snackBar.open(
-              'Exportação gerada, mas o download só funciona em produção — este ambiente ainda usa armazenamento local de teste.',
-              'Fechar',
-              { duration: 6000 },
-            );
-            return;
-          }
-          window.open(result.file_url, '_blank');
-        },
+        next: (result) => this.pollExportStatus(result.id, 0),
         error: () => {
           this.exporting.set(false);
           this.snackBar.open('Não foi possível exportar.', 'Fechar', { duration: 5000 });
@@ -142,9 +152,60 @@ export class AuditLogList {
       });
   }
 
+  private pollExportStatus(exportId: string, attempt: number): void {
+    this.exportPollSubscription?.unsubscribe();
+
+    if (attempt >= EXPORT_POLL_MAX_ATTEMPTS) {
+      this.exporting.set(false);
+      this.snackBar.open('A exportação está demorando mais que o esperado. Tente novamente em instantes.', 'Fechar', {
+        duration: 6000,
+      });
+      return;
+    }
+
+    this.exportPollSubscription = timer(EXPORT_POLL_INTERVAL_MS).subscribe(() => {
+      this.auditLogService.getExportStatus(exportId).subscribe({
+        next: (result) => this.handleExportStatus(result, attempt),
+        error: () => {
+          this.exporting.set(false);
+          this.snackBar.open('Não foi possível exportar.', 'Fechar', { duration: 5000 });
+        },
+      });
+    });
+  }
+
+  private handleExportStatus(result: AuditExportResponse, attempt: number): void {
+    if (result.status === 'pending' || result.status === 'processing') {
+      this.pollExportStatus(result.id, attempt + 1);
+      return;
+    }
+
+    this.exporting.set(false);
+
+    if (result.status === 'failed') {
+      this.snackBar.open(result.error_message ?? 'Não foi possível exportar.', 'Fechar', { duration: 5000 });
+      return;
+    }
+
+    if (result.file_url?.startsWith('local-dev://')) {
+      this.snackBar.open(
+        'Exportação gerada, mas o download só funciona em produção — este ambiente ainda usa armazenamento local de teste.',
+        'Fechar',
+        { duration: 6000 },
+      );
+      return;
+    }
+
+    if (result.file_url) {
+      window.open(result.file_url, '_blank');
+    }
+  }
+
   private currentFilters(): AuditLogFilters {
     const raw = this.filterForm.getRawValue();
     return {
+      tenantId: raw.tenantId || undefined,
+      actorId: raw.actorId || undefined,
       action: (raw.action || undefined) as AuditAction | undefined,
       resourceType: raw.resourceType || undefined,
       dateFrom: raw.dateFrom ? new Date(raw.dateFrom).toISOString() : undefined,

@@ -1,6 +1,8 @@
 package com.vetremoto.identity.repository;
 
 import com.vetremoto.identity.domain.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +14,12 @@ import java.util.UUID;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
+
+    /** Usuarios de um tenant especifico — usado por {@code GET /users}. */
+    Page<User> findByTenantId(UUID tenantId, Pageable pageable);
+
+    /** Usuarios de escopo global (staff da plataforma) — {@code tenant_id IS NULL}. */
+    Page<User> findByTenantIdIsNull(Pageable pageable);
 
     /**
      * Busca usuario por e-mail dentro de um tenant especifico.

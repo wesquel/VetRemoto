@@ -10,9 +10,9 @@
   </app-empty-state>
 } @else {
   <div class="ds-table-wrap">
-  <table mat-table [dataSource]="pets()" class="ds-table">
+  <table mat-table [dataSource]="pets()" matSort (matSortChange)="onSortChange($event)" class="ds-table">
     <ng-container matColumnDef="pet">
-      <th mat-header-cell *matHeaderCellDef>Pet</th>
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="name">Pet</th>
       <td mat-cell *matCellDef="let pet">
         <div class="pet-table__pet">
           <app-pet-avatar [photoUrl]="pet.photo_url" />
@@ -32,14 +32,14 @@
     </ng-container>
 
     <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef>Status</th>
+      <th mat-header-cell *matHeaderCellDef mat-sort-header="status">Status</th>
       <td mat-cell *matCellDef="let pet">
         <app-status-badge domain="pet" [value]="pet.status" />
       </td>
     </ng-container>
 
     <ng-container matColumnDef="actions">
-      <th mat-header-cell *matHeaderCellDef></th>
+      <th mat-header-cell *matHeaderCellDef><span class="sr-only">Ações</span></th>
       <td mat-cell *matCellDef="let pet" class="pet-table__actions">
         <app-ds-icon-button
           icon="clock-counter-clockwise"

@@ -8,8 +8,10 @@ import com.vetremoto.shared.exception.ForbiddenException;
 import com.vetremoto.shared.exception.ResourceNotFoundException;
 import com.vetremoto.shared.integration.VideoSessionService;
 import com.vetremoto.teleconsultation.domain.Consultation;
+import com.vetremoto.teleconsultation.event.ConsultationEndedEvent;
 import com.vetremoto.teleconsultation.repository.ConsultationRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,7 @@ public class ConsultationService {
     private final ConsultationRepository consultationRepository;
     private final AppointmentService appointmentService;
     private final VideoSessionService videoSessionService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public Consultation start(UUID appointmentId) {
@@ -79,7 +82,23 @@ public class ConsultationService {
         videoSessionService.endSession(consultation.getId());
         appointmentService.updateStatus(appointmentId, AppointmentStatus.completed);
 
+        eventPublisher.publishEvent(new ConsultationEndedEvent(
+                consultation.getTenantId(), appointmentId, appointment.getPetId()));
+
         return consultation;
+    }
+
+    /**
+     * Unico jeito do cidadao (ou qualquer ator com posse do appointment) alcancar a
+     * propria consultation — antes disso so o veterinario tinha como saber o {@code id}
+     * dela (fechava um debito tecnico documentado: sem isso o chat/anexos do lado do
+     * tutor nao tinham como funcionar).
+     */
+    @Transactional(readOnly = true)
+    public Consultation getByAppointmentForCurrentActor(UUID appointmentId) {
+        appointmentService.getAppointmentForCurrentActor(appointmentId);
+        return consultationRepository.findByAppointmentId(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Consultation para appointment", appointmentId));
     }
 
     public Duration durationOf(Consultation consultation) {

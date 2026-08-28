@@ -52,6 +52,72 @@
     </dl>
   </section>
 
+  <section class="profile-card">
+    <h2 class="profile-card__section-title">Segurança</h2>
+
+    @if (!user.mfa_enabled) {
+      @if (!mfaSetupData()) {
+        <p class="profile-card__hint">
+          Ative a autenticação em duas etapas para proteger sua conta com um código gerado por um
+          app autenticador (Google Authenticator, Authy, etc.).
+        </p>
+        <app-ds-button size="s" [loading]="mfaBusy()" [disabled]="mfaBusy()" (click)="startMfaSetup()">
+          Ativar autenticação em duas etapas
+        </app-ds-button>
+      } @else {
+        <div class="profile-mfa-setup">
+          <img
+            [src]="mfaSetupData()!.qr_code_data_uri"
+            alt="QR code para configurar o app autenticador"
+            class="profile-mfa-setup__qr"
+          />
+          <p class="profile-card__hint">
+            Escaneie o QR code com seu app autenticador ou digite o código manualmente:
+            <strong>{{ mfaSetupData()!.secret }}</strong>
+          </p>
+          <form [formGroup]="mfaCodeForm" (ngSubmit)="confirmMfaSetup()" class="profile-vet-form">
+            <app-ds-input label="Código de 6 dígitos" formControlName="otpCode" />
+            <div class="profile-mfa-setup__actions">
+              <app-ds-button type="submit" size="s" [loading]="mfaBusy()" [disabled]="mfaBusy()">
+                Confirmar
+              </app-ds-button>
+              <app-ds-button type="button" variant="ghost" size="s" (click)="cancelMfaSetup()">
+                Cancelar
+              </app-ds-button>
+            </div>
+          </form>
+        </div>
+      }
+    } @else {
+      <p class="profile-card__hint">
+        Autenticação em duas etapas está ativada. Para desativar, informe um código válido do seu
+        app autenticador.
+      </p>
+      <form [formGroup]="mfaCodeForm" (ngSubmit)="disableMfa()" class="profile-vet-form">
+        <app-ds-input label="Código de 6 dígitos" formControlName="otpCode" />
+        <app-ds-button type="submit" variant="danger" size="s" [loading]="mfaBusy()" [disabled]="mfaBusy()">
+          Desativar autenticação em duas etapas
+        </app-ds-button>
+      </form>
+    }
+
+    <div class="profile-security__logout-all">
+      <p class="profile-card__hint">
+        Suspeita que alguém mais tem acesso à sua conta? Encerre todas as sessões ativas de uma vez
+        (inclusive esta) e entre de novo com uma senha nova.
+      </p>
+      <app-ds-button
+        variant="danger"
+        size="s"
+        [loading]="loggingOutAll()"
+        [disabled]="loggingOutAll()"
+        (click)="logoutAllDevices()"
+      >
+        Sair de todos os dispositivos
+      </app-ds-button>
+    </div>
+  </section>
+
   @if (isVeterinarian()) {
     <section class="profile-card">
       <h2 class="profile-card__section-title">Informações profissionais</h2>

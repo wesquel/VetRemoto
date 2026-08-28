@@ -120,6 +120,7 @@ export class VeterinarianForm {
           crmv: raw.crmv,
           specialties,
           status: raw.status,
+          password: raw.password || undefined,
         })
       : this.veterinarianService.create({
           full_name: raw.fullName,

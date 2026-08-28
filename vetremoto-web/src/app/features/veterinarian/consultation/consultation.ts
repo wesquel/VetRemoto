@@ -17,6 +17,7 @@ import { DsButton } from '../../../shared/ui/button/ds-button';
 import { DsIconButton } from '../../../shared/ui/icon-button/ds-icon-button';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
+import { ConsultationChat } from '../../../shared/components/consultation-chat/consultation-chat';
 import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
 import { AppointmentResponse, AttachmentResponse } from '../../../shared/models/appointment.model';
 import { PetResponse } from '../../../shared/models/pet.model';
@@ -30,11 +31,12 @@ import { ErrorResponse } from '../../../shared/models/api-response.model';
 
 /**
  * Combina o fluxo inteiro do atendimento numa página só: iniciar consulta →
- * prontuário com auto-save → prescrição → encerrar. Sem endpoint no backend
- * pra buscar um prontuário pela `consultation_id` (só por `id` do próprio
- * prontuário) — se o veterinário atualizar a página no meio de um
- * atendimento já iniciado, não há como recuperar o formulário aqui (ver
- * `debitos-tecnicos.md`); a tela avisa e direciona pro Prontuário do pet.
+ * prontuário com auto-save → prescrição → encerrar. Se o veterinário
+ * atualizar a página no meio de um atendimento já iniciado (ou colidir com
+ * uma criação duplicada de prontuário), `GET /medical-records/by-consultation/
+ * {id}` recupera o registro real e repopula o formulário — `blockedMessage`
+ * fica reservado só pro caso em que o atendimento não está mais disponível
+ * pra edição (já concluído/cancelado).
  */
 @Component({
   imports: [
@@ -47,6 +49,7 @@ import { ErrorResponse } from '../../../shared/models/api-response.model';
     Alert,
     EmptyState,
     DateBrPipe,
+    ConsultationChat,
   ],
   selector: 'app-consultation',
   styleUrl: './consultation.scss',
@@ -71,6 +74,7 @@ export class ConsultationPage {
   protected readonly prescriptions = signal<PrescriptionResponse[]>([]);
   protected readonly patientHistory = signal<MedicalRecordSummary[]>([]);
   protected readonly attachments = signal<AttachmentResponse[]>([]);
+  protected readonly consultationId = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly starting = signal(false);
   protected readonly ending = signal(false);
@@ -109,9 +113,19 @@ export class ConsultationPage {
         this.loading.set(false);
 
         if (appointment.status === 'in_progress') {
-          this.blockedMessage.set(
-            'Este atendimento já está em andamento (provavelmente a página foi atualizada). Não é possível recuperar o formulário do prontuário aqui — encerre pelo botão abaixo e complete o registro pelo Prontuário do pet, se precisar.',
-          );
+          this.consultationService.getByAppointment(this.appointmentId).subscribe({
+            next: (consultation) => {
+              this.consultationId.set(consultation.id);
+              this.medicalRecordService.getByConsultation(consultation.id).subscribe({
+                next: (record) => this.applyRecoveredRecord(record),
+                error: () => {
+                  this.blockedMessage.set(
+                    'Este atendimento está em andamento, mas não foi possível recuperar o prontuário. Tente novamente ou complete o registro pelo Prontuário do pet.',
+                  );
+                },
+              });
+            },
+          });
         } else if (appointment.status !== 'queued' && appointment.status !== 'scheduled') {
           this.blockedMessage.set('Este atendimento não está mais disponível para edição.');
         }
@@ -133,6 +147,7 @@ export class ConsultationPage {
     this.starting.set(true);
     this.consultationService.start(this.appointmentId).subscribe({
       next: (consultation) => {
+        this.consultationId.set(consultation.id);
         this.medicalRecordService.create({ consultation_id: consultation.id }).subscribe({
           next: (record) => {
             this.medicalRecord.set(record);
@@ -142,9 +157,15 @@ export class ConsultationPage {
           error: (error: unknown) => {
             this.starting.set(false);
             if (error instanceof HttpErrorResponse && error.status === 409) {
-              this.blockedMessage.set(
-                'Já existe um prontuário para este atendimento (provavelmente criado antes de uma atualização de página). Revise pelo Prontuário do pet.',
-              );
+              // Prontuário já existe pra essa consultation (provavelmente criado antes de
+              // uma atualização de página) — recupera em vez de travar a tela.
+              this.medicalRecordService.getByConsultation(consultation.id).subscribe({
+                next: (record) => {
+                  this.applyRecoveredRecord(record);
+                  this.appointment.update((current) => (current ? { ...current, status: 'in_progress' } : current));
+                },
+                error: () => this.showError(error),
+              });
             } else {
               this.showError(error);
             }
@@ -253,6 +274,21 @@ export class ConsultationPage {
           },
         });
       });
+  }
+
+  /** Repopula o prontuário + formulário + prescrições já emitidas a partir de um registro recuperado. */
+  private applyRecoveredRecord(record: MedicalRecordResponse): void {
+    this.medicalRecord.set(record);
+    this.recordForm.patchValue({
+      queixa: record.queixa ?? '',
+      anamnese: record.anamnese ?? '',
+      avaliacao: record.avaliacao ?? '',
+      diagnostico: record.diagnostico ?? '',
+      conduta: record.conduta ?? '',
+    });
+    this.medicalRecordService.listPrescriptions(record.id).subscribe({
+      next: (prescriptions) => this.prescriptions.set(prescriptions),
+    });
   }
 
   private autosave(): void {

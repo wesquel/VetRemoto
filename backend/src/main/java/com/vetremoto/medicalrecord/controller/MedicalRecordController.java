@@ -44,6 +44,14 @@ public class MedicalRecordController {
         return ResponseEntity.ok(ApiResponse.ok(MedicalRecordResponse.from(record)));
     }
 
+    @GetMapping("/api/v1/medical-records/by-consultation/{consultationId}")
+    @PreAuthorize("hasAnyRole('citizen','veterinarian')")
+    @Operation(summary = "Resolver o prontuario de uma consultation (recuperacao apos F5 no meio do atendimento)")
+    public ResponseEntity<ApiResponse<MedicalRecordResponse>> getByConsultation(@PathVariable UUID consultationId) {
+        MedicalRecord record = medicalRecordService.getByConsultationForCurrentActor(consultationId);
+        return ResponseEntity.ok(ApiResponse.ok(MedicalRecordResponse.from(record)));
+    }
+
     @PatchMapping("/api/v1/medical-records/{id}")
     @PreAuthorize("hasRole('veterinarian')")
     @Operation(summary = "Atualizar prontuario (auto-save incremental)")

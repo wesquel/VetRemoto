@@ -99,6 +99,14 @@
   color: var(--text-body);
 }
 
+.appointment-detail__chat-title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--text-title-s-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
+
 .appointment-detail__section-title {
   margin: var(--space-9) 0 var(--space-5);
   font-family: var(--font-display);

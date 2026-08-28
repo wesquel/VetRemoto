@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -31,8 +32,20 @@ import java.util.Map;
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final String LOGIN_PATH = "/api/v1/auth/login";
 
     private final RateLimitService rateLimitService;
+
+    // Deliberadamente mais alto que o limite de bloqueio de conta em
+    // LoginLockoutService (5 tentativas/15min) — o lockout por conta e a
+    // primeira linha de defesa contra credential stuffing num unico e-mail;
+    // este limite por IP e uma rede mais larga (ex.: varredura de varias
+    // contas), nao deve disparar antes de tentativas legitimas de retry.
+    @Value("${vetremoto.ratelimit.login.max-requests:30}")
+    private long loginMaxRequests;
+
+    @Value("${vetremoto.ratelimit.login.window-seconds:60}")
+    private long loginWindowSeconds;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -43,6 +56,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (!ipResult.allowed()) {
             respondTooManyRequests(response, ipResult);
             return;
+        }
+
+        // Limite bem mais restrito, so pra /auth/login — protecao extra contra
+        // brute force que o limite generico (compartilhado com toda a API) nao cobre sozinho.
+        if (LOGIN_PATH.equals(request.getRequestURI())) {
+            RateLimitService.Result loginResult =
+                    rateLimitService.checkAndIncrement("login-ip", ip, loginMaxRequests, loginWindowSeconds);
+            if (!loginResult.allowed()) {
+                respondTooManyRequests(response, loginResult);
+                return;
+            }
         }
 
         String actorId = extractSubjectClaim(request);

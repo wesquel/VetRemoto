@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AuditLogList } from './audit-log-list';
 import { AuditLogService } from '../audit-log.service';
-import { AuditLogCursorPage, AuditLogSummary } from '../../../../shared/models/audit.model';
+import { AuditExportResponse, AuditLogCursorPage, AuditLogSummary } from '../../../../shared/models/audit.model';
 
 describe('AuditLogList', () => {
   it('shows the empty state when there are no events', async () => {
@@ -40,5 +40,49 @@ describe('AuditLogList', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Carregar mais');
+  });
+
+  it('polls the export status until ready and opens the file URL', async () => {
+    vi.useFakeTimers();
+    try {
+      const page: AuditLogCursorPage = { data: [] };
+      const pending: AuditExportResponse = { id: 'exp1', status: 'pending' };
+      const ready: AuditExportResponse = {
+        id: 'exp1',
+        status: 'ready',
+        file_url: 'https://files.example/export.csv',
+      };
+      const getExportStatus = vi
+        .fn()
+        .mockReturnValueOnce(of(pending))
+        .mockReturnValueOnce(of(ready));
+      const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+
+      await TestBed.configureTestingModule({
+        imports: [AuditLogList],
+        providers: [
+          {
+            provide: AuditLogService,
+            useValue: {
+              list: () => of(page),
+              export: () => of({ id: 'exp1', status: 'pending' } as AuditExportResponse),
+              getExportStatus,
+            },
+          },
+        ],
+      }).compileComponents();
+
+      const fixture: ComponentFixture<AuditLogList> = TestBed.createComponent(AuditLogList);
+      fixture.detectChanges();
+
+      (fixture.componentInstance as unknown as { exportCsv(): void }).exportCsv();
+      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(getExportStatus).toHaveBeenCalledTimes(2);
+      expect(openSpy).toHaveBeenCalledWith('https://files.example/export.csv', '_blank');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

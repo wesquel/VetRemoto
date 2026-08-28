@@ -39,6 +39,40 @@
   border-top: 1px solid var(--border-subtle);
 }
 
+.profile-mfa-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.profile-mfa-setup__qr {
+  width: 180px;
+  height: 180px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  background: #fff;
+}
+
+.profile-mfa-setup__actions {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.profile-security__logout-all {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+
+  .profile-card__hint {
+    margin-top: 0;
+  }
+}
+
 .profile-card__header {
   display: flex;
   align-items: center;

@@ -12,6 +12,7 @@ public record CreatePlanRequest(
         @NotBlank @Size(max = 60) String name,
         @NotNull @Min(0) Integer minLives,
         Integer maxLives,
+        @Min(1) Integer maxLivesPerTutor,
         @NotNull @PositiveOrZero BigDecimal basePrice,
         @Size(max = 500) String internalNotes
 ) {

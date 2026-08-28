@@ -47,6 +47,11 @@
         <p class="appointment-detail__status-message">{{ message }}</p>
       }
 
+      @if (appt.status === 'in_progress' && consultationId(); as cId) {
+        <h3 class="appointment-detail__chat-title">Chat com o veterinário</h3>
+        <app-consultation-chat [consultationId]="cId" />
+      }
+
       @if (appt.status === 'queued') {
         <app-ds-button variant="secondary" [loading]="cancelling()" [disabled]="cancelling()" (click)="cancel()">
           @if (cancelling()) {

@@ -17,3 +17,16 @@ export interface ConsultationResponse {
   join_url?: string;
   session_token?: string;
 }
+
+/** POST /api/v1/consultations/{consultationId}/messages */
+export interface CreateMessageRequest {
+  body: string;
+}
+
+/** GET /api/v1/consultations/{consultationId}/messages */
+export interface MessageResponse {
+  id: string;
+  sender_user_id: string;
+  body: string;
+  created_at: string;
+}

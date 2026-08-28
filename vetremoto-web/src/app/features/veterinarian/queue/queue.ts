@@ -35,6 +35,7 @@ export class Queue {
   protected readonly petNamesById = signal<Record<string, string>>({});
   protected readonly loading = signal(true);
   protected readonly claimingId = signal<string | null>(null);
+  protected readonly announcement = signal('');
 
   protected readonly waiting = computed(() =>
     this.appointments().filter((appointment) => !appointment.vet_id),
@@ -59,6 +60,7 @@ export class Queue {
         this.appointments.update((list) =>
           list.map((item) => (item.id === updated.id ? updated : item)),
         );
+        this.announcement.set(`Atendimento de ${this.petName(updated.pet_id)} assumido.`);
       },
       error: () => {
         this.claimingId.set(null);

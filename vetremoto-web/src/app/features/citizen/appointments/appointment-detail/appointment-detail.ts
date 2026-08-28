@@ -11,8 +11,10 @@ import { Alert } from '../../../../shared/ui/alert/alert';
 import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { ConsultationChat } from '../../../../shared/components/consultation-chat/consultation-chat';
 import { AppointmentService } from '../appointment.service';
 import { PetService } from '../../pets/pet.service';
+import { ConsultationService } from '../../../veterinarian/consultations/consultation.service';
 import {
   AppointmentResponse,
   AppointmentStatus,
@@ -36,13 +38,13 @@ const STATUS_MESSAGES: Partial<Record<AppointmentStatus, string>> = {
 /**
  * Fila/aguardando + estado de consulta. Sem SSE/WebSocket no backend ainda —
  * a atualização é por polling simples em `GET /appointments/{id}`, que para
- * assim que o status chega num estado terminal. Não existe endpoint de
- * teleconsulta acessível ao cidadão (`POST /consultations/*` é
- * exclusivo do veterinário), então o estado "em atendimento" aqui é só uma
- * mensagem — nenhum link de vídeo/chat real para mostrar nesta fase.
+ * assim que o status chega num estado terminal. Quando o status vira
+ * `in_progress`, busca a consultation via `GET /consultations/by-appointment/{id}`
+ * (única rota que o cidadão tem pra alcançá-la) e mostra o chat da consulta —
+ * vídeo continua sendo stub local (Chime SDK fica pra Fase 6 do backend).
  */
 @Component({
-  imports: [RouterLink, PageHeader, StatusBadge, DsButton, Alert, StatusLabelPipe, DateBrPipe, EmptyState],
+  imports: [RouterLink, PageHeader, StatusBadge, DsButton, Alert, StatusLabelPipe, DateBrPipe, EmptyState, ConsultationChat],
   selector: 'app-appointment-detail',
   styleUrl: './appointment-detail.scss',
   templateUrl: './appointment-detail.html',
@@ -51,12 +53,14 @@ export class AppointmentDetail implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly appointmentService = inject(AppointmentService);
   private readonly petService = inject(PetService);
+  private readonly consultationService = inject(ConsultationService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly appointment = signal<AppointmentResponse | null>(null);
   protected readonly pet = signal<PetResponse | null>(null);
   protected readonly attachments = signal<AttachmentResponse[]>([]);
+  protected readonly consultationId = signal<string | null>(null);
   protected readonly loading = signal(true);
   protected readonly cancelling = signal(false);
   protected readonly notFound = signal(false);
@@ -130,6 +134,11 @@ export class AppointmentDetail implements OnDestroy {
             this.appointmentService
               .listAttachments(appointment.id)
               .subscribe({ next: (attachments) => this.attachments.set(attachments) });
+          }
+          if (appointment.status === 'in_progress' && !this.consultationId()) {
+            this.consultationService
+              .getByAppointment(appointment.id)
+              .subscribe({ next: (consultation) => this.consultationId.set(consultation.id) });
           }
           if (TERMINAL_STATUSES.includes(appointment.status)) {
             this.pollSubscription?.unsubscribe();

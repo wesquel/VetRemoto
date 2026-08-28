@@ -23,10 +23,10 @@ export class VeterinarianService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/veterinarians`;
 
-  list(page = 0, size = 50): Observable<PageResponse<VeterinarianAdminResponse>> {
-    return this.http.get<PageResponse<VeterinarianAdminResponse>>(this.baseUrl, {
-      params: { page: String(page), size: String(size) },
-    });
+  list(page = 0, size = 50, sort?: string): Observable<PageResponse<VeterinarianAdminResponse>> {
+    const params: Record<string, string> = { page: String(page), size: String(size) };
+    if (sort) params['sort'] = sort;
+    return this.http.get<PageResponse<VeterinarianAdminResponse>>(this.baseUrl, { params });
   }
 
   get(id: string): Observable<VeterinarianAdminResponse> {

@@ -105,6 +105,7 @@ public class VeterinarianAdminService {
         if (request.email() != null) user.setEmail(request.email());
         if (request.phone() != null) user.setPhone(request.phone());
         if (request.status() != null) user.setStatus(request.status());
+        if (request.password() != null) user.setPasswordHash(passwordEncoder.encode(request.password()));
         userRepository.save(user);
 
         if (request.crmv() != null) vet.setCrmv(request.crmv());

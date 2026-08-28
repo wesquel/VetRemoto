@@ -1,0 +1,114 @@
+:host {
+  display: block;
+  max-width: 560px;
+}
+
+.consultation-chat__loading {
+  margin: 0 0 var(--space-5);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}
+
+.consultation-chat__messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-5);
+  max-height: 320px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-card);
+}
+
+.consultation-chat__message {
+  align-self: flex-start;
+  max-width: 80%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+
+  &--mine {
+    align-self: flex-end;
+    background: var(--surface-brand-subtle);
+    border-color: var(--border-brand);
+  }
+}
+
+.consultation-chat__body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-body);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.consultation-chat__time {
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.consultation-chat__attachments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    font-family: var(--font-sans);
+    font-size: var(--text-body-s-size);
+    color: var(--text-link);
+
+    &:hover {
+      color: var(--text-link-hover);
+    }
+
+    i {
+      font-size: 16px;
+    }
+  }
+}
+
+.consultation-chat__form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.consultation-chat__input {
+  flex: 1;
+  height: var(--control-height-m);
+  padding: 0 var(--control-pad-x-m);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-control);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-m-size);
+  color: var(--text-strong);
+  background: var(--surface-card);
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    border-color: var(--border-brand);
+  }
+
+  &::placeholder {
+    color: var(--text-faint);
+  }
+}

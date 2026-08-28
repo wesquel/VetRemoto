@@ -1,5 +1,7 @@
 <app-page-header title="Fila de Atendimento" />
 
+<span class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</span>
+
 @if (loading()) {
   <mat-progress-bar mode="indeterminate" />
 } @else {

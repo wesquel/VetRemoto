@@ -40,35 +40,39 @@
         hint="Separadas por vírgula. Ex.: clínica geral, cirurgia"
       />
 
-      @if (!vetId()) {
-        <div class="veterinarian-form__password">
-          <app-ds-input
-            label="Senha inicial"
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            [required]="true"
-            hint="A prefeitura repassa essa senha ao veterinário por fora (telefone, WhatsApp etc.) — ele pode trocar depois no próprio perfil."
-            [error]="
-              form.controls.password.touched && form.controls.password.hasError('required')
-                ? 'A senha é obrigatória.'
-                : form.controls.password.touched && form.controls.password.hasError('minlength')
-                  ? 'A senha deve ter ao menos 8 caracteres.'
-                  : null
-            "
+      <div class="veterinarian-form__password">
+        <app-ds-input
+          [label]="vetId() ? 'Nova senha (opcional)' : 'Senha inicial'"
+          [type]="showPassword() ? 'text' : 'password'"
+          formControlName="password"
+          [required]="!vetId()"
+          [hint]="
+            vetId()
+              ? 'Deixe em branco para manter a senha atual. Preenchido, substitui a senha do veterinário.'
+              : 'A prefeitura repassa essa senha ao veterinário por fora (telefone, WhatsApp etc.) — ele pode trocar depois no próprio perfil.'
+          "
+          [error]="
+            form.controls.password.touched && form.controls.password.hasError('required')
+              ? 'A senha é obrigatória.'
+              : form.controls.password.touched && form.controls.password.hasError('minlength')
+                ? 'A senha deve ter ao menos 8 caracteres.'
+                : null
+          "
+        />
+        <div class="veterinarian-form__password-actions">
+          <app-ds-icon-button
+            [icon]="showPassword() ? 'eye-slash' : 'eye'"
+            [label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+            size="s"
+            (click)="showPassword.set(!showPassword())"
           />
-          <div class="veterinarian-form__password-actions">
-            <app-ds-icon-button
-              [icon]="showPassword() ? 'eye-slash' : 'eye'"
-              [label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
-              size="s"
-              (click)="showPassword.set(!showPassword())"
-            />
-            <app-ds-button variant="secondary" size="s" type="button" (click)="generatePassword()">
-              Gerar senha
-            </app-ds-button>
-          </div>
+          <app-ds-button variant="secondary" size="s" type="button" (click)="generatePassword()">
+            Gerar senha
+          </app-ds-button>
         </div>
-      } @else {
+      </div>
+
+      @if (vetId()) {
         <app-ds-select label="Status" formControlName="status" [options]="statusOptions" />
       }
 

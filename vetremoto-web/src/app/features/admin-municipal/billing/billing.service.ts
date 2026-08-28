@@ -39,10 +39,10 @@ export class BillingService {
       .pipe(map((res) => res.data));
   }
 
-  invoices(tenantId: string, page = 0, size = 20): Observable<PageResponse<InvoiceResponse>> {
-    return this.http.get<PageResponse<InvoiceResponse>>(`${this.baseUrl}/${tenantId}/invoices`, {
-      params: { page: String(page), size: String(size) },
-    });
+  invoices(tenantId: string, page = 0, size = 20, sort?: string): Observable<PageResponse<InvoiceResponse>> {
+    const params: Record<string, string> = { page: String(page), size: String(size) };
+    if (sort) params['sort'] = sort;
+    return this.http.get<PageResponse<InvoiceResponse>>(`${this.baseUrl}/${tenantId}/invoices`, { params });
   }
 
   contracts(tenantId: string): Observable<ContractResponse[]> {

@@ -51,6 +51,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Faturas', route: '/admin/faturas', icon: 'receipt' },
     { label: 'Fila LGPD', route: '/admin/lgpd', icon: 'shield-check' },
     { label: 'Veterinários', route: '/admin/veterinarios', icon: 'stethoscope' },
+    { label: 'Usuários', route: '/admin/usuarios', icon: 'users' },
     { label: 'Notificações', route: '/admin/notificacoes', icon: 'bell' },
   ],
   plataforma: [
@@ -58,6 +59,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
     { label: 'Planos', route: '/plataforma/planos', icon: 'package' },
     { label: 'Contratos e Faturas', route: '/plataforma/faturamento', icon: 'receipt' },
     { label: 'Auditoria', route: '/plataforma/auditoria', icon: 'clock-counter-clockwise' },
+    { label: 'Usuários', route: '/plataforma/usuarios', icon: 'users' },
     { label: 'Notificações', route: '/plataforma/notificacoes', icon: 'bell' },
   ],
 };

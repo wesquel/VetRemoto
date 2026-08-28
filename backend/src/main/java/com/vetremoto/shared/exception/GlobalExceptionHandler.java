@@ -3,6 +3,7 @@ package com.vetremoto.shared.exception;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -48,6 +49,27 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .badRequest()
                 .body(buildError(400, "Validation Error", "Payload invalido.", request, fieldErrors));
+    }
+
+    // ── 400 — campo de ordenacao (?sort=) invalido ───────────────────────────
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidSortProperty(
+            PropertyReferenceException ex,
+            HttpServletRequest request) {
+        return ResponseEntity
+                .badRequest()
+                .body(buildError(400, "Bad Request",
+                        "Campo de ordenacao invalido: " + ex.getPropertyName(), request, null));
+    }
+
+    // ── 423 Locked — conta temporariamente bloqueada (excesso de tentativas) ─
+    @ExceptionHandler(AccountLockedException.class)
+    public ResponseEntity<ErrorResponse> handleAccountLocked(
+            AccountLockedException ex,
+            HttpServletRequest request) {
+        return ResponseEntity
+                .status(HttpStatus.LOCKED)
+                .body(buildError(423, "Locked", ex.getMessage(), request, null));
     }
 
     // ── 401 Unauthorized — token ausente, expirado ou invalido ──────────────

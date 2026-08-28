@@ -19,6 +19,9 @@ public record UpdateVeterinarianByAdminRequest(
 
         List<String> specialties,
 
-        User.UserStatus status
+        User.UserStatus status,
+
+        /** Redefine a senha do veterinario (ex.: esqueceu) — omitido/null mantem a atual. */
+        @Size(min = 8, message = "Senha deve ter ao menos 8 caracteres") String password
 ) {
 }

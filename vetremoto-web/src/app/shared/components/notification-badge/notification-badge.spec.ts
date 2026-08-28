@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import axe from 'axe-core';
 import { NotificationBadge } from './notification-badge';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { NotificationResponse } from '../../../shared/models/notification.model';
@@ -47,5 +48,21 @@ describe('NotificationBadge', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance['unreadCount']()).toBe(0);
+  });
+
+  it('has no automatically detectable accessibility violations (axe-core)', async () => {
+    const notifications: NotificationResponse[] = [
+      { id: 'n1', channel: 'app', template_code: 'x', payload: {}, status: 'sent', created_at: '2026-01-01T00:00:00Z' },
+    ];
+    await setup(notifications);
+
+    const fixture: ComponentFixture<NotificationBadge> = TestBed.createComponent(NotificationBadge);
+    fixture.componentRef.setInput('route', '/cidadao/notificacoes');
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    const results = await axe.run(fixture.nativeElement);
+    expect(results.violations).toEqual([]);
   });
 });

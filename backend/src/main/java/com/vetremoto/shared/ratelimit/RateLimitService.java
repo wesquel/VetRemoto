@@ -35,23 +35,32 @@ public class RateLimitService {
     }
 
     /**
-     * Incrementa o contador da janela atual para {@code scope:identifier} e
-     * informa se o limite foi excedido.
+     * Incrementa o contador da janela atual para {@code scope:identifier}, usando o
+     * limite/janela padrao da API, e informa se o limite foi excedido.
      */
     public Result checkAndIncrement(String scope, String identifier) {
-        long currentWindow = System.currentTimeMillis() / (windowSeconds * 1000);
+        return checkAndIncrement(scope, identifier, maxRequests, windowSeconds);
+    }
+
+    /**
+     * Mesma logica de {@link #checkAndIncrement(String, String)}, mas com limite/janela
+     * proprios — usado por rotas que precisam de um limite diferente do padrao da API
+     * (ex.: {@code /auth/login}, bem mais restrito que o resto).
+     */
+    public Result checkAndIncrement(String scope, String identifier, long scopedMaxRequests, long scopedWindowSeconds) {
+        long currentWindow = System.currentTimeMillis() / (scopedWindowSeconds * 1000);
         String key = KEY_PREFIX + scope + ":" + identifier + ":" + currentWindow;
 
         Long count = redisTemplate.opsForValue().increment(key);
         if (count != null && count == 1L) {
             // Primeira requisicao desta janela — define o TTL para a janela expirar sozinha.
-            redisTemplate.expire(key, Duration.ofSeconds(windowSeconds));
+            redisTemplate.expire(key, Duration.ofSeconds(scopedWindowSeconds));
         }
 
         long used = count != null ? count : 0L;
-        boolean allowed = used <= maxRequests;
-        long retryAfterSeconds = windowSeconds - (System.currentTimeMillis() / 1000 % windowSeconds);
-        return new Result(allowed, maxRequests, Math.max(used, 0), retryAfterSeconds);
+        boolean allowed = used <= scopedMaxRequests;
+        long retryAfterSeconds = scopedWindowSeconds - (System.currentTimeMillis() / 1000 % scopedWindowSeconds);
+        return new Result(allowed, scopedMaxRequests, Math.max(used, 0), retryAfterSeconds);
     }
 
     public record Result(boolean allowed, long limit, long used, long retryAfterSeconds) {

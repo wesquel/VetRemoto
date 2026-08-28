@@ -10,6 +10,7 @@ const PROTECTED_PATTERNS: RegExp[] = [
   /\/medical-records\/[^/]+\/prescriptions$/,
   /\/tenants\/[^/]+\/contracts$/,
   /\/veterinarians$/,
+  /\/appointments$/,
 ];
 
 export const idempotencyInterceptor: HttpInterceptorFn = (req, next) => {

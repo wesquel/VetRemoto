@@ -10,6 +10,8 @@ export interface PlanResponse {
   name: string;
   min_lives: number;
   max_lives?: number;
+  /** Limite opcional de pets (vidas) por tutor — ausente/undefined = sem limite. */
+  max_lives_per_tutor?: number;
   base_price: number;
   visibility: PlanVisibility;
   internal_notes?: string;
@@ -20,12 +22,14 @@ export interface CreatePlanRequest {
   name: string;
   min_lives: number;
   max_lives?: number;
+  max_lives_per_tutor?: number;
   base_price: number;
   internal_notes?: string;
 }
 
 export interface UpdatePlanRequest {
   max_lives?: number;
+  max_lives_per_tutor?: number;
   base_price?: number;
   visibility?: PlanVisibility;
   internal_notes?: string;

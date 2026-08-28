@@ -19,7 +19,7 @@ export interface LoginRequest {
   tenant_slug?: string;
 }
 
-/** Resposta 200 (sem MFA) ou 202 (com MFA — nunca acontece no MVP: todo user semeado tem mfa_enabled=false). */
+/** Resposta 200 (sem MFA, tokens direto) ou 202 (com MFA — só `mfa_challenge_id`, sem tokens). */
 export interface LoginResponse {
   access_token?: string;
   refresh_token?: string;
@@ -29,9 +29,25 @@ export interface LoginResponse {
   mfa_required?: boolean;
 }
 
-/** POST /api/v1/auth/mfa/verify — sempre retorna 422 no MVP atual (MFA não implementado no backend). */
+/** POST /api/v1/auth/mfa/verify — segunda etapa do login quando `mfa_enabled=true`. */
 export interface MfaVerifyRequest {
   mfa_challenge_id: string;
+  otp_code: string;
+}
+
+/** POST /api/v1/auth/mfa/setup — gera segredo TOTP + QR code (mfa_enabled só liga após /mfa/confirm). */
+export interface MfaSetupResponse {
+  secret: string;
+  qr_code_data_uri: string;
+}
+
+/** POST /api/v1/auth/mfa/confirm */
+export interface MfaConfirmRequest {
+  otp_code: string;
+}
+
+/** POST /api/v1/auth/mfa/disable */
+export interface MfaDisableRequest {
   otp_code: string;
 }
 

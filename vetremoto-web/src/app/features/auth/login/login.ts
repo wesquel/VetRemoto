@@ -11,8 +11,8 @@ import { LoginResponse, UserRole } from '../../../shared/models/auth.model';
 /**
  * `POST /auth/login`. `tenant_slug` é opcional (staff de escopo global como
  * `platform_admin`/`support` não pertence a nenhum tenant). O caso `202`/
- * `mfa_required` nunca dispara no MVP (nenhum usuário semeado tem
- * `mfa_enabled=true`), mas o desvio de rota existe por completude de contrato.
+ * `mfa_required` dispara pra qualquer usuário com MFA ativado no Perfil,
+ * redirecionando pra tela de desafio (`/auth/mfa`).
  */
 @Component({
   imports: [ReactiveFormsModule],
@@ -76,6 +76,10 @@ export class Login {
       if (error.status === 401) {
         // O backend nunca revela qual campo (email ou senha) está errado.
         message = 'Credenciais inválidas.';
+      } else if (error.status === 423) {
+        // Conta bloqueada temporariamente após tentativas inválidas — distinto do 401 genérico.
+        message = (error.error as ErrorResponse | null)?.message
+          ?? 'Muitas tentativas de login inválidas. Tente novamente em alguns minutos.';
       } else if ((error.error as ErrorResponse | null)?.message) {
         message = (error.error as ErrorResponse).message;
       }

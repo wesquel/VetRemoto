@@ -45,6 +45,14 @@ public interface UserRoleRepository extends JpaRepository<UserRole, UUID> {
 
     List<UserRole> findByUserId(UUID userId);
 
+    /** Codigos de todos os papeis concedidos a um usuario, independente de escopo — usado em {@code UserAdminResponse}. */
+    @Query("""
+            SELECT r.code FROM UserRole ur
+            JOIN Role r ON r.id = ur.roleId
+            WHERE ur.userId = :userId
+            """)
+    List<String> findRoleCodesForUser(@Param("userId") UUID userId);
+
     /** Usado por outros modulos (ex.: Notificacoes) para resolver destinatarios por papel. */
     @Query("""
             SELECT ur.userId FROM UserRole ur

@@ -49,7 +49,8 @@ public class IdempotencyFilter extends org.springframework.web.filter.OncePerReq
             "POST /api/v1/pets",
             "POST /api/v1/medical-records/*/prescriptions",
             "POST /api/v1/tenants/*/contracts",
-            "POST /api/v1/veterinarians"
+            "POST /api/v1/veterinarians",
+            "POST /api/v1/appointments"
     );
 
     private final StringRedisTemplate redisTemplate;

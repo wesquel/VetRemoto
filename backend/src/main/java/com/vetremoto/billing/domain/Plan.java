@@ -29,6 +29,10 @@ public class Plan extends BaseEntity {
     @Column(name = "max_lives")
     private Integer maxLives;
 
+    /** Limite opcional de pets (vidas) por tutor — NULL = sem limite. */
+    @Column(name = "max_lives_per_tutor")
+    private Integer maxLivesPerTutor;
+
     @Column(name = "base_price", nullable = false, precision = 12, scale = 2)
     private BigDecimal basePrice;
 

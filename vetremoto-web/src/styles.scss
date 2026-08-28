@@ -59,3 +59,18 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+// Visualmente oculto mas ainda anunciado por leitor de tela — usado por
+// regiões `aria-live` de anúncio-só (ex.: nova mensagem no chat, resultado
+// de uma ação) que não devem duplicar conteúdo já visível na tela.
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

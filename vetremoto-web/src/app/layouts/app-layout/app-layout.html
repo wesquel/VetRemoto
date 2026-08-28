@@ -1,3 +1,5 @@
+<a class="app-layout__skip-link" href="#conteudo">Pular para o conteúdo</a>
+
 <mat-sidenav-container class="app-layout">
   <mat-sidenav
     class="app-layout__sidenav"
@@ -46,7 +48,7 @@
       <span class="app-layout__toolbar-spacer"></span>
       <app-notification-badge [route]="notificationsRoute()" />
     </header>
-    <main class="app-layout__content">
+    <main id="conteudo" class="app-layout__content">
       <router-outlet />
     </main>
   </mat-sidenav-content>

@@ -38,6 +38,7 @@ public class PlanService {
         plan.setName(request.name());
         plan.setMinLives(request.minLives());
         plan.setMaxLives(request.maxLives());
+        plan.setMaxLivesPerTutor(request.maxLivesPerTutor());
         plan.setBasePrice(request.basePrice());
         plan.setInternalNotes(request.internalNotes());
         return planRepository.save(plan);
@@ -52,6 +53,7 @@ public class PlanService {
             assertLivesRange(plan.getMinLives(), request.maxLives());
             plan.setMaxLives(request.maxLives());
         }
+        if (request.maxLivesPerTutor() != null) plan.setMaxLivesPerTutor(request.maxLivesPerTutor());
         if (request.basePrice() != null) plan.setBasePrice(request.basePrice());
         if (request.visibility() != null) plan.setVisibility(request.visibility());
         if (request.internalNotes() != null) plan.setInternalNotes(request.internalNotes());

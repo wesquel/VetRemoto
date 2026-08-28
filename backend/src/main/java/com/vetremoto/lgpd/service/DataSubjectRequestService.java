@@ -7,12 +7,14 @@ import com.vetremoto.lgpd.domain.DataSubjectRequest;
 import com.vetremoto.lgpd.domain.DsrRequestType;
 import com.vetremoto.lgpd.dto.CreateDataSubjectRequestRequest;
 import com.vetremoto.lgpd.dto.UpdateDataSubjectRequestRequest;
+import com.vetremoto.lgpd.event.DsrCreatedEvent;
 import com.vetremoto.lgpd.repository.DataSubjectRequestRepository;
 import com.vetremoto.shared.exception.ForbiddenException;
 import com.vetremoto.shared.exception.ResourceNotFoundException;
 import com.vetremoto.shared.security.SecurityUtils;
 import com.vetremoto.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,7 @@ public class DataSubjectRequestService {
 
     private final DataSubjectRequestRepository repository;
     private final AuditService auditService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public DataSubjectRequest create(CreateDataSubjectRequestRequest request) {
@@ -42,7 +45,11 @@ public class DataSubjectRequestService {
         dsr.setUserId(SecurityUtils.getCurrentUserId());
         dsr.setRequestType(request.requestType());
         dsr.setStatus(DataSubjectRequest.DsrStatus.pending);
-        return repository.save(dsr);
+        dsr = repository.save(dsr);
+
+        eventPublisher.publishEvent(new DsrCreatedEvent(dsr.getTenantId(), dsr.getId(), dsr.getRequestType()));
+
+        return dsr;
     }
 
     @Transactional(readOnly = true)

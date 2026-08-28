@@ -21,10 +21,10 @@ export class AppointmentService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/appointments`;
 
-  list(page = 0, size = 20): Observable<PageResponse<AppointmentResponse>> {
-    return this.http.get<PageResponse<AppointmentResponse>>(this.baseUrl, {
-      params: { page: String(page), size: String(size) },
-    });
+  list(page = 0, size = 20, sort?: string): Observable<PageResponse<AppointmentResponse>> {
+    const params: Record<string, string> = { page: String(page), size: String(size) };
+    if (sort) params['sort'] = sort;
+    return this.http.get<PageResponse<AppointmentResponse>>(this.baseUrl, { params });
   }
 
   get(id: string): Observable<AppointmentResponse> {

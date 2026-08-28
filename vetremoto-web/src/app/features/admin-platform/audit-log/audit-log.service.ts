@@ -57,4 +57,10 @@ export class AuditLogService {
       .post<ApiResponse<AuditExportResponse>>(`${this.baseUrl}/exports`, request)
       .pipe(map((res) => res.data));
   }
+
+  getExportStatus(id: string): Observable<AuditExportResponse> {
+    return this.http
+      .get<ApiResponse<AuditExportResponse>>(`${this.baseUrl}/exports/${id}`)
+      .pipe(map((res) => res.data));
+  }
 }

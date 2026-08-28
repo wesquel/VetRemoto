@@ -1,6 +1,7 @@
 package com.vetremoto.config;
 
 import com.vetremoto.shared.idempotency.IdempotencyFilter;
+import com.vetremoto.shared.pageable.SortParamNormalizationFilter;
 import com.vetremoto.shared.ratelimit.RateLimitFilter;
 import com.vetremoto.shared.tenant.TenantFilter;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,16 +49,19 @@ public class SecurityConfig {
     private final TenantFilter tenantFilter;
     private final RateLimitFilter rateLimitFilter;
     private final IdempotencyFilter idempotencyFilter;
+    private final SortParamNormalizationFilter sortParamNormalizationFilter;
     private final JwtDecoder jwtDecoder;
 
     @Value("${vetremoto.cors.allowed-origins:}")
     private String allowedOriginsRaw;
 
     public SecurityConfig(TenantFilter tenantFilter, RateLimitFilter rateLimitFilter,
-                           IdempotencyFilter idempotencyFilter, JwtDecoder jwtDecoder) {
+                           IdempotencyFilter idempotencyFilter, SortParamNormalizationFilter sortParamNormalizationFilter,
+                           JwtDecoder jwtDecoder) {
         this.tenantFilter = tenantFilter;
         this.rateLimitFilter = rateLimitFilter;
         this.idempotencyFilter = idempotencyFilter;
+        this.sortParamNormalizationFilter = sortParamNormalizationFilter;
         this.jwtDecoder = jwtDecoder;
     }
 
@@ -156,6 +160,9 @@ public class SecurityConfig {
             // RateLimitFilter roda ANTES da autenticacao — protege ate /auth/login
             // contra brute force, nao so rotas ja autenticadas.
             .addFilterBefore(rateLimitFilter, BearerTokenAuthenticationFilter.class)
+            // Nao depende de autenticacao/tenant — so reescreve o parametro `sort`
+            // antes de qualquer coisa, incluindo em rotas publicas paginadas.
+            .addFilterBefore(sortParamNormalizationFilter, RateLimitFilter.class)
             // Depois do TenantFilter: envolve o restante da cadeia (Controller
             // incluido) para poder cachear a resposta inteira nos POSTs sensiveis.
             .addFilterAfter(idempotencyFilter, TenantFilter.class);

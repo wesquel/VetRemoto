@@ -16,10 +16,10 @@ export class PetService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/pets`;
 
-  list(page = 0, size = 20): Observable<PageResponse<PetResponse>> {
-    return this.http.get<PageResponse<PetResponse>>(this.baseUrl, {
-      params: { page: String(page), size: String(size) },
-    });
+  list(page = 0, size = 20, sort?: string): Observable<PageResponse<PetResponse>> {
+    const params: Record<string, string> = { page: String(page), size: String(size) };
+    if (sort) params['sort'] = sort;
+    return this.http.get<PageResponse<PetResponse>>(this.baseUrl, { params });
   }
 
   get(id: string): Observable<PetResponse> {

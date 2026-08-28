@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Profile } from './profile';
 import { AuthStore } from '../../../core/store/auth.store';
+import { AuthService } from '../../../core/auth/auth.service';
 import { UserProfileDto } from '../../../shared/models/auth.model';
 import { VeterinarianService } from '../../admin-municipal/veterinarians/veterinarian.service';
 import { VeterinarianSelfResponse } from '../../../shared/models/veterinarian.model';
@@ -17,7 +19,11 @@ describe('Profile', () => {
       mfa_enabled: false,
     };
     const authStore = TestBed.configureTestingModule({
-      providers: [{ provide: VeterinarianService, useValue: {} }],
+      providers: [
+        provideRouter([]),
+        { provide: VeterinarianService, useValue: {} },
+        { provide: AuthService, useValue: {} },
+      ],
     }).inject(AuthStore);
     authStore.setAuthenticatedUser(user);
 
@@ -47,7 +53,11 @@ describe('Profile', () => {
     };
 
     const authStore = TestBed.configureTestingModule({
-      providers: [{ provide: VeterinarianService, useValue: { getSelf: () => of(vetProfile) } }],
+      providers: [
+        provideRouter([]),
+        { provide: VeterinarianService, useValue: { getSelf: () => of(vetProfile) } },
+        { provide: AuthService, useValue: {} },
+      ],
     }).inject(AuthStore);
     authStore.setAuthenticatedUser(user);
 

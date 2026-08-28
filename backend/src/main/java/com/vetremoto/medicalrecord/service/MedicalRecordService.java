@@ -79,6 +79,23 @@ public class MedicalRecordService {
         return record;
     }
 
+    /**
+     * Resolve o prontuario pela {@code consultation_id} — unico jeito do veterinario
+     * recuperar o formulario depois de um F5 no meio de um atendimento ja iniciado
+     * (antes so existia busca por {@code id} do proprio prontuario, que o cliente so
+     * conhece se acabou de cria-lo na mesma sessao). Ver debitos-tecnicos.md item 0.
+     */
+    @Transactional
+    public MedicalRecord getByConsultationForCurrentActor(UUID consultationId) {
+        MedicalRecord record = medicalRecordRepository.findByConsultationId(consultationId)
+                .orElseThrow(() -> new ResourceNotFoundException("MedicalRecord para consultation", consultationId));
+        assertCanViewPet(record.getPetId());
+        auditService.record(AuditEvent.of(
+                SecurityUtils.getCurrentUserId(), record.getTenantId(),
+                AuditAction.read_sensitive, "medical_record", record.getId()));
+        return record;
+    }
+
     @Transactional
     public MedicalRecord update(UUID id, UpdateMedicalRecordRequest request) {
         MedicalRecord record = getRecordForCurrentActor(id);

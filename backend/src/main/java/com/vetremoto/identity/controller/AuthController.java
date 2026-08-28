@@ -13,6 +13,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
+
 /**
  * Endpoints de autenticacao do VetRemoto.
  *
@@ -20,9 +22,13 @@ import org.springframework.web.bind.annotation.*;
  *
  * <ul>
  *   <li>POST /api/v1/auth/login        — autenticacao email+senha</li>
- *   <li>POST /api/v1/auth/mfa/verify   — verificacao OTP (MFA)</li>
+ *   <li>POST /api/v1/auth/mfa/verify   — verificacao OTP (MFA, segunda etapa do login)</li>
+ *   <li>POST /api/v1/auth/mfa/setup    — gera segredo TOTP + QR code</li>
+ *   <li>POST /api/v1/auth/mfa/confirm  — confirma ativacao do MFA</li>
+ *   <li>POST /api/v1/auth/mfa/disable  — desativa o MFA da propria conta</li>
  *   <li>POST /api/v1/auth/refresh      — renovacao do access token</li>
- *   <li>POST /api/v1/auth/logout       — revogacao do refresh token</li>
+ *   <li>POST /api/v1/auth/logout       — revogacao do refresh token (dispositivo atual)</li>
+ *   <li>POST /api/v1/auth/logout-all   — revogacao de todos os refresh tokens do usuario</li>
  *   <li>GET  /api/v1/auth/me           — perfil do usuario autenticado</li>
  * </ul>
  *
@@ -71,6 +77,42 @@ public class AuthController {
     }
 
     /**
+     * Inicia a ativacao de MFA: gera um novo segredo TOTP e o QR code para escanear
+     * num app autenticador. {@code mfa_enabled} so liga apos confirmar em {@code /mfa/confirm}.
+     */
+    @PostMapping("/mfa/setup")
+    @Operation(summary = "Gerar segredo TOTP + QR code para ativar MFA", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<MfaSetupResponse>> setupMfa(@AuthenticationPrincipal Jwt jwt) {
+        MfaSetupResponse response = authService.generateMfaSetup(UUID.fromString(jwt.getSubject()));
+        return ResponseEntity.ok(ApiResponse.ok(response));
+    }
+
+    /**
+     * Confirma a ativacao de MFA com o primeiro codigo valido gerado pelo app autenticador.
+     */
+    @PostMapping("/mfa/confirm")
+    @Operation(summary = "Confirmar ativacao de MFA", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> confirmMfa(
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody MfaConfirmRequest request) {
+
+        authService.confirmMfaSetup(UUID.fromString(jwt.getSubject()), request.otpCode());
+        return ResponseEntity.ok(ApiResponse.noContent());
+    }
+
+    /**
+     * Desativa o MFA da propria conta — exige um codigo valido para provar posse
+     * do segundo fator.
+     */
+    @PostMapping("/mfa/disable")
+    @Operation(summary = "Desativar MFA da propria conta", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> disableMfa(
+            @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody MfaDisableRequest request) {
+
+        authService.disableMfa(UUID.fromString(jwt.getSubject()), request.otpCode());
+        return ResponseEntity.ok(ApiResponse.noContent());
+    }
+
+    /**
      * Renova o access token usando um refresh token valido.
      * O refresh token antigo e invalidado (rotativo).
      */
@@ -92,6 +134,17 @@ public class AuthController {
             @Valid @RequestBody RefreshTokenRequest request) {
 
         authService.logout(request.refreshToken());
+        return ResponseEntity.ok(ApiResponse.noContent());
+    }
+
+    /**
+     * Encerra todas as sessoes do usuario autenticado, em qualquer dispositivo
+     * (nao exige o refresh token no corpo — revoga por {@code userId} do JWT).
+     */
+    @PostMapping("/logout-all")
+    @Operation(summary = "Sair de todos os dispositivos", security = @SecurityRequirement(name = "bearerAuth"))
+    public ResponseEntity<ApiResponse<Void>> logoutAll(@AuthenticationPrincipal Jwt jwt) {
+        authService.logoutAllSessions(UUID.fromString(jwt.getSubject()));
         return ResponseEntity.ok(ApiResponse.noContent());
     }
 

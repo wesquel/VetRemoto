@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatTableModule } from '@angular/material/table';
+import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { BillingService } from '../billing.service';
@@ -18,6 +19,7 @@ const DISPLAYED_COLUMNS = ['dueDate', 'amount', 'status', 'paidAt'];
   imports: [
     DecimalPipe,
     MatTableModule,
+    MatSortModule,
     MatPaginatorModule,
     MatProgressBarModule,
     PageHeader,
@@ -41,6 +43,7 @@ export class InvoiceList {
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(20);
   protected readonly totalElements = signal(0);
+  protected readonly sort = signal<string | undefined>(undefined);
 
   constructor() {
     this.load();
@@ -52,9 +55,15 @@ export class InvoiceList {
     this.load();
   }
 
+  protected onSortChange(sortState: Sort): void {
+    this.sort.set(sortState.direction ? `${sortState.active},${sortState.direction}` : undefined);
+    this.pageIndex.set(0);
+    this.load();
+  }
+
   private load(): void {
     this.loading.set(true);
-    this.billingService.invoices(this.tenantId, this.pageIndex(), this.pageSize()).subscribe({
+    this.billingService.invoices(this.tenantId, this.pageIndex(), this.pageSize(), this.sort()).subscribe({
       next: (page) => {
         this.invoices.set(page.data);
         this.totalElements.set(page.meta.total_elements);

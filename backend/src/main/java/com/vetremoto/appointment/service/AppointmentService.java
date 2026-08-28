@@ -7,6 +7,7 @@ import com.vetremoto.appointment.domain.Veterinarian;
 import com.vetremoto.appointment.dto.AttachmentResponse;
 import com.vetremoto.appointment.dto.CreateAppointmentRequest;
 import com.vetremoto.appointment.dto.PatientSummary;
+import com.vetremoto.appointment.event.AppointmentClaimedEvent;
 import com.vetremoto.appointment.repository.AppointmentRepository;
 import com.vetremoto.appointment.repository.VeterinarianRepository;
 import com.vetremoto.pets.domain.Pet;
@@ -24,6 +25,7 @@ import com.vetremoto.shared.repository.FileRepository;
 import com.vetremoto.shared.security.SecurityUtils;
 import com.vetremoto.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -52,6 +54,7 @@ public class AppointmentService {
     private final FileRepository fileRepository;
     private final FileStorageService fileStorageService;
     private final FileValidationService fileValidationService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public Appointment createAppointment(CreateAppointmentRequest request) {
@@ -162,7 +165,12 @@ public class AppointmentService {
         }
 
         appointment.setVetId(vet.getId());
-        return appointmentRepository.save(appointment);
+        appointment = appointmentRepository.save(appointment);
+
+        eventPublisher.publishEvent(new AppointmentClaimedEvent(
+                appointment.getTenantId(), appointment.getId(), appointment.getPetId(), vet.getId()));
+
+        return appointment;
     }
 
     public boolean hasBlockingAppointment(UUID petId) {

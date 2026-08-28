@@ -25,7 +25,7 @@
       </ng-container>
 
       <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef></th>
+        <th mat-header-cell *matHeaderCellDef><span class="sr-only">Ações</span></th>
         <td mat-cell *matCellDef="let dsr" class="dsr-table__actions">
           @if (dsr.status === 'pending' || dsr.status === 'in_review') {
             <app-ds-button variant="secondary" size="s" (click)="resolve(dsr)">Resolver</app-ds-button>

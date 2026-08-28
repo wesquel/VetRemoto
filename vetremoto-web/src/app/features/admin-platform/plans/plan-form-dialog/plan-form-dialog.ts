@@ -40,6 +40,7 @@ export class PlanFormDialog {
     name: [this.data.plan?.name ?? '', [Validators.required, Validators.maxLength(60)]],
     minLives: [this.data.plan?.min_lives ?? 0, [Validators.required, Validators.min(0)]],
     maxLives: [this.data.plan?.max_lives ?? (null as number | null)],
+    maxLivesPerTutor: [this.data.plan?.max_lives_per_tutor ?? (null as number | null), [Validators.min(1)]],
     basePrice: [this.data.plan?.base_price ?? 0, [Validators.required, Validators.min(0)]],
     visibility: [this.data.plan?.visibility ?? ('available' as PlanVisibility)],
     internalNotes: [this.data.plan?.internal_notes ?? '', [Validators.maxLength(500)]],
@@ -68,6 +69,7 @@ export class PlanFormDialog {
     const request$ = this.isEdit
       ? this.planService.update(this.data.plan!.id, {
           max_lives: raw.maxLives ?? undefined,
+          max_lives_per_tutor: raw.maxLivesPerTutor ?? undefined,
           base_price: raw.basePrice,
           visibility: raw.visibility,
           internal_notes: raw.internalNotes || undefined,
@@ -76,6 +78,7 @@ export class PlanFormDialog {
           name: raw.name,
           min_lives: raw.minLives,
           max_lives: raw.maxLives ?? undefined,
+          max_lives_per_tutor: raw.maxLivesPerTutor ?? undefined,
           base_price: raw.basePrice,
           internal_notes: raw.internalNotes || undefined,
         });

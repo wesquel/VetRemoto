@@ -13,11 +13,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.UUID;
 
 /** Auditoria (leitura) — roadmap 4F / {@code vetremoto-api-auditoria.yaml}. */
@@ -54,12 +54,16 @@ public class AuditLogController {
     }
 
     @PostMapping("/exports")
-    @Operation(summary = "Exportar eventos filtrados (CSV, sincrono nesta fase — sem Lambda)")
+    @Operation(summary = "Solicitar exportacao de eventos filtrados (CSV, assincrono)")
     public ResponseEntity<ApiResponse<AuditExportResponse>> export(
-            @Valid @RequestBody CreateAuditExportRequest request) {
-        String fileUrl = auditQueryService.generateCsvExport(request);
-        OffsetDateTime expiresAt = OffsetDateTime.ofInstant(Instant.now().plusSeconds(900), ZoneOffset.UTC);
-        var response = new AuditExportResponse(UUID.randomUUID(), "ready", fileUrl, expiresAt);
+            @Valid @RequestBody CreateAuditExportRequest request, @AuthenticationPrincipal Jwt jwt) {
+        var response = auditQueryService.requestExport(request, UUID.fromString(jwt.getSubject()));
         return ResponseEntity.status(202).body(ApiResponse.ok(response));
+    }
+
+    @GetMapping("/exports/{id}")
+    @Operation(summary = "Consultar status de uma exportacao (polling)")
+    public ResponseEntity<ApiResponse<AuditExportResponse>> getExportStatus(@PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.ok(auditQueryService.getExportStatus(id)));
     }
 }

@@ -19,6 +19,8 @@ export interface UpdateVeterinarianByAdminRequest {
   crmv?: string;
   specialties?: string[];
   status?: UserAccountStatus;
+  /** Redefine a senha (ex.: esqueceu) — omitido mantém a atual. */
+  password?: string;
 }
 
 /** PATCH /api/v1/veterinarians/me — só os campos que o próprio vet pode editar. */

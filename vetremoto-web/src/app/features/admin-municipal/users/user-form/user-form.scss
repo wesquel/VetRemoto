@@ -1,0 +1,54 @@
+.user-form-card {
+  max-width: 480px;
+  padding: var(--card-pad-l);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.user-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-default);
+}
+
+.user-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.user-form__password {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.user-form__password-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.user-form__roles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.user-form__roles-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}
+
+.user-form__roles-value {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-m-size);
+  font-weight: var(--weight-medium);
+  color: var(--text-strong);
+}

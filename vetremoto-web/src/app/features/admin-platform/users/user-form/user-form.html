@@ -1,0 +1,88 @@
+<app-page-header [title]="userId() ? 'Editar usuário' : 'Novo usuário'" />
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else {
+  <div class="user-form-card">
+    @if (errorMessage(); as message) {
+      <app-alert tone="danger">{{ message }}</app-alert>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="user-form">
+      <app-ds-input
+        label="Nome completo"
+        formControlName="fullName"
+        [required]="true"
+        [disabled]="!!userId()"
+        [error]="form.controls.fullName.hasError('required') && form.controls.fullName.touched ? 'O nome é obrigatório.' : null"
+      />
+
+      <app-ds-input
+        label="E-mail"
+        type="email"
+        formControlName="email"
+        [required]="true"
+        [disabled]="!!userId()"
+        [error]="
+          form.controls.email.touched && form.controls.email.hasError('required')
+            ? 'O e-mail é obrigatório.'
+            : form.controls.email.touched && form.controls.email.hasError('email')
+              ? 'Informe um e-mail válido.'
+              : null
+        "
+      />
+
+      <app-ds-input label="Telefone" formControlName="phone" [disabled]="!!userId()" />
+
+      @if (!userId()) {
+        <app-ds-select label="Papel" formControlName="roleCode" [options]="roleOptions" />
+
+        <div class="user-form__password">
+          <app-ds-input
+            label="Senha inicial"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            [required]="true"
+            hint="A plataforma repassa essa senha ao usuário por fora (telefone, e-mail interno etc.) — ele pode trocar depois no próprio perfil."
+            [error]="
+              form.controls.password.touched && form.controls.password.hasError('required')
+                ? 'A senha é obrigatória.'
+                : form.controls.password.touched && form.controls.password.hasError('minlength')
+                  ? 'A senha deve ter ao menos 8 caracteres.'
+                  : null
+            "
+          />
+          <div class="user-form__password-actions">
+            <app-ds-icon-button
+              [icon]="showPassword() ? 'eye-slash' : 'eye'"
+              [label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+              size="s"
+              (click)="showPassword.set(!showPassword())"
+            />
+            <app-ds-button variant="secondary" size="s" type="button" (click)="generatePassword()">
+              Gerar senha
+            </app-ds-button>
+          </div>
+        </div>
+      } @else {
+        <div class="user-form__roles">
+          <span class="user-form__roles-label">Papéis atuais</span>
+          <span class="user-form__roles-value">{{ currentRolesLabel() }}</span>
+        </div>
+
+        <app-ds-select label="Status" formControlName="status" [options]="statusOptions" />
+      }
+
+      <div class="user-form__actions">
+        <app-ds-button variant="ghost" type="button" routerLink="/plataforma/usuarios">Cancelar</app-ds-button>
+        <app-ds-button type="submit" [loading]="saving()" [disabled]="saving()">
+          @if (saving()) {
+            Salvando...
+          } @else {
+            Salvar
+          }
+        </app-ds-button>
+      </div>
+    </form>
+  </div>
+}

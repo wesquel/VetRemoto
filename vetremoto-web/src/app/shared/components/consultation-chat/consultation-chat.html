@@ -1,0 +1,56 @@
+<span class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</span>
+
+@if (loading()) {
+  <p class="consultation-chat__loading">Carregando conversa...</p>
+} @else {
+  @if (messages().length === 0) {
+    <app-empty-state icon="chat_bubble_outline" title="Nenhuma mensagem ainda" message="Envie a primeira mensagem abaixo." />
+  } @else {
+    <ul class="consultation-chat__messages">
+      @for (message of messages(); track message.id) {
+        <li class="consultation-chat__message" [class.consultation-chat__message--mine]="isMine(message)">
+          <p class="consultation-chat__body">{{ message.body }}</p>
+          <span class="consultation-chat__time">{{ message.created_at | dateBr: true }}</span>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (attachments().length > 0) {
+    <ul class="consultation-chat__attachments">
+      @for (attachment of attachments(); track attachment.id) {
+        <li>
+          <a [href]="attachment.url" target="_blank" rel="noopener">
+            <i class="ph ph-paperclip" aria-hidden="true"></i>
+            {{ attachment.mime_type }}
+          </a>
+        </li>
+      }
+    </ul>
+  }
+}
+
+<form class="consultation-chat__form" (ngSubmit)="send()">
+  <input
+    class="consultation-chat__input"
+    type="text"
+    name="draftMessage"
+    placeholder="Digite uma mensagem..."
+    [(ngModel)]="draftMessage"
+    [disabled]="sending()"
+  />
+
+  <input #attachmentInput type="file" accept="image/jpeg,image/png,application/pdf" hidden (change)="onFileSelected($event)" />
+  <app-ds-icon-button
+    type="button"
+    icon="paperclip"
+    label="Anexar documento ou imagem"
+    size="m"
+    [disabled]="uploadingAttachment()"
+    (click)="attachmentInput.click()"
+  />
+
+  <app-ds-button type="submit" size="s" iconRight="paper-plane-tilt" [loading]="sending()" [disabled]="sending() || !draftMessage.trim()">
+    Enviar
+  </app-ds-button>
+</form>

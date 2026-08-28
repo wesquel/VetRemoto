@@ -39,6 +39,13 @@ export class MedicalRecordService {
       .pipe(map((res) => res.data));
   }
 
+  /** `GET /medical-records/by-consultation/{id}` — recupera o prontuário depois de um F5 no meio do atendimento. */
+  getByConsultation(consultationId: string): Observable<MedicalRecordResponse> {
+    return this.http
+      .get<ApiResponse<MedicalRecordResponse>>(`${this.baseUrl}/medical-records/by-consultation/${consultationId}`)
+      .pipe(map((res) => res.data));
+  }
+
   listPrescriptions(medicalRecordId: string): Observable<PrescriptionResponse[]> {
     return this.http
       .get<ApiResponse<PrescriptionResponse[]>>(`${this.baseUrl}/medical-records/${medicalRecordId}/prescriptions`)
