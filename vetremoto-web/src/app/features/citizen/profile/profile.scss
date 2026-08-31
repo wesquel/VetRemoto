@@ -2,7 +2,16 @@
 // (`Arquivos - Contexto/Design System/components/core/Card.jsx`).
 
 .profile-card {
-  max-width: 560px;
+  // Sem max-width de propósito: o spec do Card do Design System
+  // (Card.jsx) não define largura nenhuma — o componente só preenche o
+  // pai. O cap fixo em 560px fazia o card ficar preso nesse tamanho em
+  // qualquer viewport, sobrando um vão enorme à direita em telas largas
+  // em vez de acompanhar o container (mesmo bug do ds-table, mas aqui
+  // sem min-width nenhum pra "puxar" a largura de volta). Sem width
+  // explícito também: um <section> em block já usa width: auto, que
+  // preenche o container certo, descontando padding/border sozinho
+  // (diferente de width: 100% em box-sizing: content-box, que soma
+  // padding+border por cima e estoura o container).
   padding: var(--card-pad-l);
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
