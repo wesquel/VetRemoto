@@ -1,0 +1,26 @@
+# Copie este arquivo para `terraform.tfvars` (já no .gitignore) e ajuste o
+# que quiser mudar do padrão — nada aqui é obrigatório, todas as variáveis
+# já têm um valor padrão sensato em variables.tf. Sem senha nenhuma aqui: a
+# senha do banco é gerada automaticamente (random_password em rds.tf) e
+# guardada só no Secrets Manager.
+
+# aws_region  = "us-east-1"
+# environment = "dev"
+
+# db_instance_class = "db.t4g.medium"
+# redis_node_type   = "cache.t4g.small"
+
+# backend_desired_count = 1
+
+# Domínio próprio adicional liberado no CORS, além do CloudFront (que já é
+# liberado automaticamente):
+# extra_cors_allowed_origins = "https://app.vetremoto.com.br"
+
+# Domínio próprio (Route53 + ACM + HTTPS) — em branco (padrão) pula tudo
+# isso, continua em HTTP direto no ALB/domínio padrão do CloudFront. Route53
+# Domains NÃO vende .com.br/.gov.br — registre no Registro.br primeiro, aí
+# preencha aqui e aponte os nameservers (output `route53_nameservers` após o
+# apply) no painel do Registro.br. Ver domain.tf.
+# domain_name        = "vetremoto.com.br"
+# backend_subdomain  = "api"   # -> api.vetremoto.com.br
+# frontend_subdomain = "app"   # -> app.vetremoto.com.br (em branco = domínio raiz)
