@@ -16,6 +16,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -45,7 +47,8 @@ public class AppointmentController {
     @GetMapping
     @PreAuthorize("hasAnyRole('citizen','veterinarian','municipal_admin','platform_admin')")
     @Operation(summary = "Listar atendimentos (escopo depende do papel do ator)")
-    public ResponseEntity<PageResponse<AppointmentResponse>> list(Pageable pageable) {
+    public ResponseEntity<PageResponse<AppointmentResponse>> list(
+            @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         Page<Appointment> page;
         if (SecurityUtils.hasRole("citizen")) {
             page = appointmentService.listForCurrentCitizen(pageable);

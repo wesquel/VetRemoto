@@ -14,6 +14,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -42,7 +44,8 @@ public class UserAdminController {
     @Operation(summary = "Listar usuarios (proprio tenant; platform_admin pode filtrar por tenant_id)",
             security = @SecurityRequirement(name = "bearerAuth"))
     public ResponseEntity<PageResponse<UserAdminResponse>> list(
-            @RequestParam(required = false) UUID tenantId, Pageable pageable) {
+            @RequestParam(required = false) UUID tenantId,
+            @PageableDefault(sort = "fullName", direction = Sort.Direction.ASC) Pageable pageable) {
         Page<UserAdminResponse> page = userAdminService.list(pageable, tenantId);
         return ResponseEntity.ok(PageResponse.from(page));
     }

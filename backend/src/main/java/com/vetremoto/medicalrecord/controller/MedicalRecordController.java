@@ -13,6 +13,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -65,7 +67,8 @@ public class MedicalRecordController {
     @PreAuthorize("hasAnyRole('citizen','veterinarian')")
     @Operation(summary = "Timeline do historico clinico do pet")
     public ResponseEntity<PageResponse<MedicalRecordSummary>> timeline(
-            @PathVariable UUID petId, Pageable pageable) {
+            @PathVariable UUID petId,
+            @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         var page = medicalRecordService.getPetTimeline(petId, pageable).map(MedicalRecordSummary::from);
         return ResponseEntity.ok(PageResponse.from(page));
     }

@@ -16,6 +16,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -56,7 +58,8 @@ public class PetController {
     @GetMapping
     @PreAuthorize("hasRole('citizen')")
     @Operation(summary = "Listar pets do tutor autenticado")
-    public ResponseEntity<PageResponse<PetResponse>> listPets(Pageable pageable) {
+    public ResponseEntity<PageResponse<PetResponse>> listPets(
+            @PageableDefault(sort = "name", direction = Sort.Direction.ASC) Pageable pageable) {
         Page<PetResponse> page = petService.listMyPets(pageable).map(this::toResponse);
         return ResponseEntity.ok(PageResponse.from(page));
     }

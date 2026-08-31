@@ -12,6 +12,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -37,7 +39,8 @@ public class DataSubjectRequestController {
 
     @GetMapping
     @Operation(summary = "Listar solicitacoes (citizen: as proprias; municipal_admin/platform_admin: fila do tenant)")
-    public ResponseEntity<PageResponse<DataSubjectRequestResponse>> list(Pageable pageable) {
+    public ResponseEntity<PageResponse<DataSubjectRequestResponse>> list(
+            @PageableDefault(sort = "createdAt", direction = Sort.Direction.ASC) Pageable pageable) {
         boolean isStaff = SecurityUtils.hasRole("municipal_admin") || SecurityUtils.hasRole("platform_admin");
         var records = isStaff ? service.listForTenantStaff(pageable) : service.listMine(pageable);
         var page = records.map(DataSubjectRequestResponse::from);
