@@ -8,58 +8,168 @@
   width: 100%;
 }
 
+// A tela de login assume o viewport inteiro por conta própria — o mesmo
+// truque de `position: fixed` que já existia só no `.login__ambient` agora
+// cobre o componente inteiro, escapando do fluxo centralizado (e estreito)
+// do AuthLayout sem precisar alterar o layout compartilhado (que o MFA
+// também usa, com sua própria composição bem mais simples).
 .login {
-  position: relative;
-  width: 100%;
-  max-width: 440px;
-  margin: 0 auto;
-  padding: 0 var(--space-6);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  background: var(--surface-page);
+}
+
+// --- Painel de marca (esquerda) -----------------------------------------
+// Resolve o desequilíbrio "muita informação no formulário, nada no fundo":
+// o espaço que antes ficava vazio ao redor do card agora carrega a
+// identidade da marca e o resumo do que a plataforma oferece.
+
+.login__panel {
+  flex: 1.15 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-10);
+  padding: var(--space-10) clamp(var(--space-8), 6vw, 88px);
+  background:
+    radial-gradient(90% 60% at 15% 0%, rgb(255 255 255 / 0.06) 0%, transparent 55%),
+    linear-gradient(165deg, var(--teal-800) 0%, var(--surface-inverse) 65%);
+  color: #fff;
+  overflow: hidden;
+}
+
+.login__panel-brand {
+  flex: none;
+}
+
+.login__panel-copy {
+  max-width: 46ch;
+}
+
+.login__panel-headline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.6vw, var(--text-display-m-size));
+  line-height: var(--text-display-m-lh);
+  letter-spacing: var(--text-display-m-track);
+  font-weight: var(--weight-semibold);
+  color: #fff;
+}
+
+.login__panel-subtitle {
+  margin: var(--space-5) 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-l-size);
+  line-height: 1.6;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.login__features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 42ch;
+}
+
+.login__feature {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+
+  i {
+    flex: none;
+    margin-top: 2px;
+    font-size: 22px;
+    color: var(--teal-300);
+  }
+}
+
+.login__feature-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-m-size);
+  font-weight: var(--weight-semibold);
+  color: #fff;
+}
+
+.login__feature-text {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  line-height: var(--text-body-s-lh);
+  color: rgb(255 255 255 / 0.64);
+}
+
+// --- Painel do formulário (direita) -------------------------------------
+
+.login__form-panel {
+  flex: 1 1 0;
+  min-width: 400px;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: var(--space-8) var(--space-8);
   box-sizing: border-box;
 }
 
-// Radial teal tint atrás do frame, cobrindo o viewport inteiro (o mesmo
-// padrão descrito nas guidelines em "Backgrounds"). `position: fixed` faz
-// a camada escapar do fluxo centralizado do AuthLayout sem precisar alterá-lo.
-.login__ambient {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(120% 60% at 50% -10%, var(--teal-50) 0%, transparent 60%),
-    var(--surface-page);
+.login__mobile-brand {
+  display: none;
 }
 
 .login__card {
   display: flex;
   flex-direction: column;
-  background: var(--surface-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-2);
-  padding: var(--space-10) var(--card-pad-l);
+  width: 100%;
+  max-width: 360px;
   box-sizing: border-box;
+}
+
+// Link "Voltar" — variante ghost/size s do Button do Design System
+// (Button.jsx: transparent, sem borda, --text-brand, hover --action-ghost-hover).
+// Único jeito de sair do login pra landing page a partir do painel branco;
+// o painel de marca (só visível ≥900px) já tem esse caminho pela logo.
+.login__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  height: var(--control-height-s);
+  padding: 0 var(--control-pad-x-s);
+  margin: 0 calc(var(--control-pad-x-s) * -1) var(--space-6);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-brand);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transition: var(--transition-control);
+
+  i {
+    font-size: 15px;
+  }
+
+  &:hover {
+    background: var(--action-ghost-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
 }
 
 .login__header {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: var(--space-4);
-}
-
-.login__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: var(--radius-pill);
-  background: var(--surface-brand-subtle);
-  color: var(--text-brand);
-  font-size: 21px;
+  gap: var(--space-3);
 }
 
 .login__title {
@@ -299,10 +409,8 @@
 .login__footer {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-3);
   margin-top: var(--space-9);
-  text-align: center;
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-size: var(--text-body-s-size);
@@ -315,14 +423,31 @@
 }
 
 // --- Responsivo ------------------------------------------------------------
-
-@media (max-width: 480px) {
-  .login {
-    padding: 0 var(--space-5);
+// Abaixo de 900px (mesmo corte usado no resto do app, ver AppLayout) o
+// painel de marca sai de cena — não cabe ao lado de um formulário legível
+// numa tela de celular — e a marca pequena volta a aparecer no topo do
+// formulário, papel que era do <app-brand-mark> do AuthLayout antes deste
+// componente passar a cobrir o viewport inteiro por conta própria.
+@media (max-width: 900px) {
+  .login__panel {
+    display: none;
   }
 
-  .login__card {
-    padding: var(--space-8) var(--space-6);
+  .login__form-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .login__mobile-brand {
+    display: inline-flex;
+    margin-bottom: var(--space-8);
+  }
+}
+
+@media (max-width: 480px) {
+  .login__form-panel {
+    padding: var(--space-8) var(--space-5);
   }
 
   .login__form {

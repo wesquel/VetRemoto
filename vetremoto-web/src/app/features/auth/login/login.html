@@ -1,9 +1,52 @@
 <div class="login">
-  <div class="login__ambient" aria-hidden="true"></div>
+  <aside class="login__panel">
+    <app-brand-mark class="login__panel-brand" [large]="true" [inverted]="true" />
 
-  <div class="login__card">
+    <div class="login__panel-copy">
+      <p class="login__panel-headline">
+        Atendimento veterinário para toda a rede municipal, num só lugar.
+      </p>
+      <p class="login__panel-subtitle">
+        Conecte cidadãos, veterinários e a gestão da prefeitura numa plataforma só — do
+        agendamento ao prontuário.
+      </p>
+    </div>
+
+    <ul class="login__features">
+      <li class="login__feature">
+        <i class="ph ph-video-camera" aria-hidden="true"></i>
+        <div>
+          <p class="login__feature-title">Teleconsulta por vídeo</p>
+          <p class="login__feature-text">Atendimento remoto com veterinários credenciados pelo município.</p>
+        </div>
+      </li>
+      <li class="login__feature">
+        <i class="ph ph-notebook" aria-hidden="true"></i>
+        <div>
+          <p class="login__feature-title">Prontuário digital</p>
+          <p class="login__feature-text">Histórico completo de cada pet, acessível a qualquer momento.</p>
+        </div>
+      </li>
+      <li class="login__feature">
+        <i class="ph ph-shield-check" aria-hidden="true"></i>
+        <div>
+          <p class="login__feature-title">Conforme a LGPD</p>
+          <p class="login__feature-text">Dados protegidos com padrões de segurança e privacidade.</p>
+        </div>
+      </li>
+    </ul>
+  </aside>
+
+  <div class="login__form-panel">
+    <div class="login__card">
+    <app-brand-mark class="login__mobile-brand" />
+
+    <a routerLink="/" class="login__back">
+      <i class="ph ph-arrow-left" aria-hidden="true"></i>
+      <span>Voltar</span>
+    </a>
+
     <header class="login__header">
-      <span class="login__badge" aria-hidden="true"><i class="ph ph-stethoscope"></i></span>
       <h1 class="login__title">Entrar na plataforma</h1>
       <p class="login__subtitle">
         Acesse o atendimento veterinário remoto do seu município.
@@ -128,5 +171,6 @@
       <i class="ph ph-shield-check" aria-hidden="true"></i>
       <span>Conexão segura. Seus dados são protegidos conforme a LGPD.</span>
     </footer>
+    </div>
   </div>
 </div>

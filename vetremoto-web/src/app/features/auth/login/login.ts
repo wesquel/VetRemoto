@@ -1,12 +1,13 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AuthStore } from '../../../core/store/auth.store';
 import { resolveRoleHomeRoute } from '../../../core/auth/role-routes';
 import { ErrorResponse } from '../../../shared/models/api-response.model';
 import { LoginResponse, UserRole } from '../../../shared/models/auth.model';
+import { BrandMark } from '../../../shared/components/brand-mark/brand-mark';
 
 /**
  * `POST /auth/login`. `tenant_slug` é opcional (staff de escopo global como
@@ -15,7 +16,7 @@ import { LoginResponse, UserRole } from '../../../shared/models/auth.model';
  * redirecionando pra tela de desafio (`/auth/mfa`).
  */
 @Component({
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, BrandMark],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html',
