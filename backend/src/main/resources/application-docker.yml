@@ -1,0 +1,54 @@
+# ============================================================
+# VetRemoto — Perfil DOCKER (docker-compose local, stack completa)
+#
+# Mesma base do perfil `dev`, so trocando `localhost` pelos nomes de
+# servico do docker-compose.yml (`postgres`/`redis`) — dentro de um
+# container, `localhost` aponta pro proprio container, nao pros vizinhos.
+# ============================================================
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/vetremoto_dev
+    username: postgres
+    password: admim
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: VetRemotoHikariPool
+
+  data:
+    redis:
+      host: redis
+      port: 6379
+
+  jpa:
+    properties:
+      hibernate:
+        format_sql: false
+        show_sql: false
+
+vetremoto:
+  security:
+    jwt:
+      access-token-expiration-seconds: 900
+      refresh-token-expiration-seconds: 604800
+  tenant:
+    header: X-Tenant-ID
+  # O nginx do container do frontend faz proxy de /api pro backend no mesmo
+  # origin (ver vetremoto-web/nginx.conf) — CORS so entra em cena se algo
+  # chamar o backend diretamente pela porta exposta, por isso ainda libera
+  # localhost pra depuracao manual.
+  cors:
+    allowed-origins: http://localhost:4200,http://localhost:8081
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    com.vetremoto: INFO
