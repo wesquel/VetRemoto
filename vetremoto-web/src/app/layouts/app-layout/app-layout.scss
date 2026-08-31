@@ -42,6 +42,27 @@
   background: var(--surface-inverse);
   box-shadow: none;
   border: none;
+
+  // O Material projeta o conteúdo do <mat-sidenav> dentro de um wrapper
+  // interno próprio (.mat-drawer-inner-container), que só tem height:100%
+  // — não é flex. O `display:flex` acima fica no host de fora, então não
+  // chega a valer pro conteúdo de verdade (marca/nav/rodapé), e o
+  // `margin-top: auto` do rodapé (mais abaixo) não tinha em que se apoiar:
+  // ele ficava colado embaixo do último item do menu, sobrando um vão
+  // enorme e sem uso no resto da altura do sidenav. Repete o flex-column
+  // aqui dentro pra valer.
+  // `overflow: hidden` porque o conteúdo do menu não deve rolar sozinho —
+  // o Material usa `overflow: auto` por padrão nesse wrapper, e a soma de
+  // gap+padding do flex-column acima sobra uns pixels por arredondamento
+  // sub-pixel (comum em layout flex com várias medidas em cascata), o
+  // suficiente pra aparecer uma barra de rolagem mesmo com o conteúdo
+  // cabendo à vontade em todos os perfis testados.
+  ::ng-deep > .mat-drawer-inner-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
 }
 
 .app-layout__brand {
