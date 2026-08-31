@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,7 +26,8 @@ public class NotificationController {
 
     @GetMapping
     @Operation(summary = "Listar minhas notificacoes")
-    public ResponseEntity<PageResponse<NotificationResponse>> list(Pageable pageable) {
+    public ResponseEntity<PageResponse<NotificationResponse>> list(
+            @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         var page = notificationService.listMine(pageable).map(NotificationResponse::from);
         return ResponseEntity.ok(PageResponse.from(page));
     }
