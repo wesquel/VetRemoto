@@ -39,6 +39,7 @@
   gap: var(--gap-default);
 
   h2 {
+    min-width: 0;
     margin: 0;
     font-family: var(--font-display);
     font-size: var(--text-title-s-size);
@@ -114,6 +115,20 @@
   line-height: var(--text-title-m-lh);
   font-weight: var(--weight-semibold);
   color: var(--text-strong);
+}
+
+.appointment-detail__attachment-upload {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.appointment-detail__hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
 }
 
 .appointment-detail__attachments {

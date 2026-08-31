@@ -78,5 +78,34 @@
         }
       </ul>
     }
+
+    @if (canUploadAttachments()) {
+      <div class="appointment-detail__attachment-upload">
+        <input
+          #attachmentsInput
+          type="file"
+          accept="image/jpeg,image/png,application/pdf"
+          multiple
+          hidden
+          (change)="uploadAttachments($event)"
+        />
+        <app-ds-button
+          variant="secondary"
+          size="s"
+          type="button"
+          iconLeft="paperclip"
+          [loading]="uploadingAttachment()"
+          [disabled]="uploadingAttachment()"
+          (click)="attachmentsInput.click()"
+        >
+          @if (uploadingAttachment()) {
+            Enviando...
+          } @else {
+            Anexar documento ou imagem
+          }
+        </app-ds-button>
+        <p class="appointment-detail__hint">JPEG, PNG ou PDF, até 5MB cada.</p>
+      </div>
+    }
   }
 }

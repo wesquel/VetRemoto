@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subscription, switchMap, timer } from 'rxjs';
+import { forkJoin, of, Subscription, switchMap, timer } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
@@ -64,7 +65,13 @@ export class AppointmentDetail implements OnDestroy {
   protected readonly loading = signal(true);
   protected readonly cancelling = signal(false);
   protected readonly notFound = signal(false);
+  protected readonly uploadingAttachment = signal(false);
   protected readonly statusMessages = STATUS_MESSAGES;
+
+  protected readonly canUploadAttachments = computed(() => {
+    const appointment = this.appointment();
+    return !!appointment && !TERMINAL_STATUSES.includes(appointment.status);
+  });
 
   protected readonly showEmergencyBanner = computed(() => {
     const appointment = this.appointment();
@@ -119,6 +126,35 @@ export class AppointmentDetail implements OnDestroy {
           },
         });
       });
+  }
+
+  protected uploadAttachments(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    const appointment = this.appointment();
+    if (files.length === 0 || !appointment) {
+      return;
+    }
+
+    this.uploadingAttachment.set(true);
+    const uploads = files.map((file) =>
+      this.appointmentService.uploadAttachment(appointment.id, file).pipe(catchError(() => of(null))),
+    );
+
+    forkJoin(uploads).subscribe((results) => {
+      this.uploadingAttachment.set(false);
+      const uploaded = results.filter((result) => result !== null);
+      if (uploaded.length > 0) {
+        this.attachments.update((current) => [...current, ...uploaded]);
+      }
+      const failures = results.length - uploaded.length;
+      if (failures > 0) {
+        this.snackBar.open(`${failures} de ${files.length} anexo(s) não puderam ser enviados. Tente novamente.`, 'Fechar', {
+          duration: 5000,
+        });
+      }
+    });
   }
 
   private startPolling(id: string): void {

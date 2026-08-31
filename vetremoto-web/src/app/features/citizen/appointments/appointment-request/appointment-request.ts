@@ -3,6 +3,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { PageHeader } from '../../../../shared/components/page-header/page-header';
 import { PetService } from '../../pets/pet.service';
 import { AppointmentService } from '../appointment.service';
@@ -125,8 +127,9 @@ export class AppointmentRequest {
 
   /**
    * O atendimento já foi criado nesse ponto — falha ao enviar um anexo não deve
-   * travar a navegação, só avisar. Envio sequencial (não `forkJoin`) pra não perder
-   * os anexos que deram certo se um deles falhar.
+   * travar a navegação, só avisar. Cada upload captura o próprio erro (`catchError`)
+   * antes do `forkJoin`, pra um anexo que falhe não cancelar os outros nem impedir
+   * a navegação final.
    */
   private uploadAttachmentsThenNavigate(appointmentId: string): void {
     const files = this.attachments();
@@ -136,10 +139,16 @@ export class AppointmentRequest {
       return;
     }
 
-    let failures = 0;
-    let remaining = files.length;
-    const finish = () => {
+    const uploads = files.map((file) =>
+      this.appointmentService.uploadAttachment(appointmentId, file).pipe(
+        map(() => true),
+        catchError(() => of(false)),
+      ),
+    );
+
+    forkJoin(uploads).subscribe((results) => {
       this.saving.set(false);
+      const failures = results.filter((succeeded) => !succeeded).length;
       if (failures > 0) {
         this.snackBar.open(
           `${failures} de ${files.length} anexo(s) não puderam ser enviados. Você pode tentar novamente na tela do atendimento.`,
@@ -148,25 +157,7 @@ export class AppointmentRequest {
         );
       }
       this.router.navigate(['/cidadao/atendimentos', appointmentId]);
-    };
-
-    for (const file of files) {
-      this.appointmentService.uploadAttachment(appointmentId, file).subscribe({
-        next: () => {
-          remaining -= 1;
-          if (remaining === 0) {
-            finish();
-          }
-        },
-        error: () => {
-          failures += 1;
-          remaining -= 1;
-          if (remaining === 0) {
-            finish();
-          }
-        },
-      });
-    }
+    });
   }
 
   private showError(error: unknown): void {
