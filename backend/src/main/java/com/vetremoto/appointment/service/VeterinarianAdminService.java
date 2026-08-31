@@ -21,11 +21,14 @@ import com.vetremoto.shared.security.SecurityUtils;
 import com.vetremoto.shared.tenant.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -83,10 +86,35 @@ public class VeterinarianAdminService {
         return veterinarianRepository.save(vet);
     }
 
-    /** RLS ja restringe `veterinarians`/`users` ao tenant do admin autenticado. */
+    /**
+     * RLS ja restringe `veterinarians`/`users` ao tenant do admin autenticado.
+     *
+     * <p>{@code Veterinarian} nao tem "fullName" nem "status" como propriedade JPA
+     * propria — os dois mostrados em {@code VeterinarianAdminResponse} vem do
+     * {@code User} associado (FK crua {@code userId}, sem associacao mapeada;
+     * {@code status} aqui e o status da CONTA — active/inactive/suspended — nao
+     * confundir com {@code Veterinarian.availabilityStatus}, que e outro campo e
+     * nao aparece na coluna "Status" da tela). Em vez de forcar o frontend a
+     * conhecer esses detalhes de schema, o {@code Sort} recebido e traduzido aqui
+     * antes de chegar ao repositorio.</p>
+     */
     @Transactional(readOnly = true)
     public Page<Veterinarian> listForTenant(Pageable pageable) {
-        return veterinarianRepository.findAll(pageable);
+        return veterinarianRepository.findAllWithUserJoin(remapSort(pageable));
+    }
+
+    private static Pageable remapSort(Pageable pageable) {
+        if (pageable.getSort().isUnsorted()) {
+            return pageable;
+        }
+        List<Sort.Order> orders = pageable.getSort().stream()
+                .map(order -> switch (order.getProperty()) {
+                    case "fullName" -> order.withProperty("u.fullName");
+                    case "status" -> order.withProperty("u.status");
+                    default -> order;
+                })
+                .toList();
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
     }
 
     @Transactional(readOnly = true)
