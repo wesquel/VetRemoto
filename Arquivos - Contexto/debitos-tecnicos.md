@@ -7,95 +7,380 @@
 
 ---
 
+## Infraestrutura (Terraform/AWS)
+
+> `infra/` — provisiona a infra da Fase 6.3 do roadmap backend (RDS, ElastiCache, ECS
+> Fargate + ALB, S3 + CloudFront, Route53/ACM opt-in). Nada aplicado ainda — só os arquivos
+> existem no repositório.
+
+### A. Sem auto-scaling no serviço ECS do backend
+
+**Encontrado em:** 2026-08-29, ao montar `infra/ecs.tf`.
+
+**Comportamento:** `aws_ecs_service.backend` usa `desired_count = var.backend_desired_count`,
+um número fixo (padrão 1) — não existe `aws_appautoscaling_target`/`aws_appautoscaling_policy`
+nenhum. O roadmap backend fala em "1-2 tasks" (Fase 6.3), mas hoje isso é só o valor manual
+da variável; sob carga real, o serviço não sobe uma segunda task sozinho.
+
+**Ação sugerida:** antes de expor a um público real, adicionar target tracking por CPU (ex.:
+manter ~60-70% de uso médio, min=1/max=2-3 tasks) via `aws_appautoscaling_target` +
+`aws_appautoscaling_policy` apontando pro `aws_ecs_service.backend`. Avisar se quiserem que
+eu prepare isso.
+
+---
+
+### B. Sem WAF na frente do ALB/CloudFront
+
+**Encontrado em:** 2026-08-29, ao montar a infra Terraform.
+
+**Comportamento:** nenhuma proteção de aplicação web (SQLi, XSS, rate limiting por IP em
+nível de borda, bloqueio de bots) na frente do `aws_lb.main` nem do
+`aws_cloudfront_distribution.frontend` — só o rate limiting em nível de aplicação
+(`RateLimitFilter`, já implementado no backend) protege hoje. Isso é uma superfície pública
+de um serviço governamental (prefeituras), o que costuma ser alvo mais comum que uma API
+qualquer.
+
+**Ação sugerida:** considerar `aws_wafv2_web_acl` (managed rule groups da AWS —
+`AWSManagedRulesCommonRuleSet`, `AWSManagedRulesKnownBadInputsRuleSet` são um bom ponto de
+partida) associado ao ALB e/ou ao CloudFront, antes de qualquer exposição a público real
+(não necessário pra ambiente de teste/homologação fechado). Tem custo recorrente por Web ACL
++ por regra + por requisição avaliada — vale considerar junto da decisão de quando expor de
+verdade. Avisar se quiserem que eu prepare isso.
+
+---
+
 ## Backend
 
-### 1. `GET /appointments?sort=<campo>` retorna `500` com nome de campo snake_case
+### 1. Vídeo real da teleconsulta depende de Fase 6 (Chime SDK ou equivalente) — fora de escopo até lá
 
-**Encontrado em:** 2026-08-26, verificação manual via curl durante a Fase 4A do frontend
-(tela de histórico de atendimentos).
+**Encontrado em:** 2026-08-26. **Atualizado em:** 2026-08-28 — a parte de **chat** deste
+item já foi resolvida (ver "Resolvidos"): `GET /consultations/by-appointment/{appointmentId}`
+existe e é acessível a `citizen`, e `AppointmentDetail` mostra o `ConsultationChat` de
+verdade quando `status=in_progress`. Só o **vídeo** continua sendo stub local — depende de
+infraestrutura de terceiros (Chime SDK ou equivalente), então fica propositalmente fora de
+qualquer rodada "sem AWS/terceiros".
 
-**Comportamento:**
-- `GET /api/v1/appointments?sort=created_at,desc` → `500 Internal Server Error`
-  (`{"error":"Internal Server Error","message":"Erro interno. Contate o suporte."}`)
-- `GET /api/v1/appointments?sort=createdAt,desc` (camelCase, nome real da propriedade
-  Java) → `200 OK`, funciona normalmente.
-
-**Causa provável:** o `Pageable`/`Sort` do Spring Data resolve o parâmetro `sort` contra
-o nome da propriedade da entidade JPA (camelCase) — não passa pela mesma configuração
-`jackson.property-naming-strategy: SNAKE_CASE` que serializa o corpo da resposta. Como
-toda a "Regra de Ouro" da API documentada no roadmap-frontend.md diz "todos os campos são
-snake_case", é natural (e vai acontecer) que um cliente HTTP — frontend ou qualquer
-integração futura — mande `sort=created_at,desc` esperando que funcione como todo o resto
-da API, e receba um `500` sem nenhuma pista do que deu errado.
-
-**Impacto atual:** contido, não eliminado — `PetList`, `AppointmentList`, `InvoiceList`,
-`VeterinarianList` e os dois `UserList` já implementam "ordenar por coluna" e mandam `sort`
-sempre em **camelCase** (nome da propriedade Java: `createdAt`, `dueDate`, `fullName` etc.),
-seguindo a mitigação sugerida abaixo — nenhuma dessas telas aciona o `500`. O risco
-remanescente é qualquer cliente futuro (nova tela, integração externa) que assuma a "Regra
-de Ouro" snake_case também vale para `sort` e tome o `500` de surpresa; a causa raiz no
-backend continua sem correção.
-
-**Correção sugerida (backend):**
-- Capturar `PropertyReferenceException` (ou o que o Spring Data lança ao não achar a
-  propriedade) no `GlobalExceptionHandler` e devolver `400` com uma mensagem clara
-  ("Campo de ordenação inválido: {campo}"), em vez de vazar como `500` genérico; e/ou
-- Fornecer um `PageableHandlerMethodArgumentResolverCustomizer` (ou resolver próprio) que
-  traduza `snake_case` → propriedade Java antes de resolver o `Sort`, para manter a
-  consistência de que "tudo na API é snake_case" valer também para `sort`.
-- Provavelmente afeta **todo** endpoint paginado (`GET /pets`, `/notifications`,
-  `/tenants/{id}/invoices` etc.), não só `/appointments` — vale testar os outros quando for
-  mexer nisso.
-
----
-
-### 2. Sem endpoint de teleconsulta acessível ao cidadão
-
-**Encontrado em:** 2026-08-26, ao planejar a tela de "consulta em andamento" da Fase 4A.
-
-**Comportamento:** `ConsultationController` (`POST /consultations/{appointmentId}/start` e
-`/end`) é `@PreAuthorize("hasRole('veterinarian')")` — não existe nenhum `GET` ou outro
-endpoint que o cidadão possa chamar para obter `join_url`/`session_token` do atendimento em
-que ele é o tutor.
-
-**Impacto atual:** a tela `AppointmentDetail` do cidadão, quando `status=in_progress`, só
-mostra uma mensagem estática ("sua consulta está em andamento com o veterinário") — não há
-como implementar um shell de chat/vídeo funcional (nem como stub local) do lado do cidadão,
-porque não existe contrato de API para isso.
-
-**Ação sugerida:** quando a Fase 6 do backend trouxer vídeo real (Chime SDK ou
-equivalente), avaliar se é necessário um endpoint tipo `GET /consultations/by-appointment/
-{appointmentId}` (ou incluir `join_url`/`session_token` diretamente no
-`AppointmentResponse` quando `status=in_progress`) para o cidadão conseguir entrar na
-sessão. Sem isso, a Fase 4A do frontend permanece com uma tela de "aguarde" sem função real
-mesmo depois que o vídeo do lado do veterinário estiver pronto.
-
----
-
-## Frontend
-
-### 3. `photo_url` em dev nunca é uma URL renderizável pelo navegador
-
-**Encontrado em:** 2026-08-26, ao construir `PetList`/`PetForm` (Fase 4A).
-
-**Comportamento:** `LocalFileStorageService` (stub local, sem S3/CloudFront até a Fase 6
-do backend) gera `photo_url` no formato `local-dev://{tenant}/pet/{id}/{arquivo}.jpg?
-expires=...` — um esquema de URI que não existe de verdade, então `<img src="local-dev://
-...">` nunca carrega em nenhum navegador.
-
-**Mitigação já aplicada:** o componente `PetAvatar`
-(`shared/components/pet-avatar/`) tenta carregar a imagem e cai para um ícone de fallback
-no evento `(error)`, então a UI não fica com ícone de imagem quebrada. Isso já funciona sem
-nenhuma mudança de código quando a Fase 6 do backend trouxer uma URL assinada real (S3),
-mas **até lá, nenhuma foto de pet aparece de fato em ambiente local/dev** — é esperado, não
-é bug do frontend.
-
-**Ação sugerida:** nenhuma agora. Só reconfirmar visualmente que fotos aparecem de verdade
-assim que o backend trocar `LocalFileStorageService` por um `S3FileStorageService` real.
+**Atualizado em:** 2026-08-29 — a permissão IAM (`chime-sdk-meetings:CreateMeeting`/
+`CreateAttendee`/etc., ver `infra/iam.tf`) já está preparada na role da task ECS, mas isso é
+só a permissão de infraestrutura; o código de aplicação (`LocalVideoSessionService`
+continua sendo o único `VideoSessionService` existente, confirmado — nenhuma integração
+Chime real) e o frontend (WebRTC via `amazon-chime-sdk-js`) ainda não foram escritos.
+Nenhuma ação necessária agora, item continua aberto.
 
 ---
 
 ## Resolvidos
+
+### Colunas de tabela (`mat-table`) não preenchiam a largura do card — coluna de ação com vão vazio enorme
+
+**Encontrado em:** 2026-08-30, reportado pelo usuário com screenshot da tela de Planos —
+o card tinha um tamanho visível, mas as colunas paravam bem antes da borda direita.
+
+**Causa raiz:** o Material dá `flex: 1` igual pra TODA célula por padrão — inclusive uma
+coluna "actions" que só tem um ícone de editar, que então recebia a mesma largura que
+"Nome"/"Preço base", deixando um vão vazio enorme entre o conteúdo e o ícone sempre que o
+card era mais largo que a soma do conteúdo natural das colunas. Sistêmico: o mesmo bloco
+`.ds-table`/`.ds-table-wrap` estava copiado e colado em **11 telas diferentes**
+(`PlanList`, `InvoiceList`, `TenantList`, `VeterinarianList`, ambos `UserList`,
+`AuditLogList`, `LgpdQueue`, `TenantBilling`, `AppointmentList`, `PetList`), então qualquer
+uma com coluna de ação tinha o mesmo problema.
+
+**Correção aplicada:** extraído um mixin Sass único (`src/styles/ds-table.scss`,
+`@mixin ds-table($min-width, $row-height, $clickable)`) — as 11 telas passaram a `@include`
+ele em vez de duplicar o CSS, com `stylePreprocessorOptions.includePaths` novo no
+`angular.json` pra não precisar de caminho relativo (`@use 'ds-table' as *;` funciona de
+qualquer profundidade). O mixin ganhou uma classe utilitária `.ds-table__col--narrow`
+(`flex: 0 0 auto`) aplicada nas 5 colunas de ação que existiam (`PlanList`, `TenantList`,
+`LgpdQueue`, `TenantBilling`, `PetList`) — devolve o espaço sobrando pras colunas de texto
+em vez de dividir igualmente com uma coluna que só tem um ícone.
+
+**Verificado:** `ng build` limpo; `ng test --watch=false` — 209/209 (as 4 falhas na primeira
+rodada eram o padrão de timeout por concorrência já documentado neste log — confirmado
+reproduzindo os mesmos testes isolados, sem nenhum `ng serve` concorrente, e todos passaram).
+Verificado visualmente com Playwright: Planos (a tela reportada), Municípios e Usuários —
+ícone de ação agora encosta no conteúdo, sem vão vazio.
+
+---
+
+### `photo_url` em dev nunca era uma URL renderizável pelo navegador (`net::ERR_UNKNOWN_URL_SCHEME`)
+
+**Encontrado em:** 2026-08-26, ao construir `PetList`/`PetForm` (Fase 4A). **Resolvido em:**
+2026-08-30, a pedido do usuário depois de reproduzir o erro ao vivo (`net::
+ERR_UNKNOWN_URL_SCHEME` no console, exatamente pela foto do pet "Bilu").
+
+**Comportamento original:** `LocalFileStorageService.generateSignedUrl` fabricava um
+esquema fake (`local-dev://{key}?expires=...`) que nenhum navegador sabe carregar — não
+existia nenhum endpoint servindo esse caminho de verdade. O plano documentado aqui era só
+esperar a Fase 6 (S3 real), mas isso é resolvível localmente sem AWS nenhum: só faltava um
+endpoint de verdade servindo os arquivos que já são gravados em disco.
+
+**Correção aplicada:** `LocalFileStorageService.generateSignedUrl` agora devolve uma URL
+HTTP de verdade (`/api/v1/files/{key}?expires=...&sig=...`), servida por um novo
+`LocalFileController`. Autorização é só a própria URL — sem JWT, de propósito (`<img src>`/
+`<a href>` não mandam header `Authorization`, a mesma razão pela qual uma URL pré-assinada
+do S3 real também não exige sessão): `LocalFileSigningService` assina com HMAC-SHA256
+(chave gerada uma vez em memória na subida do processo, mesmo padrão do par RSA do
+`JwtConfig`) e expira em 15 min, igual o TTL que já existia no texto da URL fake. O
+controller ainda normaliza+confere que o caminho resolvido continua dentro do diretório de
+upload antes de ler (defesa em profundidade contra path traversal, mesmo a chave já sendo
+gerada só com UUID/tipo/extensão).
+
+A origem da URL (`http://localhost:8080` etc.) é detectada a partir da requisição HTTP atual
+(`ServletUriComponentsBuilder`) — funciona tanto acessando o backend direto quanto atrás do
+proxy do nginx no docker-compose (que repassa o header `Host` original). Só cai para uma
+origem configurável (`vetremoto.storage.local.base-url`) quando não há requisição ativa —
+caso do `AuditExportWorker`, que roda numa thread `@Async`.
+
+**Verificado ao vivo:** instância própria em porta separada — upload de foto real, `GET` na
+URL devolvida **sem nenhum header de autenticação** (simulando `<img src>`) devolve `200`
+com `Content-Type: image/jpeg` e bytes idênticos ao arquivo original; assinatura adulterada
+devolve `403`; tentativa de path traversal é barrada. `mvn test` — 113/113. Nenhuma mudança
+de frontend necessária — `PetAvatar` já consumia `photo_url` como uma URL comum.
+
+---
+
+### Faltava Dockerfile, docker-compose, pipeline CI e CRUD de município — últimos itens 100% locais do roadmap
+
+**Fechado em:** 2026-08-28, a pedido explícito do usuário após confirmar que o resto do
+roadmap backend/frontend restante depende de integração AWS/terceiros — estes 3 itens não.
+
+**1. `backend/Dockerfile`** (multi-stage: `eclipse-temurin:25-jdk-alpine` build +
+`eclipse-temurin:25-jre-alpine` runtime, usuário não-root) e Maven Wrapper (`./mvnw`, item
+explícito da Fase 6.1 do roadmap, não existia). **`vetremoto-web/Dockerfile`** (multi-stage:
+`node:24-alpine` build + `nginx:1.27-alpine` runtime) + `nginx.conf` fazendo proxy de `/api/`
+pro backend no mesmo origin (evita CORS no ambiente containerizado — `environment.ts` do
+build "production" já esperava `/api/v1` relativo, então bateu certo sem mudar nada ali).
+
+**2. `docker-compose.yml`** (raiz do repo) — Postgres + Redis + backend + frontend, portas
+parametrizadas via env var (`POSTGRES_PORT`, `REDIS_PORT`, `BACKEND_PORT`, `FRONTEND_PORT`,
+default nas portas padrão) pra não colidir com containers/dev-server já rodando. Novo perfil
+Spring `application-docker.yml` (mesma base do `dev`, só trocando `localhost` pelos nomes de
+serviço do compose) — o perfil `dev` não dava pra reusar direto porque tem
+`jdbc:postgresql://localhost:5432/...` hardcoded, que dentro de um container aponta pro
+próprio container, não pro vizinho. `DevDataSeeder` passou a rodar também no perfil `docker`
+(`@Profile({"dev", "docker"})`) pra a stack subir com dados de demonstração sem passo manual.
+
+**Verificado ao vivo:** `docker compose build` (as duas imagens buildam limpo) +
+`docker compose up` com portas isoladas (não tocou nos containers/porta 8080 que o usuário já
+tinha rodando) — confirmado saúde dos 4 serviços, `GET /` do frontend 200, login via
+`POST /api/v1/auth/login` funcionando através do proxy do nginx (sem CORS, mesma origem), a
+partir de um banco **completamente vazio** (todas as migrations, V1→V18, rodaram do zero sem
+erro). Stack derrubada e limpa (`docker compose down -v`) depois de confirmar.
+
+**3. `.github/workflows/ci.yml`** — build+test do backend (`./mvnw test`, Testcontainers
+funciona nos runners hospedados do GitHub, que já vêm com Docker), build+test do frontend,
+`actions/dependency-review-action` (nativo do GitHub, sem chave/serviço externo) e `npm audit`
+em PRs, e uma checagem de que as duas imagens Docker buildam. **Sem** estágio de deploy
+(ECR/ECS) — precisa de credenciais/infra que ainda não existem, fica pra quando a fase AWS
+começar de verdade. **Sem** SAST Java (SpotBugs): testado ao vivo contra este código —
+`com.github.spotbugs:spotbugs-maven-plugin:4.9.3.0` (a mais recente disponível) não consegue
+nem ler o bytecode do Java 25 (`IllegalArgumentException: Unsupported class file major
+version 69`) — ferramenta ainda não suporta esta versão do JDK, revisitar quando suportar.
+
+**4. CRUD de município (`tenants`)** — o roadmap frontend descrevia isso como "explicitamente
+adiado", não como limitação técnica; `platform_admin` só conseguia *listar* municípios,
+criar/editar exigia inserir direto no banco. Novo `TenantService` (backend) +
+`POST`/`PATCH /api/v1/tenants/{id}` (`TenantController`, já existia só o `GET`) — `slug`
+só existe em `CreateTenantRequest` (imutável depois de criado, é usado na resolução de
+login) e a checagem de duplicata espelha `uq_tenants_slug` com um `409` limpo em vez do erro
+cru do Postgres. Frontend: `TenantList` + `TenantFormDialog` (`/plataforma/municipios`, novo
+item de menu), mesmo padrão de `PlanList`/`PlanFormDialog` já usado no resto do admin de
+plataforma.
+
+**Verificado:** `mvn test` — 113/113 (7 novos testes de `TenantService`, incluindo a
+regra de slug duplicado e a imutabilidade do slug em edição); `ng build` limpo, `ng test` —
+209/209; testado ao vivo numa instância própria (porta separada, sem tocar a sessão do
+usuário): criar município, editar status, tentar slug duplicado (`409`) e acesso negado pra
+um papel que não é `platform_admin` (`403`) — todos com o comportamento esperado, dados de
+teste limpos do banco depois.
+
+---
+
+### `VeterinarianList` ordenava por colunas que não existiam no backend — `sort=fullName`/`sort=status` falhava silenciosamente
+
+**Encontrado e corrigido em:** 2026-08-28, 5ª rodada de auditoria pré-AWS, ao verificar ao
+vivo (curl contra uma instância própria, não só leitura de código) o comportamento dos
+`mat-sort-header` adicionados a `VeterinarianList` num round anterior.
+
+**Comportamento:** `Veterinarian` (entidade JPA paginada por
+`VeterinarianAdminService.listForTenant`) não tem propriedade `fullName` nem `status` —
+"fullName" mora em `User` (FK crua `userId`, sem associação JPA mapeada) e o campo próprio
+de `Veterinarian` é `availabilityStatus`, não `status` (que também é da `User`, é o status da
+CONTA — active/inactive — não confundir com disponibilidade). Clicar "Nome" ou "Status" na
+tela mandava `sort=fullName,asc`/`sort=status,asc`, que o Spring Data não conseguia resolver
+— a coluna simplesmente não reordenava nada, sem nenhum aviso visível ao usuário.
+
+**Correção aplicada:** novo `VeterinarianRepository.findAllWithUserJoin` (`@Query` com JOIN
+explícito `Veterinarian`↔`User` via `userId`, já que não há associação JPA mapeada) +
+`VeterinarianAdminService.listForTenant` traduz o `Sort` recebido do cliente
+(`fullName`→`u.fullName`, `status`→`u.status`) antes de aplicá-lo — o frontend continua
+mandando os mesmos nomes de sempre, sem precisar conhecer o schema por trás.
+
+**Verificado ao vivo:** instância própria em porta separada — `sort=fullName,asc` e
+`sort=fullName,desc` devolvem ordens diferentes (200, antes: 400 "Campo de ordenação
+inválido"); `sort=status,asc` resolve sem erro contra o campo certo (`u.status`, confirmado
+lendo `VeterinarianAdminResponse.from()` — a coluna "Status" da tela mostra `user.status`,
+não `availability_status`). `mvn test` — 106/106 sem regressão.
+
+---
+
+### 7 endpoints paginados sem ordenação padrão (`AppointmentController`, `VeterinarianAdminController`, faturas, `UserAdminController`, fila LGPD, timeline de prontuário, `PetController`)
+
+**Encontrado em:** 2026-08-28, 5ª rodada — mesma classe de problema já corrigida uma vez
+(notificações, ver abaixo) mas não propagada aos outros endpoints paginados.
+
+**Correção aplicada:** `@PageableDefault` em cada controller, mais migration
+`V18__Add_Default_Sort_Indexes.sql` com os índices de suporte que faltavam
+(`invoices(tenant_id, due_date)`, `users(tenant_id, full_name)`,
+`appointments(tenant_id, created_at DESC)`, `pets(tenant_id, name)`,
+`data_subject_requests(tenant_id, created_at)` — `medical_records(pet_id, created_at DESC)`
+já existia desde a V6). Defaults escolhidos por relevância de cada tela: fila LGPD por
+`createdAt` ASC (FIFO, SLA legal), timeline de prontuário por `createdAt` DESC (mais recente
+primeiro), faturas por `dueDate` ASC (vencimento mais próximo primeiro), listas de
+pessoas/pets por nome ASC (alfabético), atendimentos por `createdAt` DESC.
+
+**Verificado:** `mvn test` — 106/106.
+
+---
+
+### `vetremoto.security.mfa.enabled` — config morta removida
+
+**Encontrado e corrigido em:** 2026-08-28, 5ª rodada. Existia em `application-dev.yml`,
+`application-test.yml` e `application-prod.yml`, mas nunca era lida em nenhum lugar do
+código — MFA é controlado só por `User.mfaEnabled` (por conta), não por essa chave global.
+Removida dos três arquivos pra não deixar uma alavanca de config que não faz nada (risco de
+alguém assumir, num incidente, que ela desliga o MFA globalmente).
+
+---
+
+### `.page-header` não quebrava linha em telas estreitas — botão de ação cortado em mobile
+
+**Encontrado e corrigido em:** 2026-08-28, durante um passe real de verificação de
+responsividade mobile (Bloco D, 4ª rodada) — a rodada de auditoria anterior tinha sinalizado
+"telas de formulário do cidadão sem `@media` verificado" como possível gap, mas só leitura
+de código não seria capaz de pegar este problema especifico, porque ele nao depende de
+nenhum `@media` faltando — e sim de flex nao quebrar linha.
+
+**Comportamento:** `shared/components/page-header/page-header.scss` — `.page-header` era
+`display:flex; justify-content:space-between` **sem** `flex-wrap`, e `.page-header__actions`
+tinha `flex-shrink:0`. Em telas estreitas (testado a 390px, iPhone-padrão), o título
+conseguia encolher/quebrar linha internamente, mas o botão de ação (`flex-shrink:0`) não
+cedia espaço nenhum — o resultado era o botão ser empurrado pra fora da viewport, cortado
+silenciosamente pelo `overflow:hidden` que o `mat-sidenav-container` do Angular Material
+aplica em si mesmo (por isso nenhuma barra de rolagem aparecia denunciando o problema, e o
+`document.body.scrollWidth` não acusava overflow nenhum — o corte acontecia num container
+interno, não na página). Confirmado via Playwright com medição de bounding box: o botão
+"Solicitar atendimento" de `AppointmentList` tinha a borda direita em `x=400px` numa
+viewport de `390px` — 10px inacessíveis, sem nenhuma forma de rolar até eles.
+
+**Impacto:** `app-page-header` é o cabeçalho compartilhado usado por praticamente toda tela
+de listagem (`PetList`, `AppointmentList`, `InvoiceList`, `VeterinarianList`, ambos
+`UserList`, `AuditLogList`, `PlanList` etc.) — qualquer uma com um botão de ação no cabeçalho
+tinha o mesmo problema em telas de celular.
+
+**Correção aplicada:** uma linha — `flex-wrap: wrap;` em `.page-header`. Agora, quando
+título+ação não cabem lado a lado, a ação desce pra própria linha (full width disponível),
+em vez de ser espremida/cortada. Verificado visualmente (screenshot antes/depois) e por
+medição de bounding box (botão totalmente dentro da viewport depois da correção).
+
+**Verificado:** `ng build` limpo; `ng test --watch=false` sem falhas atribuíveis a esta
+mudança (mudança é puramente CSS, não afeta conteúdo/DOM testável).
+
+---
+
+### `AppointmentDetail` prometia permitir reenvio de anexo falho, mas não tinha nenhuma forma de fazer isso
+
+**Encontrado e corrigido em:** 2026-08-28, auditoria de gaps de frontend (Bloco D, 4ª
+rodada). `AppointmentRequest.uploadAttachmentsThenNavigate` mostra um toast quando um anexo
+falha ao enviar: *"Você pode tentar novamente na tela do atendimento."* — mas
+`AppointmentDetail` só tinha `GET /appointments/{id}/attachments` (lista somente leitura,
+com `app-empty-state` quando vazia); não existia input de arquivo, botão de upload, nem
+qualquer chamada a `uploadAttachment` nessa tela. Um cidadão cujo anexo falhasse ficava sem
+nenhuma forma de completar o envio.
+
+**Correção aplicada:** `AppointmentDetail` ganhou um bloco de upload (mesmo padrão visual de
+`AppointmentRequest`: input de arquivo oculto + botão "Anexar documento ou imagem",
+JPEG/PNG/PDF até 5MB), visível enquanto o atendimento não estiver num status terminal
+(`completed`/`cancelled`/`no_show`). De quebra, o envio sequencial com contadores manuais
+(`failures`/`remaining` incrementados à mão) tanto aqui quanto em `AppointmentRequest` foi
+trocado por `forkJoin` + `catchError` por item — mesmo resultado (um anexo falho não trava
+os outros nem a navegação), só que sem o risco de um contador ficar dessincronizado se
+alguém mexer no fluxo no futuro.
+
+**Verificado:** `ng test --watch=false` — novo teste cobrindo upload bem-sucedido numa
+consulta ainda ativa, mais o teste pré-existente confirmando que o botão não aparece quando
+`status=completed`; `ng build` limpo.
+
+---
+
+### Notificações sem ordenação garantida (nem "mais recentes primeiro")
+
+**Encontrado e corrigido em:** 2026-08-28, auditoria de gaps de backend (Bloco D, 4ª
+rodada). `NotificationController.list()` recebia um `Pageable` sem nenhum sort default —
+a listagem nunca pediu `ORDER BY` nenhum, então a ordem devolvida pelo Postgres não era
+garantida (o frontend sempre assumiu visualmente "mais recentes no topo", mas nada no
+backend garantia isso).
+
+**Correção aplicada:** `@PageableDefault(sort = "createdAt", direction = DESC)` no
+parâmetro do controller (só aplica quando o cliente não manda `sort` explícito) + migration
+`V17__Add_Notifications_User_Created_Index.sql` (índice `(user_id, created_at DESC)`, já
+que o índice existente `idx_notifications_user_status` cobre o filtro mas não a ordenação).
+
+**Verificado:** `mvn test` — 35/35, migration aplicada sem erro pelo Flyway.
+
+---
+
+### Sem cabeçalho Content-Security-Policy
+
+**Encontrado e corrigido em:** 2026-08-28, auditoria de gaps de backend (Bloco D, 4ª
+rodada). `SecurityConfig` nunca chamava `.headers(...)` explicitamente — os headers default
+do Spring Security (X-Frame-Options, X-Content-Type-Options, HSTS, Cache-Control) já vinham
+ativos mesmo assim (são automáticos), mas CSP não tem default nenhum e precisa ser
+declarado.
+
+**Correção aplicada:** policy conservadora (`default-src 'self'`, `'unsafe-inline'` em
+script/style — necessário porque a página padrão do springdoc/Swagger UI, servida pelo
+próprio backend em `/swagger-ui/**`, usa inicialização inline; `frame-ancestors 'none'`,
+`object-src 'none'` etc.).
+
+**Verificado ao vivo:** subiu uma instância própria em porta separada (8099, sem tocar a
+sessão de debug do usuário já rodando em 8080) — confirmado o header
+`Content-Security-Policy` presente em toda resposta, `/swagger-ui/index.html` e `/api-docs`
+continuam `200`, todos os assets do Swagger são same-origin (nenhuma dependência de CDN
+externo pra quebrar). `mvn test` — 35/35 depois da mudança.
+
+---
+
+### `GET /appointments?sort=<campo>` retornava `500` com nome de campo snake_case
+
+**Encontrado em:** 2026-08-26, verificação manual via curl durante a Fase 4A do frontend
+(tela de histórico de atendimentos). **Verificado como já resolvido em:** 2026-08-28,
+levantamento de auditoria pré-AWS (Bloco D, 4ª rodada) — o commit que introduziu isso não
+foi rastreado neste log na hora certa.
+
+**Comportamento original:** `GET /api/v1/appointments?sort=created_at,desc` (snake_case)
+devolvia `500 Internal Server Error` genérico; só `sort=createdAt,desc` (camelCase, nome
+real da propriedade Java) funcionava — o `Pageable`/`Sort` do Spring Data resolve `sort`
+contra o nome da propriedade JPA, sem passar pela mesma configuração
+`jackson.property-naming-strategy: SNAKE_CASE` que serializa o corpo da resposta.
+
+**Correção já presente no código:** `GlobalExceptionHandler.handleInvalidSortProperty`
+(`shared/exception/GlobalExceptionHandler.java:55`) captura
+`org.springframework.data.core.PropertyReferenceException` e devolve `400` com
+"Campo de ordenação inválido: {campo}" em vez de vazar como `500`. Confirmado via leitura
+do handler e do histórico do arquivo — não é `500` mais para nenhum endpoint paginado.
+Todas as telas que ganharam "ordenar por coluna" nesta e em fases anteriores (`PetList`,
+`AppointmentList`, `InvoiceList`, `VeterinarianList`, ambos `UserList`) já mandam `sort` em
+**camelCase**, então nunca acionam esse handler na prática — ele é rede de segurança, não o
+caminho comum.
+
+**Residual (não bloqueia nada, nice-to-have):** não existe tradução automática
+snake_case→camelCase antes do `Sort` resolver — então `sort=created_at` ainda falha (com
+`400` limpo, não `500`) em vez de simplesmente funcionar como o resto da API faz para todo
+outro parâmetro. Corrigir isso exigiria um `PageableHandlerMethodArgumentResolverCustomizer`
+— pequeno esforço, mas nenhuma tela do frontend precisa disso hoje.
+
+---
 
 ### Sem ordenação por coluna nas listagens (`PetList`, `AppointmentList`, `InvoiceList`, `VeterinarianList`, `UserList`)
 
@@ -103,8 +388,8 @@ assim que o backend trocar `LocalFileStorageService` por um `S3FileStorageServic
 Bloco D (Parte D — polimento de listagens).
 
 **Correção aplicada:** `PetList`/`AppointmentList` já tinham `MatSortModule` de uma fase
-anterior; esta rodada estendeu o mesmo padrão (`mat-sort-header` + `sort` signal mandado como
-`sort=<campo>,<direção>` em **camelCase**, por causa do item 1 acima) para `InvoiceList`
+anterior; esta rodada estendeu o mesmo padrão (`mat-sort-header` + `sort` signal mandado
+sempre em **camelCase**, ver item resolvido acima) para `InvoiceList`
 (`dueDate`/`status`) e, junto com paginador (`mat-paginator`, que nenhuma das três tinha
 antes — carregavam `list(0, 50)` fixo sem paginação real na tela), para `VeterinarianList`
 (`fullName`/`status`) e os dois `UserList` (prefeitura e plataforma, `fullName`/`status`).
