@@ -18,7 +18,16 @@
   }
 
   .ds-table {
-    display: block;
+    // Sem display aqui de propósito: <table mat-table> usa a tag <table>
+    // nativa, então o Material renderiza com o algoritmo real de tabela
+    // HTML (table-layout: auto — confirmado na própria CSS estrutural do
+    // Material, .mat-mdc-table nunca seta display). `display: block`
+    // tirava a <table> desse algoritmo, fazendo cada <tr>/<td> se
+    // dimensionar só pelo conteúdo e ignorar a largura do container —
+    // width: 100% não tinha efeito nenhum sem o layout de tabela pra
+    // redistribuir a largura sobrando entre as colunas. O scroll
+    // horizontal em telas estreitas continua funcionando: quem rola é o
+    // .ds-table-wrap (overflow-x: auto), não a tabela em si.
     width: 100%;
     min-width: $min-width;
 
