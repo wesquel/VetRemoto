@@ -98,6 +98,9 @@
                 </li>
               }
             </ul>
+            @if (prescription.notes) {
+              <p class="consultation-prescription__notes">{{ prescription.notes }}</p>
+            }
             <app-ds-button
               variant="secondary"
               size="s"
@@ -150,6 +153,14 @@
     </form>
 
     @if (pendingItems().length > 0) {
+      <app-ds-input
+        label="Orientações ao tutor"
+        [multiline]="true"
+        [rows]="3"
+        [formControl]="prescriptionNotes"
+        hint="Aparece em destaque no PDF da prescrição. Opcional."
+      />
+
       <app-ds-button [disabled]="addingPrescription()" [loading]="addingPrescription()" (click)="issuePrescription()">
         @if (addingPrescription()) {
           Emitindo...

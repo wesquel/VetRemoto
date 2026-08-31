@@ -98,6 +98,17 @@
   }
 }
 
+.consultation-prescription__notes {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-brand-subtle);
+  border-radius: var(--radius-control);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  line-height: var(--text-body-s-lh);
+  color: var(--text-body);
+}
+
 .consultation-pending-items {
   list-style: none;
   margin: 0 0 var(--space-6);

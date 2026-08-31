@@ -151,6 +151,7 @@ describe('ConsultationPage', () => {
         { id: 'i1', medication: 'A', sort_order: 0 },
         { id: 'i2', medication: 'B', sort_order: 1 },
       ],
+      notes: null,
       pdf_status: 'pending',
       created_at: '2026-01-01T00:00:00Z',
     };

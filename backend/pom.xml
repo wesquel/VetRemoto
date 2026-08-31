@@ -33,6 +33,7 @@
         <logstash-logback-encoder.version>8.0</logstash-logback-encoder.version>
         <totp.version>1.7.1</totp.version>
         <zxing.version>3.5.4</zxing.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
     </properties>
 
     <dependencies>
@@ -167,6 +168,18 @@
             <groupId>com.google.zxing</groupId>
             <artifactId>javase</artifactId>
             <version>${zxing.version}</version>
+        </dependency>
+
+        <!--
+            PDF: geracao do documento de prescricao (marca d'agua, layout de
+            marca, blocos de animal/tutor, itens numerados) — PdfGeneratorService
+            trocava linhas de texto cru por um layout desenhado a mao com
+            PDFBox. 100% local, sem servico terceiro.
+        -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
 
         <!-- TESTES -->

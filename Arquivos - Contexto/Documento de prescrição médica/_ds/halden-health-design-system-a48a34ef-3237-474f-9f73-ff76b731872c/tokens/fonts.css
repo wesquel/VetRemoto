@@ -1,0 +1,5 @@
+/* SUBSTITUTION FLAG: no font binaries were provided with the brief.
+   Figtree (UI + display) and JetBrains Mono (data/mono) are loaded from Google Fonts.
+   Replace with self-hosted woff2 files + local @font-face src when the real
+   licensed binaries arrive; keep the family names or update tokens/typography.css. */
+@import url("https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&family=JetBrains+Mono:wght@400;500;700&display=swap");

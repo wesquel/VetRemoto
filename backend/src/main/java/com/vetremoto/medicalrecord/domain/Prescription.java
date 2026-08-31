@@ -37,6 +37,10 @@ public class Prescription extends CreatedAtEntity {
     @Column(name = "pdf_file_id")
     private UUID pdfFileId;
 
+    /** "Orientações ao tutor" — texto livre exibido em destaque no PDF (opcional). */
+    @Column(name = "notes", columnDefinition = "text")
+    private String notes;
+
     @OneToMany(mappedBy = "prescription", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @OrderBy("sortOrder ASC")
     private List<PrescriptionItem> items = new ArrayList<>();

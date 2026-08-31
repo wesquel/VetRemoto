@@ -23,6 +23,7 @@ describe('MedicalRecordDetail', () => {
       medical_record_id: 'mr1',
       issued_by: 'v1',
       items: [{ id: 'i1', medication: 'Meloxicam', sort_order: 0 }],
+      notes: null,
       pdf_status: 'ready',
       created_at: '2026-01-01T00:00:00Z',
     };

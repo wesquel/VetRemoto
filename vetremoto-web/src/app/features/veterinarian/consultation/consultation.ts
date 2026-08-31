@@ -99,6 +99,9 @@ export class ConsultationPage {
     duration: [''],
   });
 
+  /** Nível da prescrição inteira (não de cada item) — por isso fora do prescriptionForm. */
+  protected readonly prescriptionNotes = this.fb.nonNullable.control('');
+
   constructor() {
     this.appointmentService.get(this.appointmentId).subscribe({
       next: (appointment) => {
@@ -211,10 +214,12 @@ export class ConsultationPage {
     }
 
     this.addingPrescription.set(true);
-    this.medicalRecordService.createPrescription(record.id, { items }).subscribe({
+    const notes = this.prescriptionNotes.value.trim() || undefined;
+    this.medicalRecordService.createPrescription(record.id, { items, notes }).subscribe({
       next: (prescription) => {
         this.prescriptions.update((list) => [...list, prescription]);
         this.pendingItems.set([]);
+        this.prescriptionNotes.reset('');
         this.addingPrescription.set(false);
         this.snackBar.open('Prescrição emitida.', 'Fechar', { duration: 4000 });
       },

@@ -50,6 +50,8 @@ export interface PrescriptionItemResponse extends PrescriptionItemInput {
 /** POST /api/v1/medical-records/{id}/prescriptions */
 export interface CreatePrescriptionRequest {
   items: PrescriptionItemInput[];
+  /** "Orientações ao tutor" — texto livre da prescrição inteira, exibido em destaque no PDF. */
+  notes?: string;
 }
 
 export interface PrescriptionResponse {
@@ -57,6 +59,7 @@ export interface PrescriptionResponse {
   medical_record_id: string;
   issued_by: string;
   items: PrescriptionItemResponse[];
+  notes: string | null;
   /** Nunca 'failed' no código atual — geração de PDF é síncrona e ou funciona ou lança erro. */
   pdf_status: 'pending' | 'ready';
   created_at: string;

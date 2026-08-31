@@ -1,0 +1,14 @@
+:root{
+/* Shadows are tinted with teal-ink (never pure black) and stay shallow.
+   Cards default to a border, not a shadow; shadow means "floating above". */
+--shadow-0:none;
+--shadow-1:0 1px 2px rgb(9 55 51 / .08);
+--shadow-2:0 2px 4px -1px rgb(9 55 51 / .08),0 6px 16px -8px rgb(9 55 51 / .14);
+--shadow-3:0 4px 8px -2px rgb(9 55 51 / .10),0 16px 32px -12px rgb(9 55 51 / .18);
+--shadow-4:0 8px 16px -4px rgb(9 55 51 / .12),0 32px 64px -20px rgb(9 55 51 / .22);
+--shadow-inset-top:inset 0 1px 0 rgb(255 255 255 / .10);
+--shadow-card:var(--shadow-1);--shadow-popover:var(--shadow-3);--shadow-modal:var(--shadow-4);
+--scrim-top:linear-gradient(to bottom,rgb(6 35 31 / .62),rgb(6 35 31 / 0)); /* @kind other */
+--scrim-bottom:linear-gradient(to top,rgb(6 35 31 / .72),rgb(6 35 31 / 0)); /* @kind other */
+--blur-glass:blur(14px) saturate(140%); /* @kind other */
+}

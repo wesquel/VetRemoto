@@ -12,6 +12,7 @@ public record PrescriptionResponse(
         UUID medicalRecordId,
         UUID issuedBy,
         List<PrescriptionItemResponse> items,
+        String notes,
         String pdfStatus,
         OffsetDateTime createdAt
 ) {
@@ -23,7 +24,7 @@ public record PrescriptionResponse(
                 .map(PrescriptionItemResponse::from)
                 .toList();
         return new PrescriptionResponse(p.getId(), p.getMedicalRecordId(), p.getIssuedBy(),
-                items, pdfStatus, p.getCreatedAt());
+                items, p.getNotes(), pdfStatus, p.getCreatedAt());
     }
 
     public record PrescriptionItemResponse(

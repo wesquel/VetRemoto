@@ -1,0 +1,10 @@
+:root{
+--space-1:2px;--space-2:4px;--space-3:6px;--space-4:8px;--space-5:12px;--space-6:16px;--space-7:20px;--space-8:24px;--space-9:32px;--space-10:40px;--space-11:56px;--space-12:72px;--space-13:96px;
+/* component-level rhythm */
+--control-height-s:32px;--control-height-m:40px;--control-height-l:48px;
+--control-pad-x-s:10px;--control-pad-x-m:16px;--control-pad-x-l:20px;
+--card-pad:20px;--card-pad-l:24px;--section-pad-y:72px;--page-pad-x:24px;
+--gap-tight:8px;--gap-default:16px;--gap-loose:24px;
+--tap-min:44px;
+--container-app:1280px;--container-prose:720px;--container-site:1240px;
+}

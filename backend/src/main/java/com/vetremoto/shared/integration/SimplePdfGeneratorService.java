@@ -1,5 +1,6 @@
 package com.vetremoto.shared.integration;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
@@ -10,16 +11,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Gera um PDF valido minimo (uma pagina, texto simples) sem depender de bibliotecas
- * externas (nenhuma dependencia nova no {@code pom.xml}). Suficiente para o MVP —
- * ver {@link PdfGeneratorService} para o motivo de ser uma porta substituivel.
+ * MVP local: gera os PDFs sem depender de nenhum servico terceiro (Fase 6 troca por
+ * uma Lambda, ver {@link PdfGeneratorService}). {@code generateSimplePdf} monta um PDF
+ * minimo a mao (texto cru, sem biblioteca); {@code generatePrescriptionPdf} usa PDFBox
+ * (unica dependencia nova) — delega pro layout dedicado em {@link PrescriptionPdfRenderer}.
  */
 @Service
+@RequiredArgsConstructor
 public class SimplePdfGeneratorService implements PdfGeneratorService {
 
     private static final int PAGE_HEIGHT = 792;
     private static final int MARGIN_TOP = 50;
     private static final int LINE_HEIGHT = 18;
+
+    private final PrescriptionPdfRenderer prescriptionPdfRenderer;
 
     @Override
     public byte[] generateSimplePdf(String title, List<String> lines) {
@@ -28,6 +33,11 @@ public class SimplePdfGeneratorService implements PdfGeneratorService {
         } catch (IOException e) {
             throw new UncheckedIOException("Falha ao gerar PDF", e);
         }
+    }
+
+    @Override
+    public byte[] generatePrescriptionPdf(PrescriptionPdfData data) {
+        return prescriptionPdfRenderer.render(data);
     }
 
     private byte[] build(String title, List<String> lines) throws IOException {

@@ -1,0 +1,48 @@
+:root{
+/* --- Base: neutrals (cool, faintly green-tinted so they sit under the teal) --- */
+--n-0:#ffffff;--n-25:#f7f9f8;--n-50:#f1f5f4;--n-100:#e5ebea;--n-200:#d2dbd9;--n-300:#b4c0be;--n-400:#8b9997;--n-500:#6a7877;--n-600:#4e5c5b;--n-700:#364342;--n-800:#22302f;--n-900:#131e1d;
+
+/* --- Base: Halden teal (primary brand + interactive) --- */
+--teal-50:#e6f2f0;--teal-100:#c6e2de;--teal-200:#94c9c2;--teal-300:#5fada4;--teal-400:#2f8f85;--teal-500:#16736a;--teal-600:#0f5c55;--teal-700:#0c4a45;--teal-800:#093733;--teal-900:#06231f;
+
+/* --- Base: amber (single accent; attention, never decoration) --- */
+--amber-50:#fdf5e7;--amber-100:#fdecd2;--amber-300:#f3c079;--amber-500:#d9860e;--amber-700:#9a5c05;
+
+/* --- Base: semantic hues --- */
+--red-50:#fdf0ee;--red-100:#fbe3e1;--red-500:#c13527;--red-700:#8e241a;
+--grn-50:#eaf5ef;--grn-100:#d6ecdf;--grn-500:#1e7a4f;--grn-700:#14603c;
+--blu-50:#eef3fb;--blu-100:#dee8f6;--blu-500:#1f5fa8;--blu-700:#16457c;
+
+/* --- Semantic: text --- */
+--text-strong:var(--n-900);--text-body:var(--n-700);--text-muted:var(--n-500);--text-faint:var(--n-400);
+--text-inverse:var(--n-0);--text-on-brand:var(--n-0);--text-link:var(--teal-600);--text-link-hover:var(--teal-800);
+--text-brand:var(--teal-700);--text-danger:var(--red-700);--text-success:var(--grn-700);--text-warning:var(--amber-700);
+
+/* --- Semantic: surfaces --- */
+--surface-page:var(--n-25);--surface-card:var(--n-0);--surface-sunken:var(--n-50);--surface-raised:var(--n-0);
+--surface-inverse:var(--teal-900);--surface-brand:var(--teal-700);--surface-brand-hover:var(--teal-800);
+--surface-brand-subtle:var(--teal-50);--surface-accent-subtle:var(--amber-100);
+--surface-danger-subtle:var(--red-50);--surface-success-subtle:var(--grn-50);--surface-info-subtle:var(--blu-50);
+--surface-overlay:rgb(6 35 31 / .52);--surface-glass:rgb(255 255 255 / .82);
+
+/* --- Semantic: borders --- */
+--border-subtle:var(--n-100);--border-default:var(--n-200);--border-strong:var(--n-300);
+--border-brand:var(--teal-500);--border-danger:var(--red-500);--border-inverse:rgb(255 255 255 / .16);
+
+/* --- Semantic: interactive --- */
+--action-primary:var(--teal-700);--action-primary-hover:var(--teal-800);--action-primary-active:var(--teal-900);
+--action-secondary:var(--n-0);--action-secondary-hover:var(--n-50);
+--action-ghost-hover:var(--teal-50);--action-disabled:var(--n-100);--action-disabled-text:var(--n-400);
+--focus-ring:0 0 0 3px rgb(22 115 106 / .30);--focus-ring-inverse:0 0 0 3px rgb(148 201 194 / .45);
+
+/* --- Semantic: clinical status (used on appointments, results, records) --- */
+--status-confirmed-fg:var(--grn-700);--status-confirmed-bg:var(--grn-100);
+--status-pending-fg:var(--amber-700);--status-pending-bg:var(--amber-100);
+--status-urgent-fg:var(--red-700);--status-urgent-bg:var(--red-100);
+--status-live-fg:var(--teal-700);--status-live-bg:var(--teal-100);
+--status-neutral-fg:var(--n-600);--status-neutral-bg:var(--n-100);
+
+/* --- Data viz (vitals, trends) --- */
+--data-1:var(--teal-500);--data-2:var(--blu-500);--data-3:var(--amber-500);--data-4:var(--grn-500);--data-5:var(--red-500);
+--data-grid:var(--n-100);--data-band:var(--grn-50);
+}
