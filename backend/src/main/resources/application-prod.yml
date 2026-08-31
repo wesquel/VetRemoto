@@ -54,8 +54,6 @@ vetremoto:
       public-key-path: ${JWT_PUBLIC_KEY_PATH}
       access-token-expiration-seconds: ${JWT_ACCESS_EXPIRY:900}
       refresh-token-expiration-seconds: ${JWT_REFRESH_EXPIRY:604800}
-    mfa:
-      enabled: true
 
   tenant:
     header: X-Tenant-ID

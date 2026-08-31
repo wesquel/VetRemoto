@@ -41,8 +41,6 @@ vetremoto:
       public-key-path: classpath:keys/dev-public.pem
       access-token-expiration-seconds: 300
       refresh-token-expiration-seconds: 3600
-    mfa:
-      enabled: false
 
 springdoc:
   api-docs:

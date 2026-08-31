@@ -45,8 +45,6 @@ vetremoto:
       public-key-path: classpath:keys/dev-public.pem
       access-token-expiration-seconds: 900
       refresh-token-expiration-seconds: 604800
-    mfa:
-      enabled: false
   tenant:
     header: X-Tenant-ID
   # CORS — libera o dev server do frontend (Angular CLI: 4200; Vite: 5173).
