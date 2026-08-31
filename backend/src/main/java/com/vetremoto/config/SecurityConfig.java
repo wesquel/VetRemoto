@@ -119,6 +119,28 @@ public class SecurityConfig {
         return web -> web.httpFirewall(firewall);
     }
 
+    /**
+     * Content-Security-Policy nao tem default no Spring Security (diferente de
+     * X-Frame-Options/X-Content-Type-Options/HSTS, que ja vem ativos por padrao mesmo
+     * sem chamar {@code .headers(...)} explicitamente). A API e majoritariamente JSON
+     * (nao renderiza HTML de usuario), mas {@code /swagger-ui/**} e servido por este
+     * mesmo backend (springdoc) e roda no navegador de verdade — a policy abaixo
+     * precisa liberar o suficiente pra ele continuar funcionando: {@code 'unsafe-inline'}
+     * em script/style porque a pagina padrao do Swagger UI usa um {@code <script>}
+     * inline pra inicializar o {@code SwaggerUIBundle}. Verificado manualmente que
+     * {@code /swagger-ui/index.html} continua carregando com esta policy.
+     */
+    private static final String CONTENT_SECURITY_POLICY = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline'",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data:",
+            "font-src 'self' data:",
+            "connect-src 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "frame-ancestors 'none'");
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, CorsConfigurationSource corsConfigurationSource)
             throws Exception {
@@ -127,6 +149,8 @@ public class SecurityConfig {
             .sessionManagement(session ->
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .csrf(AbstractHttpConfigurer::disable)
+            .headers(headers -> headers
+                    .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
             .authorizeHttpRequests(auth -> auth
                     // Preflight OPTIONS nunca carrega Authorization — sem isso, mesmo
                     // com CORS configurado, o navegador veria o preflight ser barrado
@@ -137,6 +161,11 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.POST, "/api/v1/auth/refresh").permitAll()
                     .requestMatchers("/actuator/health").permitAll()
                     .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                    // Sem JWT de propósito — <img src>/<a href> não mandam header
+                    // Authorization; a autorização é a assinatura HMAC + expiração
+                    // da própria URL (LocalFileSigningService), igual uma URL
+                    // pré-assinada do S3 real também não exige sessão.
+                    .requestMatchers(HttpMethod.GET, "/api/v1/files/**").permitAll()
                     // /actuator/metrics e /actuator/prometheus expoem dados operacionais
                     // sensiveis (volumetria por tenant, etc.) — mesmo publico de /audit-logs.
                     .requestMatchers("/actuator/metrics/**", "/actuator/prometheus")
