@@ -75,6 +75,13 @@ vetremoto:
   ratelimit:
     max-requests: 100
     window-seconds: 60
+  storage:
+    local:
+      # Usado só quando LocalFileStorageService.generateSignedUrl() não tem uma
+      # requisição HTTP ativa pra descobrir a própria origem sozinho (ex.:
+      # AuditExportWorker, que roda numa thread @Async sem request associada) —
+      # nesse caso cai pra este valor em vez de detectar automaticamente.
+      base-url: ${STORAGE_LOCAL_BASE_URL:http://localhost:8080}
 
 info:
   app:

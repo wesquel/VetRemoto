@@ -1,7 +1,10 @@
 package com.vetremoto.shared.integration;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -15,12 +18,26 @@ import java.util.UUID;
  * {@code ./data/uploads/<tenant>/<ownerType>/<ownerId>/}. Substituida por uma
  * implementacao S3 real na Fase 6 (upload -> validacao -> antivirus -> S3, ver
  * roadmap 5.3), sem qualquer mudanca nos Services que dependem desta interface.
+ *
+ * <p>{@link #generateSignedUrl} devolve uma URL de verdade, servida por
+ * {@link LocalFileController} — antes disso devolvia um esquema fake
+ * ({@code local-dev://...}) que nenhum navegador conseguia carregar (ver
+ * débito técnico "photo_url em dev nunca é uma URL renderizável").</p>
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class LocalFileStorageService implements FileStorageService {
 
-    private static final Path BASE_DIR = Path.of("data", "uploads");
+    /** Package-visible — {@link LocalFileController} le do mesmo diretório pra servir. */
+    static final Path BASE_DIR = Path.of("data", "uploads");
+
+    private static final long SIGNED_URL_TTL_SECONDS = 900;
+
+    private final LocalFileSigningService signingService;
+
+    @Value("${vetremoto.storage.local.base-url}")
+    private String fallbackBaseUrl;
 
     @Override
     public String store(UUID tenantId, String ownerType, UUID ownerId, String filename, byte[] content) {
@@ -61,9 +78,28 @@ public class LocalFileStorageService implements FileStorageService {
 
     @Override
     public String generateSignedUrl(String storageKey) {
-        // Stub: em producao seria uma URL S3 pre-assinada (15-60 min). Aqui e apenas
-        // um marcador informativo — nao ha endpoint real servindo este caminho.
-        long expiresAt = Instant.now().plusSeconds(900).getEpochSecond();
-        return "local-dev://%s?expires=%d".formatted(storageKey, expiresAt);
+        long expiresAt = Instant.now().plusSeconds(SIGNED_URL_TTL_SECONDS).getEpochSecond();
+        String signature = signingService.sign(storageKey, expiresAt);
+        // Chave nunca passa por encoding de path variable (que trocaria "/" por
+        // "%2F" e Tomcat rejeita barra codificada por padrao) — concatenada direto
+        // porque so contem UUID/tipo/extensao, nunca nome de arquivo do cliente.
+        return currentBaseUrl() + "/api/v1/files/" + storageKey + "?expires=" + expiresAt + "&sig=" + signature;
+    }
+
+    /**
+     * Detecta a origem (scheme+host+porta) da requisicao HTTP atual, pra a URL
+     * funcionar tanto acessando o backend direto (dev local) quanto atras do
+     * proxy do nginx no docker-compose (que repassa o header Host original —
+     * ver {@code vetremoto-web/nginx.conf} — entao {@code getServerName()}/
+     * {@code getServerPort()} ja refletem a origem que o navegador realmente
+     * usou). Sem requisicao ativa (ex.: {@code AuditExportWorker}, que roda
+     * numa thread {@code @Async}), cai pro valor configuravel.
+     */
+    private String currentBaseUrl() {
+        try {
+            return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        } catch (IllegalStateException noActiveRequest) {
+            return fallbackBaseUrl;
+        }
     }
 }
