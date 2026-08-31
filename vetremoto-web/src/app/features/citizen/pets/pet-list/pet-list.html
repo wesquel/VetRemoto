@@ -39,8 +39,8 @@
     </ng-container>
 
     <ng-container matColumnDef="actions">
-      <th mat-header-cell *matHeaderCellDef><span class="sr-only">Ações</span></th>
-      <td mat-cell *matCellDef="let pet" class="pet-table__actions">
+      <th mat-header-cell *matHeaderCellDef class="ds-table__col--narrow"><span class="sr-only">Ações</span></th>
+      <td mat-cell *matCellDef="let pet" class="pet-table__actions ds-table__col--narrow">
         <app-ds-icon-button
           icon="clock-counter-clockwise"
           label="Ver prontuário"

@@ -1,0 +1,74 @@
+// Padrão compartilhado de tabela — Card do Design System sobre `mat-table`
+// (o DS não define um componente de tabela nativo, então isto restila o
+// Material com os tokens). Estava copiado e colado em 11 telas diferentes;
+// centralizado aqui pra corrigir uma vez só, não 11 vezes, da próxima que
+// precisar mudar algo estrutural.
+//
+// Uso: `@use 'ds-table' as *; @include ds-table($min-width: 640px);` — ver
+// `stylePreprocessorOptions.includePaths` em angular.json (aponta pra
+// `src/styles`, por isso não precisa de caminho relativo).
+@mixin ds-table($min-width: 560px, $row-height: 56px, $clickable: false) {
+  .ds-table-wrap {
+    width: 100%;
+    background: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    overflow-x: auto;
+  }
+
+  .ds-table {
+    display: block;
+    width: 100%;
+    min-width: $min-width;
+
+    ::ng-deep .mat-mdc-header-row {
+      background: var(--surface-sunken);
+      height: 44px;
+    }
+
+    ::ng-deep .mat-mdc-header-cell {
+      font-family: var(--font-sans);
+      font-size: var(--text-label-size);
+      font-weight: var(--weight-semibold);
+      color: var(--text-muted);
+      letter-spacing: var(--text-label-track);
+      border-bottom-color: var(--border-subtle);
+    }
+
+    ::ng-deep .mat-mdc-row {
+      height: $row-height;
+      @if $clickable {
+        cursor: pointer;
+      }
+
+      &:hover {
+        background: var(--surface-sunken);
+      }
+    }
+
+    ::ng-deep .mat-mdc-cell {
+      font-family: var(--font-sans);
+      font-size: var(--text-body-m-size);
+      color: var(--text-body);
+      border-bottom-color: var(--border-subtle);
+    }
+
+    ::ng-deep .mat-mdc-row:last-child .mat-mdc-cell {
+      border-bottom: none;
+    }
+
+    // O Material dá `flex: 1` igual pra TODA célula por padrão — inclusive
+    // uma coluna que só tem um ícone de editar, que então recebe a mesma
+    // largura que "Nome"/"Motivo", deixando um vão vazio enorme entre o
+    // conteúdo e o ícone sempre que o container é mais largo que o
+    // conteúdo natural das colunas (bug real, visível em qualquer tabela
+    // com coluna de ação — reportado pelo usuário na tela de Planos).
+    // Aplicar `ds-table__col--narrow` no `matColumnDef` estreito (ação,
+    // ícone, badge curto) devolve o espaço sobrando pras colunas de texto.
+    ::ng-deep .ds-table__col--narrow {
+      flex: 0 0 auto;
+      min-width: 64px;
+    }
+  }
+}
