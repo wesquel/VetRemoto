@@ -1,0 +1,40 @@
+<app-page-header title="Municípios" subtitle="Prefeituras cadastradas na plataforma.">
+  <app-ds-button pageHeaderActions iconLeft="plus" (click)="openCreate()">Novo município</app-ds-button>
+</app-page-header>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (tenants().length === 0) {
+  <app-empty-state icon="location_city" title="Nenhum município cadastrado ainda" />
+} @else {
+  <div class="ds-table-wrap">
+    <table mat-table [dataSource]="tenants()" class="ds-table">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>Nome</th>
+        <td mat-cell *matCellDef="let tenant">{{ tenant.name }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="slug">
+        <th mat-header-cell *matHeaderCellDef>Slug</th>
+        <td mat-cell *matCellDef="let tenant">{{ tenant.slug }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Status</th>
+        <td mat-cell *matCellDef="let tenant">
+          <app-status-badge domain="tenant" [value]="tenant.status" />
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef class="ds-table__col--narrow"><span class="sr-only">Ações</span></th>
+        <td mat-cell *matCellDef="let tenant" class="tenant-table__actions ds-table__col--narrow">
+          <app-ds-icon-button icon="pencil-simple" label="Editar município" size="s" (click)="openEdit(tenant)" />
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+    </table>
+  </div>
+}

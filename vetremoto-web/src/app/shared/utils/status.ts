@@ -15,7 +15,8 @@ export type StatusDomain =
   | 'usage'
   | 'plan'
   | 'veterinarian'
-  | 'user';
+  | 'user'
+  | 'tenant';
 
 /** Tons do componente `Badge` do Design System — ver `tokens/colors.css` (`--status-*`). */
 export type BadgeTone = 'confirmed' | 'pending' | 'urgent' | 'live' | 'neutral';
@@ -70,6 +71,12 @@ const LABELS: Record<StatusDomain, Record<string, string>> = {
     invited: 'Convidado',
     suspended: 'Suspenso',
   },
+  tenant: {
+    onboarding: 'Em implantação',
+    active: 'Ativo',
+    suspended: 'Suspenso',
+    terminated: 'Encerrado',
+  },
 };
 
 const TONES: Record<StatusDomain, Record<string, BadgeTone>> = {
@@ -121,6 +128,12 @@ const TONES: Record<StatusDomain, Record<string, BadgeTone>> = {
     inactive: 'neutral',
     invited: 'pending',
     suspended: 'urgent',
+  },
+  tenant: {
+    onboarding: 'pending',
+    active: 'confirmed',
+    suspended: 'urgent',
+    terminated: 'neutral',
   },
 };
 

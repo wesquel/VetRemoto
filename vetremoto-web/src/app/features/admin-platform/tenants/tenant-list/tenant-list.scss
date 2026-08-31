@@ -1,0 +1,6 @@
+@use 'ds-table' as *;
+@include ds-table($min-width: 480px);
+
+.tenant-table__actions {
+  text-align: right;
+}

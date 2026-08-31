@@ -56,6 +56,7 @@ const NAV_ITEMS: Record<string, NavItem[]> = {
   ],
   plataforma: [
     { label: 'Uso Global', route: '/plataforma/dashboard', icon: 'house' },
+    { label: 'Municípios', route: '/plataforma/municipios', icon: 'buildings' },
     { label: 'Planos', route: '/plataforma/planos', icon: 'package' },
     { label: 'Contratos e Faturas', route: '/plataforma/faturamento', icon: 'receipt' },
     { label: 'Auditoria', route: '/plataforma/auditoria', icon: 'clock-counter-clockwise' },

@@ -1,0 +1,68 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Editar município' : 'Novo município' }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="form" class="tenant-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Nome</mat-label>
+      <input matInput formControlName="name" maxlength="120" required />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Slug</mat-label>
+      <input matInput formControlName="slug" maxlength="60" placeholder="ex: joaopessoa" required />
+      @if (isEdit) {
+        <mat-hint>Não pode ser alterado depois de criado.</mat-hint>
+      } @else {
+        <mat-hint>Usado no login do município — só letras minúsculas, números e hífen.</mat-hint>
+      }
+      @if (form.controls.slug.hasError('pattern') && form.controls.slug.touched) {
+        <mat-error>Use apenas letras minúsculas, números e hífen.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>CNPJ (opcional)</mat-label>
+      <input matInput formControlName="cnpj" maxlength="20" />
+    </mat-form-field>
+
+    @if (isEdit) {
+      <mat-form-field appearance="outline">
+        <mat-label>Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option value="onboarding">Em implantação</mat-option>
+          <mat-option value="active">Ativo</mat-option>
+          <mat-option value="suspended">Suspenso</mat-option>
+          <mat-option value="terminated">Encerrado</mat-option>
+        </mat-select>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Nome do responsável (opcional)</mat-label>
+      <input matInput formControlName="managerName" maxlength="120" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>E-mail do responsável (opcional)</mat-label>
+      <input matInput type="email" formControlName="managerEmail" maxlength="160" />
+      @if (form.controls.managerEmail.hasError('email') && form.controls.managerEmail.touched) {
+        <mat-error>Informe um e-mail válido.</mat-error>
+      }
+    </mat-form-field>
+
+    @if (errorMessage(); as message) {
+      <p class="tenant-form__error" role="alert">{{ message }}</p>
+    }
+  </form>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="cancel()">Cancelar</button>
+  <button mat-flat-button color="primary" type="button" [disabled]="saving()" (click)="submit()">
+    @if (saving()) {
+      Salvando...
+    } @else {
+      Salvar
+    }
+  </button>
+</mat-dialog-actions>
