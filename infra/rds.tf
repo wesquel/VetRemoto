@@ -34,6 +34,13 @@ resource "random_password" "db" {
 
 resource "aws_secretsmanager_secret" "db_password" {
   name = "${local.name_prefix}/db-password"
+
+  # 0 = `terraform destroy` apaga na hora, sem janela de recuperação. Sem isto
+  # o Secrets Manager agenda a exclusão pra 7-30 dias e reserva o nome — o
+  # próximo `apply` falha com "a secret with this name is already scheduled
+  # for deletion". Nesta fase a senha é descartável (gerada a cada apply);
+  # revisar quando o RDS tiver dado real (junto do skip_final_snapshot).
+  recovery_window_in_days = 0
 }
 
 resource "aws_secretsmanager_secret_version" "db_password" {
