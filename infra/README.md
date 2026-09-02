@@ -37,9 +37,11 @@ terraform apply
 #    (ou ./scripts/up.sh, que faz `terraform init` + `terraform apply`)
 
 # 2. Backend: build da imagem + push no ECR + redeploy do ECS (~5-10 min, Docker rodando)
-#    O arg é a tag; o script publica essa tag E atualiza :latest (que é o que a
-#    task definition usa). Sem arg = só :latest.
-./scripts/deploy-backend.sh v1
+#    Rode SEM argumento — a "versão" não importa: o ECS sempre roda a imagem
+#    :latest (a task definition aponta pra ela), e o script usa o SHA do git
+#    como tag de rastreio automaticamente. Passe uma tag só se quiser uma
+#    específica.
+./scripts/deploy-backend.sh
 
 # 3. Frontend: ng build + sync no S3 + invalidação do CloudFront
 ./scripts/deploy-frontend.sh
@@ -72,7 +74,7 @@ rodar de novo quando a *infra* muda; pra nova versão de código, só os dois
 scripts de deploy:
 
 ```bash
-./scripts/deploy-backend.sh v2
+./scripts/deploy-backend.sh
 ./scripts/deploy-frontend.sh
 ```
 
@@ -100,7 +102,7 @@ Depois do `destroy`, o custo para de contar.
 ## Redeploy só de código (sem tocar na infra)
 
 ```bash
-./scripts/deploy-backend.sh <tag>   # ex.: v3
+./scripts/deploy-backend.sh    # tag = SHA do git, automático; ECS roda :latest
 ./scripts/deploy-frontend.sh
 ```
 
