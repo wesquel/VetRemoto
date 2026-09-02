@@ -1,9 +1,13 @@
 resource "aws_ecs_cluster" "main" {
   name = local.name_prefix
 
+  # "disabled" pra economizar: Container Insights publica métricas custom no
+  # CloudWatch, que são cobradas (fora do free tier). Os logs da aplicação
+  # continuam indo pro CloudWatch Logs (ver aws_cloudwatch_log_group.backend).
+  # Reativar ao fazer upgrade da conta, se quiser as métricas de cluster.
   setting {
     name  = "containerInsights"
-    value = "enabled"
+    value = "disabled"
   }
 }
 
@@ -14,7 +18,7 @@ resource "aws_cloudwatch_log_group" "backend" {
 
 resource "aws_security_group" "backend" {
   name        = "${local.name_prefix}-backend"
-  description = "Tasks do backend — só aceita tráfego do ALB"
+  description = "Tasks do backend - so aceita trafego do ALB"
   vpc_id      = module.vpc.vpc_id
 
   ingress {
@@ -96,7 +100,7 @@ resource "aws_ecs_task_definition" "backend" {
         interval    = 30
         timeout     = 5
         retries     = 3
-        startPeriod = 60
+        startPeriod = 120 # 0.25 vCPU: boot do Spring Boot + Flyway é lento; falhas aqui não contam pros retries
       }
     }
   ])
@@ -113,6 +117,13 @@ resource "aws_ecs_service" "backend" {
   desired_count   = var.backend_desired_count
   launch_type     = "FARGATE"
 
+  # "Break-glass": permite `aws ecs execute-command` pra abrir um shell dentro
+  # da task (debug, acesso pontual ao RDS que é privado). Exige as permissões
+  # ssmmessages:* na task role (ver iam.tf) e o Session Manager plugin no
+  # cliente. É gated por IAM (ecs:ExecuteCommand) — não é uma porta aberta.
+  # Desligar (false) se algum dia isto virar ambiente sensível.
+  enable_execute_command = true
+
   network_configuration {
     subnets          = module.vpc.public_subnets
     security_groups  = [aws_security_group.backend.id]
@@ -124,6 +135,12 @@ resource "aws_ecs_service" "backend" {
     container_name   = "backend"
     container_port   = 8080
   }
+
+  # Sem isto (default 0), o ECS passa a honrar o health check do ALB assim que
+  # a task registra — e num Fargate de 0.25 vCPU o Spring Boot + Flyway pode
+  # levar 2-3 min pra responder 200 em /actuator/health, o que viraria um loop
+  # de kill/restart. 240s dá folga pro primeiro boot. Reduzir se subir a CPU.
+  health_check_grace_period_seconds = 240
 
   # Sem domínio só o primeiro existe (count=1/0 ou 0/1, dependendo de
   # `local.has_domain`) — depender dos dois é seguro mesmo assim, o que

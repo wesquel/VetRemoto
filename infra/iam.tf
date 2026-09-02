@@ -73,3 +73,25 @@ resource "aws_iam_role_policy" "ecs_task_chime" {
   role   = aws_iam_role.ecs_task.id
   policy = data.aws_iam_policy_document.ecs_task_chime.json
 }
+
+# ECS Exec (`aws ecs execute-command`) — o agente dentro da task abre um canal
+# com o Systems Manager por estas 4 ações. Sem elas o execute-command falha
+# com "The execute command failed". `resources = ["*"]` porque a API de
+# ssmmessages não suporta escopo por recurso (canais são efêmeros, sem ARN).
+data "aws_iam_policy_document" "ecs_task_exec_ssm" {
+  statement {
+    actions = [
+      "ssmmessages:CreateControlChannel",
+      "ssmmessages:CreateDataChannel",
+      "ssmmessages:OpenControlChannel",
+      "ssmmessages:OpenDataChannel",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "ecs_task_exec_ssm" {
+  name   = "${local.name_prefix}-ecs-exec-ssm"
+  role   = aws_iam_role.ecs_task.id
+  policy = data.aws_iam_policy_document.ecs_task_exec_ssm.json
+}

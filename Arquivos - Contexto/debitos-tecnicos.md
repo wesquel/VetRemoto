@@ -71,6 +71,53 @@ Nenhuma ação necessária agora, item continua aberto.
 
 ## Resolvidos
 
+### Infra Terraform tinha 2 bloqueadores que impediam a stack de funcionar após `terraform apply`
+
+**Encontrado e corrigido em:** 2026-09-01, ao revisar o `infra/` antes da primeira
+criação da conta AWS (nada aplicado ainda — correção feita direto nos `.tf`, sem
+migration/state envolvido).
+
+**1. Frontend publicado não alcançava o backend.** `environment.ts` usa
+`apiUrl: '/api/v1'` (relativo) — funciona no docker-compose por causa do proxy
+nginx, mas no cenário AWS o frontend é servido por S3+CloudFront e o
+`frontend.tf` só tinha origin de S3. O SPA chamava `/api/v1/...`, caía no S3 e
+voltava `index.html`. Sem `domain_name`, o ALB é HTTP puro, então nem apontar
+`apiUrl` pro DNS do ALB resolvia (mixed content). **Correção:** novo
+`ordered_cache_behavior` `/api/*` no CloudFront com origin custom no ALB
+(`http-only` sem domínio, `https-only` no FQDN do backend com domínio), cache
+desligado via `Managed-CachingDisabled` + `Managed-AllViewerExceptHostHeader`.
+De quebra, os dois `custom_error_response` 403/404→`index.html` (globais na
+distribuição — transformariam também erros legítimos da API em `index.html` 200)
+foram trocados por uma CloudFront Function no `viewer-request` do
+`default_cache_behavior`, que reescreve só rotas sem extensão e fora de `/api/`.
+
+**2. TLS do Redis: app exigia, ElastiCache não conseguia oferecer.**
+`application-prod.yml` conectava com `spring.data.redis.ssl.enabled: true`, mas
+`aws_elasticache_cluster` de nó único **não aceita encryption pra engine Redis**
+— a API recusa o create com "Encryption feature is not supported for engine
+REDIS" (só `aws_elasticache_replication_group` suporta TLS, e ele traz
+Multi-AZ/réplicas junto, adiado no roadmap 6.3). Com SSL ligado no app e texto
+puro no servidor, o handshake do Lettuce falharia → `/actuator/health` `DOWN` →
+task ECS em loop de restart no health check do ALB. **Correção:**
+`ssl.enabled: false` no perfil prod + comentário no `redis.tf`. Isolamento do
+Redis é por rede: subnet privada sem rota de saída + SG que só aceita :6379 do
+SG do backend. (Tentei `transit_encryption_enabled = true` primeiro; passou no
+`terraform validate` mas quebrou no `apply` com o erro acima.)
+
+**Contexto do ambiente:** a conta AWS está no **plano gratuito restrito** (não
+só créditos — bloqueia `db.t4g.medium`, retenção de backup > limite, etc.). Pra
+caber nele, os defaults do `variables.tf` foram reduzidos: RDS `db.t4g.micro`,
+ElastiCache `cache.t4g.micro`, Fargate `256` CPU / `1024` MB,
+`backup_retention_period = 0`, Container Insights `disabled`, ECR guardando 3
+imagens em vez de 10. Todos com comentário "subir ao fazer upgrade da conta".
+Roadmap 6.3 (medium/small, retenção 7) continua sendo o alvo pós-upgrade.
+
+**Verificação pendente:** `terraform` não estava instalado na máquina no momento
+da correção — rodar `terraform init && terraform validate` (e um `plan`) depois
+de instalar, antes do `apply`.
+
+---
+
 ### Colunas de tabela (`mat-table`) não preenchiam a largura do card — coluna de ação com vão vazio enorme
 
 **Encontrado em:** 2026-08-30, reportado pelo usuário com screenshot da tela de Planos —

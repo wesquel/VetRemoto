@@ -5,7 +5,7 @@ resource "aws_db_subnet_group" "main" {
 
 resource "aws_security_group" "rds" {
   name        = "${local.name_prefix}-rds"
-  description = "Postgres — só acessível pelas tasks do backend"
+  description = "Postgres - so acessivel pelas tasks do backend"
   vpc_id      = module.vpc.vpc_id
 
   ingress {
@@ -65,5 +65,9 @@ resource "aws_db_instance" "main" {
   skip_final_snapshot = true  # MVP — trocar para false antes de haver dado real de produção
   deletion_protection = false # idem — permite `terraform destroy` limpo nesta fase
 
-  backup_retention_period = 7
+  # 0 = backups automáticos desligados. O plano gratuito restrito da AWS
+  # recusa retenção acima do limite dele ("FreeTierRestrictionError"); e nesta
+  # fase o banco é descartável (skip_final_snapshot = true). Voltar pra 7 ao
+  # fazer upgrade da conta / antes de dado real.
+  backup_retention_period = 0
 }

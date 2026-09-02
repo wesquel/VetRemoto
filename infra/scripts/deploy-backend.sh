@@ -17,8 +17,18 @@ aws ecr get-login-password --region "$REGION" | docker login --username AWS --pa
 echo "==> Build da imagem (backend/Dockerfile)"
 docker build -t "$REPO_URL:$TAG" ../backend
 
-echo "==> Push pro ECR"
+echo "==> Push pro ECR ($TAG)"
 docker push "$REPO_URL:$TAG"
+
+# A task definition do Terraform aponta pra :latest (var.backend_image_tag,
+# default "latest") e o --force-new-deployment abaixo reusa essa task def sem
+# trocar a tag. Então :latest tem que apontar sempre pra imagem mais nova —
+# senão o ECS puxa uma tag antiga, ou inexistente (CannotPullContainerError).
+if [ "$TAG" != "latest" ]; then
+  docker tag "$REPO_URL:$TAG" "$REPO_URL:latest"
+  echo "==> Push pro ECR (latest)"
+  docker push "$REPO_URL:latest"
+fi
 
 echo "==> Forçando o ECS a implantar a nova imagem"
 aws ecs update-service --region "$REGION" --cluster "$CLUSTER" --service "$SERVICE" --force-new-deployment >/dev/null

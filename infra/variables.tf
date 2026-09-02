@@ -41,9 +41,9 @@ variable "db_username" {
 }
 
 variable "db_instance_class" {
-  description = "Classe da instância RDS (roadmap backend, Fase 6.3: db.t4g.medium)."
+  description = "Classe da instância RDS. Roadmap 6.3 pede db.t4g.medium, mas o plano gratuito restrito da AWS só libera db.t4g.micro/db.t3.micro — subir pra medium ao fazer upgrade da conta."
   type        = string
-  default     = "db.t4g.medium"
+  default     = "db.t4g.micro"
 }
 
 variable "db_allocated_storage_gb" {
@@ -53,9 +53,9 @@ variable "db_allocated_storage_gb" {
 }
 
 variable "redis_node_type" {
-  description = "Tipo do node ElastiCache (roadmap backend, Fase 6.3: cache.t4g.small)."
+  description = "Tipo do node ElastiCache. Roadmap 6.3 pede cache.t4g.small; plano gratuito restrito só libera cache.t4g.micro/cache.t3.micro — subir ao fazer upgrade da conta."
   type        = string
-  default     = "cache.t4g.small"
+  default     = "cache.t4g.micro"
 }
 
 variable "backend_image_tag" {
@@ -65,9 +65,9 @@ variable "backend_image_tag" {
 }
 
 variable "backend_cpu" {
-  description = "CPU da task Fargate do backend, em unidades vCPU×1024 (512 = 0.5 vCPU)."
+  description = "CPU da task Fargate do backend, em unidades vCPU×1024 (256 = 0.25 vCPU). Menor tier pra economizar — Fargate não tem free tier. Combo 256+1024MB é válido e dá folga pro Spring Boot subir sem OOM."
   type        = number
-  default     = 512
+  default     = 256
 }
 
 variable "backend_memory" {

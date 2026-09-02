@@ -12,46 +12,84 @@ credenciais AWS reais.
 - [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configurado (`aws configure`) com uma conta AWS real
 - Docker (pra buildar/publicar a imagem do backend)
 
-**Isto tem custo real.** Rodando o padrão (RDS `db.t4g.medium`, ElastiCache
-`cache.t4g.small`, 1 task Fargate, ALB, CloudFront/S3 com tráfego baixo):
-aproximadamente **US$110–150/mês** enquanto estiver de pé. `terraform destroy`
-remove tudo — sem recurso esquecido gerando custo depois.
+**Isto tem custo real.** Os defaults atuais estão **reduzidos pra caber no
+plano gratuito restrito da AWS**: RDS `db.t4g.micro`, ElastiCache
+`cache.t4g.micro`, 1 task Fargate `256`/`1024`, `backup_retention_period = 0`,
+Container Insights desligado, ECR guardando 3 imagens. O que ainda gera custo
+fora do free tier: **ALB** (~US$16/mês + LCU), **Fargate** (~US$12/mês, não tem
+free tier), **Secrets Manager** (US$0,40/mês). Estimativa: **~US$30–40/mês**, ou
+coberto pelos créditos. `terraform destroy` remove tudo — sem recurso esquecido
+gerando custo depois.
 
-## Subida (`terraform apply`)
+Ao fazer **upgrade da conta pro plano pago**, volte os valores do roadmap 6.3:
+`db_instance_class = "db.t4g.medium"`, `redis_node_type = "cache.t4g.small"`,
+`backend_cpu = 512`, `backup_retention_period = 7` (em `rds.tf`),
+`containerInsights = "enabled"` (em `ecs.tf`) — cada um está com um comentário
+apontando isso no arquivo. Nesse cenário a estimativa é **~US$110–150/mês**.
 
-```bash
-cd infra
-cp terraform.tfvars.example terraform.tfvars   # opcional, os padrões já servem
-./scripts/up.sh
-```
+## Subida — passo a passo
 
-Isso cria a infra **vazia** — sem imagem no ECR, sem arquivo no S3. O
-serviço ECS vai ficar com o target do ALB "unhealthy" até o primeiro deploy
-de verdade:
-
-```bash
-./scripts/deploy-backend.sh v1          # builda backend/Dockerfile, publica no ECR, atualiza o ECS
-./scripts/deploy-frontend.sh            # builda o Angular, sincroniza com o S3, invalida o CloudFront
-```
-
-Depois disso:
-- Backend: `terraform output alb_dns_name` (Swagger em `/swagger-ui/index.html`)
-- Frontend: `terraform output cloudfront_domain`
-
-Repita `deploy-backend.sh`/`deploy-frontend.sh` a cada nova versão — não
-precisa rodar `terraform apply` de novo pra isso (só quando a *infra* muda,
-não o código da aplicação).
-
-## Derrubada (`terraform destroy`)
+Rodar no **Git Bash** (os scripts são `.sh`), dentro de `infra/`.
 
 ```bash
-./scripts/down.sh
+# 1. Provisiona a infra (~20-40 min — RDS e CloudFront são os gargalos). Digite: yes
+terraform apply
+#    (ou ./scripts/up.sh, que faz `terraform init` + `terraform apply`)
+
+# 2. Backend: build da imagem + push no ECR + redeploy do ECS (~5-10 min, Docker rodando)
+#    O arg é a tag; o script publica essa tag E atualiza :latest (que é o que a
+#    task definition usa). Sem arg = só :latest.
+./scripts/deploy-backend.sh v1
+
+# 3. Frontend: ng build + sync no S3 + invalidação do CloudFront
+./scripts/deploy-frontend.sh
+
+# 4. Espera a task do backend estabilizar (target healthy no ALB)
+aws ecs wait services-stable --cluster vetremoto-dev --services vetremoto-dev-backend
+
+# 5. URLs públicas
+terraform output frontend_url
+terraform output backend_url
 ```
 
-Remove tudo. **Irreversível** — o RDS está com `skip_final_snapshot = true`
-e `deletion_protection = false` nesta fase do projeto (proposital, pra não
-travar `destroy` durante testes); revisar essas duas flags em `rds.tf` antes
-de aplicar isto contra dado real de produção.
+Entre o passo 1 e o 2 a stack está de pé mas **sem aplicação** — a task ECS
+reinicia em loop e o alvo do ALB fica "unhealthy" até a imagem existir no
+ECR. Isso é esperado, não é erro do Terraform. `terraform apply` só precisa
+rodar de novo quando a *infra* muda; pra nova versão de código, só os dois
+scripts de deploy:
+
+```bash
+./scripts/deploy-backend.sh v2
+./scripts/deploy-frontend.sh
+```
+
+Swagger fica **desabilitado** no perfil `prod` (`application-prod.yml`) — a
+API responde igual, só não tem a UI em `/swagger-ui`.
+
+## Derrubada — passo a passo
+
+```bash
+# Remove tudo (~15-20 min; CloudFront é o mais lento pra desprovisionar). Digite: yes
+terraform destroy
+#    (ou ./scripts/down.sh)
+
+# Confirma que zerou — não deve listar recurso nenhum
+terraform state list
+```
+
+**Irreversível.** O RDS é apagado **sem snapshot final** (`skip_final_snapshot
+= true`) — os dados do Postgres vão junto. `deletion_protection = false` no
+RDS idem. S3 e ECR têm `force_destroy`/`force_delete`, então saem mesmo com
+arquivos/imagens dentro. Revisar essas flags em `rds.tf` (e o `force_*` em
+`frontend.tf`/`ecr.tf`) antes de aplicar isto contra dado real de produção.
+Depois do `destroy`, o custo para de contar.
+
+## Redeploy só de código (sem tocar na infra)
+
+```bash
+./scripts/deploy-backend.sh <tag>   # ex.: v3
+./scripts/deploy-frontend.sh
+```
 
 ## O que existe (e o que não existe ainda)
 
@@ -59,12 +97,12 @@ de aplicar isto contra dado real de produção.
 |---|---|
 | `vpc.tf` | VPC com subnets públicas (ALB + tasks do backend) e privadas (RDS/Redis, sem rota de saída — **sem NAT Gateway**, ver comentário em `vpc.tf` sobre o porquê) |
 | `ecr.tf` | Repositório de imagem do backend |
-| `rds.tf` | Postgres `db.t4g.medium`, senha gerada automaticamente (`random_password`) e guardada só no Secrets Manager |
-| `redis.tf` | ElastiCache `cache.t4g.small` |
+| `rds.tf` | Postgres `db.t4g.micro` (default reduzido pro free tier; roadmap 6.3 = `db.t4g.medium`), sem backup automático (`backup_retention_period = 0`), senha gerada automaticamente (`random_password`) e guardada só no Secrets Manager |
+| `redis.tf` | ElastiCache `cache.t4g.micro` (default reduzido pro free tier; roadmap 6.3 = `cache.t4g.small`), sem TLS — nó único não suporta encryption pra Redis |
 | `iam.tf` | Role de execução do ECS (agente — pull de imagem, logs, secrets) e role da task (o app em si — vazia hoje, ainda não chama nenhuma API da AWS) |
 | `alb.tf` | Load balancer público do backend, health check em `/actuator/health` |
 | `ecs.tf` | Cluster + task definition + serviço Fargate do backend |
-| `frontend.tf` | Bucket S3 (privado) + CloudFront com Origin Access Control — o bucket nunca é público, só o CloudFront lê |
+| `frontend.tf` | Bucket S3 (privado) + CloudFront com Origin Access Control — o bucket nunca é público, só o CloudFront lê. O CloudFront também faz proxy de `/api/*` pro ALB do backend (comportamento dedicado, cache desligado), então o SPA usa `/api/v1` relativo, tudo no mesmo domínio/HTTPS, sem CORS. Rotas do Angular Router caem no `index.html` via CloudFront Function (não mais via `custom_error_response`, que afetaria também respostas de erro da API). |
 | `domain.tf` | **Opt-in** via `domain_name` (em branco = nada disso é criado): Route53 Hosted Zone, certificado ACM (DNS-validado, cobre backend+frontend), listener HTTPS no ALB, registros ALIAS. Route53 Domains não vende `.com.br`/`.gov.br` — registre no Registro.br e só aponte os nameservers (output `route53_nameservers`) pro Route53. |
 
 A role da task ECS (`iam.tf`) já tem permissão pra chamar a API do **Chime SDK Meetings** (`chime-sdk-meetings:CreateMeeting`/`CreateAttendee`/etc.) — não tem "servidor" de vídeo pra provisionar, é um serviço 100% gerenciado por API; a única infraestrutura de verdade é essa permissão IAM. O resto (`ConsultationService` chamando o SDK Java, frontend usando `amazon-chime-sdk-js`) é trabalho de aplicação, não de infra.

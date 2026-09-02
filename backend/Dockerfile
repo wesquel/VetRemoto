@@ -9,6 +9,10 @@ WORKDIR /workspace
 
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
+# mvnw pode chegar com CRLF / sem bit +x quando o repo e clonado no Windows
+# (git core.autocrlf) — sem isto: "./mvnw: not found", exit 127. tr -d '\r'
+# e seguro no busybox do alpine.
+RUN tr -d '\r' < mvnw > mvnw.unix && mv mvnw.unix mvnw && chmod +x mvnw
 RUN ./mvnw -q dependency:go-offline
 
 COPY src/ src/

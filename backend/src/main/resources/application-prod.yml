@@ -24,8 +24,13 @@ spring:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
+      # Desligado: o ElastiCache de no unico (aws_elasticache_cluster) nao
+      # suporta TLS pra Redis. Isolamento e por rede (subnet privada sem
+      # rota de saida + security group travado no SG do backend). Se um dia
+      # migrar pra aws_elasticache_replication_group com transit encryption,
+      # voltar isto pra true (via env REDIS_SSL, se parametrizar).
       ssl:
-        enabled: true
+        enabled: false
 
   # ============================================================
   # AUTH — Producao (MVP): ainda JWT proprio, mas com chaves

@@ -1,0 +1,16 @@
+# Normaliza fim de linha. Sem isto, um checkout no Windows (core.autocrlf=true)
+# grava CRLF em scripts que rodam em Linux (Docker build, CI) e eles quebram
+# com "not found" / exit 127.
+
+# Padrao: o git decide texto vs binario e normaliza para LF no repo.
+* text=auto
+
+# Scripts de shell SEMPRE com LF, em qualquer OS.
+mvnw            text eol=lf
+*.sh            text eol=lf
+gradlew         text eol=lf
+
+# Arquivos que sao do Windows continuam com CRLF.
+*.cmd           text eol=crlf
+*.bat           text eol=crlf
+mvnw.cmd        text eol=crlf

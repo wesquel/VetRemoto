@@ -1,6 +1,6 @@
 resource "aws_security_group" "alb" {
   name        = "${local.name_prefix}-alb"
-  description = "Load balancer público do backend"
+  description = "Load balancer publico do backend"
   vpc_id      = module.vpc.vpc_id
 
   ingress {

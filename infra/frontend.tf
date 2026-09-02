@@ -31,6 +31,40 @@ resource "aws_cloudfront_origin_access_control" "frontend" {
   signing_protocol                  = "sigv4"
 }
 
+# Políticas gerenciadas da AWS, usadas pelo comportamento "/api/*" abaixo:
+# sem cache nenhum e repassando tudo do viewer (menos o Host — "ExceptHost"
+# é o recomendado pra origin em ALB) pro backend, incluindo Authorization.
+data "aws_cloudfront_cache_policy" "caching_disabled" {
+  name = "Managed-CachingDisabled"
+}
+
+data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
+  name = "Managed-AllViewerExceptHostHeader"
+}
+
+# Fallback de SPA no viewer-request: toda rota sem extensão de arquivo (e que
+# não seja "/api/*") é reescrita pra /index.html antes de chegar no S3, pro
+# Angular Router assumir. Substitui os `custom_error_response` 403/404 →
+# index.html que ficavam na distribuição: aqueles são globais e
+# transformariam também um 403/404 legítimo da API em index.html 200,
+# quebrando o contrato JSON que os interceptors do frontend esperam. A
+# função fica só no `default_cache_behavior` — o "/api/*" não a recebe.
+resource "aws_cloudfront_function" "spa_fallback" {
+  name    = "${local.name_prefix}-spa-fallback"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = <<-EOT
+    function handler(event) {
+      var request = event.request;
+      var uri = request.uri;
+      if (uri.startsWith('/api/')) { return request; }
+      if (uri.includes('.')) { return request; }
+      request.uri = '/index.html';
+      return request;
+    }
+  EOT
+}
+
 resource "aws_cloudfront_distribution" "frontend" {
   enabled             = true
   default_root_object = "index.html"
@@ -41,6 +75,23 @@ resource "aws_cloudfront_distribution" "frontend" {
     domain_name              = aws_s3_bucket.frontend.bucket_regional_domain_name
     origin_id                = "frontend-s3"
     origin_access_control_id = aws_cloudfront_origin_access_control.frontend.id
+  }
+
+  # Origin do backend — usada só pelo `ordered_cache_behavior` "/api/*".
+  # Sem domínio próprio: CloudFront fala com o ALB em HTTP (nesse cenário o
+  # ALB só tem listener :80). Com domínio: fala em HTTPS no FQDN do backend
+  # (o ALB passa a ter listener :443 com o certificado ACM que cobre esse
+  # nome, e o :80 vira redirect 301 — por isso http-only não serviria aqui).
+  origin {
+    domain_name = local.has_domain ? local.backend_fqdn : aws_lb.main.dns_name
+    origin_id   = "backend-alb"
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = local.has_domain ? "https-only" : "http-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
   }
 
   default_cache_behavior {
@@ -56,20 +107,30 @@ resource "aws_cloudfront_distribution" "frontend" {
         forward = "none"
       }
     }
+
+    # Reescreve rotas client-side do Angular Router pra /index.html — ver
+    # comentário na definição da função. Substitui os `custom_error_response`
+    # que ficavam aqui (globais, quebravam respostas de erro da API).
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa_fallback.arn
+    }
   }
 
-  # SPA: qualquer rota que o S3 não tenha como arquivo (rota client-side do
-  # Angular Router) cai no index.html, devolvendo 200 — não 404/403 — pra o
-  # Router assumir a partir daí.
-  custom_error_response {
-    error_code         = 403
-    response_code      = 200
-    response_page_path = "/index.html"
-  }
-  custom_error_response {
-    error_code         = 404
-    response_code      = 200
-    response_page_path = "/index.html"
+  # "/api/*" → ALB do backend. Faz o `apiUrl: '/api/v1'` relativo do
+  # `environment.ts` funcionar sem nginx: o navegador só fala com o domínio
+  # do CloudFront (sempre HTTPS) e o CloudFront repassa pro ALB. Sem isto, o
+  # SPA publicado chamava /api/v1/... que caía no S3 e voltava index.html.
+  # Cache 100% desligado + todos os headers do viewer repassados (menos Host).
+  ordered_cache_behavior {
+    path_pattern             = "/api/*"
+    target_origin_id         = "backend-alb"
+    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods           = ["GET", "HEAD"]
+    viewer_protocol_policy   = "redirect-to-https"
+    compress                 = false
+    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
+    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host.id
   }
 
   restrictions {
