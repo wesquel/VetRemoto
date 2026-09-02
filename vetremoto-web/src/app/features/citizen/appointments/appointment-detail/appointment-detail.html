@@ -16,53 +16,60 @@
       </app-alert>
     }
 
-    <div class="appointment-detail-card">
-      <div class="appointment-detail__header-row">
-        <h2>{{ pet()?.name ?? 'Pet' }}</h2>
-        <app-status-badge domain="appointment" [value]="appt.status" />
+    <div
+      class="appointment-detail-layout"
+      [class.appointment-detail-layout--live]="appt.status === 'in_progress' && consultationId()"
+    >
+      <div class="appointment-detail-card">
+        <div class="appointment-detail__header-row">
+          <h2>{{ pet()?.name ?? 'Pet' }}</h2>
+          <app-status-badge domain="appointment" [value]="appt.status" />
+        </div>
+
+        <p class="appointment-detail__reason">{{ appt.reason_text }}</p>
+
+        <dl class="appointment-detail__meta">
+          <div class="appointment-detail__meta-row">
+            <dt>Classificação</dt>
+            <dd>{{ appt.triage_classification | statusLabel: 'triage' }}</dd>
+          </div>
+
+          <div class="appointment-detail__meta-row">
+            <dt>Solicitado em</dt>
+            <dd>{{ appt.created_at | dateBr: true }}</dd>
+          </div>
+
+          @if (appt.scheduled_at) {
+            <div class="appointment-detail__meta-row">
+              <dt>Horário desejado</dt>
+              <dd>{{ appt.scheduled_at | dateBr: true }}</dd>
+            </div>
+          }
+        </dl>
+
+        @if (statusMessages[appt.status]; as message) {
+          <p class="appointment-detail__status-message">{{ message }}</p>
+        }
+
+        @if (appt.status === 'queued') {
+          <app-ds-button variant="secondary" [loading]="cancelling()" [disabled]="cancelling()" (click)="cancel()">
+            @if (cancelling()) {
+              Cancelando...
+            } @else {
+              Cancelar solicitação
+            }
+          </app-ds-button>
+        }
       </div>
 
-      <p class="appointment-detail__reason">{{ appt.reason_text }}</p>
-
-      <dl class="appointment-detail__meta">
-        <div class="appointment-detail__meta-row">
-          <dt>Classificação</dt>
-          <dd>{{ appt.triage_classification | statusLabel: 'triage' }}</dd>
-        </div>
-
-        <div class="appointment-detail__meta-row">
-          <dt>Solicitado em</dt>
-          <dd>{{ appt.created_at | dateBr: true }}</dd>
-        </div>
-
-        @if (appt.scheduled_at) {
-          <div class="appointment-detail__meta-row">
-            <dt>Horário desejado</dt>
-            <dd>{{ appt.scheduled_at | dateBr: true }}</dd>
-          </div>
-        }
-      </dl>
-
-      @if (statusMessages[appt.status]; as message) {
-        <p class="appointment-detail__status-message">{{ message }}</p>
-      }
-
       @if (appt.status === 'in_progress' && consultationId(); as cId) {
-        <h3 class="appointment-detail__chat-title">Vídeo com o veterinário</h3>
-        <app-consultation-video [appointmentId]="appt.id" />
+        <div class="appointment-detail-comms">
+          <h3 class="appointment-detail__chat-title">Vídeo com o veterinário</h3>
+          <app-consultation-video [appointmentId]="appt.id" />
 
-        <h3 class="appointment-detail__chat-title">Chat com o veterinário</h3>
-        <app-consultation-chat [consultationId]="cId" />
-      }
-
-      @if (appt.status === 'queued') {
-        <app-ds-button variant="secondary" [loading]="cancelling()" [disabled]="cancelling()" (click)="cancel()">
-          @if (cancelling()) {
-            Cancelando...
-          } @else {
-            Cancelar solicitação
-          }
-        </app-ds-button>
+          <h3 class="appointment-detail__chat-title">Chat com o veterinário</h3>
+          <app-consultation-chat [consultationId]="cId" />
+        </div>
       }
     </div>
 

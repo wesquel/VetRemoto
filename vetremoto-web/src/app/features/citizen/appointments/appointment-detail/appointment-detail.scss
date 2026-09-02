@@ -22,14 +22,48 @@
   }
 }
 
+// Enquanto a consulta está `in_progress` (vídeo + chat presentes), duas
+// colunas: dados do atendimento à esquerda, vídeo/chat à direita. Nos demais
+// estados só o card de dados — capado numa largura de leitura porque é só um
+// punhado de linhas dl. Abaixo de 900px vira 1 coluna com o vídeo/chat em cima.
+.appointment-detail-layout {
+  display: grid;
+  gap: var(--space-6) var(--space-9);
+  margin-top: var(--space-6);
+  align-items: start;
+}
+
+.appointment-detail-layout--live {
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+}
+
+.appointment-detail-layout:not(.appointment-detail-layout--live) .appointment-detail-card {
+  max-width: 640px;
+}
+
+.appointment-detail-comms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .appointment-detail-layout--live {
+    grid-template-columns: 1fr;
+  }
+
+  .appointment-detail-comms {
+    order: -1;
+  }
+}
+
 .appointment-detail-card {
-  max-width: 560px;
   padding: var(--card-pad-l);
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
-  margin-top: var(--space-6);
 }
 
 .appointment-detail__header-row {
@@ -138,7 +172,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  max-width: 560px;
 
   a {
     display: flex;
