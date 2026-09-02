@@ -11,7 +11,23 @@
     <aside class="consultation-aside">
       @if (consultationId(); as cId) {
         <section class="consultation-panel">
-          <h2 class="consultation-panel__title">Vídeo</h2>
+          <div class="consultation-panel__head">
+            <h2 class="consultation-panel__title">Vídeo</h2>
+            <app-ds-button
+              variant="danger"
+              size="s"
+              iconLeft="phone-x"
+              [disabled]="ending()"
+              [loading]="ending()"
+              (click)="endConsultation()"
+            >
+              @if (ending()) {
+                Encerrando...
+              } @else {
+                Encerrar atendimento
+              }
+            </app-ds-button>
+          </div>
           <app-consultation-video [appointmentId]="appointmentId" />
         </section>
 
@@ -199,16 +215,6 @@
             }
           </ul>
         }
-
-        <div class="consultation-actions">
-          <app-ds-button variant="danger" [disabled]="ending()" [loading]="ending()" (click)="endConsultation()">
-            @if (ending()) {
-              Encerrando...
-            } @else {
-              Encerrar atendimento
-            }
-          </app-ds-button>
-        </div>
       }
     </div>
   </div>

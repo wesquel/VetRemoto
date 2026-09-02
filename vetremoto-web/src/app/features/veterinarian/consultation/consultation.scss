@@ -48,6 +48,20 @@
   color: var(--text-strong);
 }
 
+// Cabeçalho do painel de vídeo: título à esquerda, "Encerrar atendimento"
+// à direita — sempre visível (a coluna é sticky), colado na webcam.
+.consultation-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+
+  .consultation-panel__title {
+    margin: 0;
+  }
+}
+
 @media (max-width: 1120px) {
   .consultation-grid {
     grid-template-columns: 1fr;
@@ -315,10 +329,4 @@
   font-family: var(--font-sans);
   font-size: var(--text-body-s-size);
   color: var(--text-body);
-}
-
-.consultation-actions {
-  margin-top: var(--space-9);
-  padding-top: var(--space-6);
-  border-top: 1px solid var(--border-subtle);
 }
