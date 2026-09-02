@@ -85,6 +85,7 @@ export class ConsultationPage {
   protected readonly addingPrescription = signal(false);
   protected readonly downloadingId = signal<string | null>(null);
   protected readonly blockedMessage = signal<string | null>(null);
+  protected readonly prontuarioOpen = signal(true);
 
   protected readonly recordForm = this.fb.nonNullable.group({
     queixa: [''],
@@ -146,6 +147,10 @@ export class ConsultationPage {
     if (petId) {
       this.router.navigate(['/veterinario/pacientes', petId, 'historico']);
     }
+  }
+
+  protected toggleProntuario(): void {
+    this.prontuarioOpen.update((v) => !v);
   }
 
   protected startConsultation(): void {

@@ -7,13 +7,46 @@
     <app-alert tone="info">{{ message }}</app-alert>
   }
 
-  <div class="consultation-summary">
-    <h2>{{ pet()?.name ?? 'Pet' }}</h2>
-    <p>{{ appt.reason_text }}</p>
-  </div>
-
   <div class="consultation-grid">
+    <aside class="consultation-aside">
+      @if (consultationId(); as cId) {
+        <section class="consultation-panel">
+          <h2 class="consultation-panel__title">Vídeo</h2>
+          <app-consultation-video [appointmentId]="appointmentId" />
+        </section>
+
+        <section class="consultation-panel">
+          <h2 class="consultation-panel__title">Chat</h2>
+          <app-consultation-chat [consultationId]="cId" />
+        </section>
+      }
+
+      <section class="consultation-panel consultation-panel--grow">
+        <h2 class="consultation-panel__title">Histórico do paciente</h2>
+        @if (patientHistory().length === 0) {
+          <app-empty-state icon="history_edu" title="Nenhum atendimento anterior registrado" />
+        } @else {
+          <ul class="consultation-history">
+            @for (record of patientHistory(); track record.id) {
+              <li>
+                <p class="consultation-history__date">{{ record.created_at | dateBr: true }}</p>
+                <p class="consultation-history__queixa">{{ record.queixa ?? 'Sem queixa registrada' }}</p>
+              </li>
+            }
+          </ul>
+          <app-ds-button variant="ghost" size="s" iconRight="arrow-right" (click)="openFullHistory()">
+            Ver histórico completo
+          </app-ds-button>
+        }
+      </section>
+    </aside>
+
     <div class="consultation-main">
+      <div class="consultation-summary">
+        <h2>{{ pet()?.name ?? 'Pet' }}</h2>
+        <p>{{ appt.reason_text }}</p>
+      </div>
+
       @if (!medicalRecord() && (appt.status === 'queued' || appt.status === 'scheduled')) {
         <app-ds-button [loading]="starting()" [disabled]="starting()" (click)="startConsultation()">
           @if (starting()) {
@@ -25,20 +58,37 @@
       }
 
       @if (medicalRecord()) {
-        <h2 class="consultation-section-title">
-          Prontuário
-          @if (saving()) {
-            <span class="consultation-saving"><i class="ph ph-circle-notch"></i> Salvando...</span>
-          }
-        </h2>
+        <section class="consultation-record">
+          <button
+            type="button"
+            class="consultation-record__toggle"
+            [attr.aria-expanded]="prontuarioOpen()"
+            (click)="toggleProntuario()"
+          >
+            <span class="consultation-record__label">
+              Prontuário
+              @if (saving()) {
+                <span class="consultation-saving"><i class="ph ph-circle-notch"></i> Salvando...</span>
+              }
+            </span>
+            <i
+              class="ph"
+              [class.ph-caret-down]="prontuarioOpen()"
+              [class.ph-caret-right]="!prontuarioOpen()"
+              aria-hidden="true"
+            ></i>
+          </button>
 
-        <form [formGroup]="recordForm" class="consultation-form-card">
-          <app-ds-input label="Queixa" formControlName="queixa" [multiline]="true" [rows]="2" />
-          <app-ds-input label="Anamnese" formControlName="anamnese" [multiline]="true" [rows]="3" />
-          <app-ds-input label="Avaliação" formControlName="avaliacao" [multiline]="true" [rows]="3" />
-          <app-ds-input label="Diagnóstico" formControlName="diagnostico" [multiline]="true" [rows]="2" />
-          <app-ds-input label="Conduta" formControlName="conduta" [multiline]="true" [rows]="3" />
-        </form>
+          @if (prontuarioOpen()) {
+            <form [formGroup]="recordForm" class="consultation-form-card consultation-form-card--in-record">
+              <app-ds-input label="Queixa" formControlName="queixa" [multiline]="true" [rows]="2" />
+              <app-ds-input label="Anamnese" formControlName="anamnese" [multiline]="true" [rows]="3" />
+              <app-ds-input label="Avaliação" formControlName="avaliacao" [multiline]="true" [rows]="3" />
+              <app-ds-input label="Diagnóstico" formControlName="diagnostico" [multiline]="true" [rows]="2" />
+              <app-ds-input label="Conduta" formControlName="conduta" [multiline]="true" [rows]="3" />
+            </form>
+          }
+        </section>
 
         <h2 class="consultation-section-title">Prescrição</h2>
 
@@ -134,6 +184,22 @@
           </app-ds-button>
         }
 
+        <h2 class="consultation-section-title">Documentos anexados pelo tutor</h2>
+        @if (attachments().length === 0) {
+          <app-empty-state icon="attach_file" title="Nenhum documento anexado pelo tutor" />
+        } @else {
+          <ul class="consultation-attachments">
+            @for (attachment of attachments(); track attachment.id) {
+              <li>
+                <a [href]="attachment.url" target="_blank" rel="noopener">
+                  <i class="ph ph-file-text" aria-hidden="true"></i>
+                  {{ attachment.mime_type }}
+                </a>
+              </li>
+            }
+          </ul>
+        }
+
         <div class="consultation-actions">
           <app-ds-button variant="danger" [disabled]="ending()" [loading]="ending()" (click)="endConsultation()">
             @if (ending()) {
@@ -145,48 +211,5 @@
         </div>
       }
     </div>
-
-    <aside class="consultation-aside">
-      @if (consultationId(); as cId) {
-        <h2 class="consultation-section-title">Vídeo da consulta</h2>
-        <app-consultation-video [appointmentId]="appointmentId" />
-
-        <h2 class="consultation-section-title">Chat da consulta</h2>
-        <app-consultation-chat [consultationId]="cId" />
-      }
-
-      <h2 class="consultation-section-title">Documentos anexados</h2>
-      @if (attachments().length === 0) {
-        <app-empty-state icon="attach_file" title="Nenhum documento anexado pelo tutor" />
-      } @else {
-        <ul class="consultation-attachments">
-          @for (attachment of attachments(); track attachment.id) {
-            <li>
-              <a [href]="attachment.url" target="_blank" rel="noopener">
-                <i class="ph ph-file-text" aria-hidden="true"></i>
-                {{ attachment.mime_type }}
-              </a>
-            </li>
-          }
-        </ul>
-      }
-
-      <h2 class="consultation-section-title">Histórico do paciente</h2>
-      @if (patientHistory().length === 0) {
-        <app-empty-state icon="history_edu" title="Nenhum atendimento anterior registrado" />
-      } @else {
-        <ul class="consultation-history">
-          @for (record of patientHistory(); track record.id) {
-            <li>
-              <p class="consultation-history__date">{{ record.created_at | dateBr: true }}</p>
-              <p class="consultation-history__queixa">{{ record.queixa ?? 'Sem queixa registrada' }}</p>
-            </li>
-          }
-        </ul>
-        <app-ds-button variant="ghost" size="s" iconRight="arrow-right" (click)="openFullHistory()">
-          Ver histórico completo
-        </app-ds-button>
-      }
-    </aside>
   </div>
 }

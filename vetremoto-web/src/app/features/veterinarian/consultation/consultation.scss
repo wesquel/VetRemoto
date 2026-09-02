@@ -1,3 +1,65 @@
+// Console clínico do atendimento: coluna esquerda FIXA (sticky) com vídeo +
+// chat + histórico do paciente sempre à vista; coluna direita (área de
+// trabalho) rola normalmente com o prontuário colapsável, prescrição e ações.
+// Abaixo de 1120px vira 1 coluna e a esquerda deixa de ser sticky.
+.consultation-grid {
+  display: grid;
+  grid-template-columns: 460px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.consultation-aside {
+  position: sticky;
+  top: var(--space-8);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+  max-height: calc(100vh - var(--space-8) - var(--space-6));
+  overflow-y: auto;
+}
+
+.consultation-main {
+  min-width: 0;
+
+  > :first-child {
+    margin-top: 0;
+  }
+}
+
+.consultation-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  &--grow {
+    flex: 1 0 auto;
+  }
+}
+
+.consultation-panel__title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-title-s-size);
+  line-height: var(--text-title-s-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
+
+@media (max-width: 1120px) {
+  .consultation-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .consultation-aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
 .consultation-summary {
   margin-bottom: var(--space-6);
 
@@ -18,42 +80,11 @@
   }
 }
 
-// Layout "clinician-console": coluna de trabalho (prontuário/prescrição) à
-// esquerda, coluna de contexto (vídeo/chat/anexos/histórico) à direita.
-// `minmax(0, 1fr)` na 1ª coluna pra ela poder encolher (senão conteúdo
-// intrínseco largo — ex. textarea — estoura o grid). Abaixo de 1080px vira
-// 1 coluna e o contexto (vídeo/chat) sobe pra cima do formulário.
-.consultation-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: var(--space-6) var(--space-9);
-  align-items: start;
-}
-
-.consultation-main,
-.consultation-aside {
-  min-width: 0;
-
-  > :first-child {
-    margin-top: 0;
-  }
-}
-
-@media (max-width: 1080px) {
-  .consultation-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .consultation-aside {
-    order: -1;
-  }
-}
-
 .consultation-section-title {
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  margin: var(--space-9) 0 var(--space-5);
+  margin: var(--space-8) 0 var(--space-5);
   font-family: var(--font-display);
   font-size: var(--text-title-m-size);
   line-height: var(--text-title-m-lh);
@@ -88,6 +119,56 @@
   }
 }
 
+// ── Prontuário colapsável ───────────────────────────────────────────────
+.consultation-record {
+  margin-bottom: var(--space-6);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+.consultation-record__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--card-pad-l);
+  border: none;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--text-title-m-size);
+  line-height: var(--text-title-m-lh);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--duration-fast, 120ms) ease;
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  i {
+    flex: none;
+    font-size: 18px;
+    color: var(--text-muted);
+  }
+}
+
+.consultation-record__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
 .consultation-form-card {
   display: flex;
   flex-direction: column;
@@ -98,6 +179,16 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+
+  // Dentro do card do prontuário: sem chrome próprio, só um filete separando
+  // do cabeçalho clicável.
+  &--in-record {
+    margin: 0;
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
 .consultation-prescription-fields {
@@ -201,7 +292,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 0 var(--space-5);
+  margin: 0 0 var(--space-4);
   padding: 0;
   list-style: none;
 
