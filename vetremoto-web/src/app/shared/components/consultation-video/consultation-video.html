@@ -1,0 +1,53 @@
+<div class="video">
+  @switch (phase()) {
+    @case ('idle') {
+      <div class="video__cta">
+        <p class="video__cta-text">Chamada de vídeo da teleconsulta.</p>
+        <app-ds-button iconLeft="video-camera" (click)="join()">Entrar na chamada de vídeo</app-ds-button>
+      </div>
+    }
+    @case ('connecting') {
+      <p class="video__status">
+        <i class="ph ph-circle-notch video__spinner" aria-hidden="true"></i> Conectando à chamada...
+      </p>
+    }
+    @case ('unavailable') {
+      <app-alert tone="info">
+        Vídeo indisponível neste ambiente — o servidor está sem provedor de vídeo configurado. O chat da consulta
+        continua funcionando normalmente.
+      </app-alert>
+    }
+    @case ('error') {
+      <app-alert tone="danger">{{ errorMessage() }}</app-alert>
+      <app-ds-button variant="secondary" size="s" iconLeft="arrow-clockwise" (click)="join()">
+        Tentar novamente
+      </app-ds-button>
+    }
+  }
+
+  <div class="video__stage" [class.video__stage--hidden]="phase() !== 'in-call'">
+    <div class="video__remote">
+      <video #remoteVideo class="video__remote-el" autoplay playsinline></video>
+      @if (!remotePresent()) {
+        <p class="video__waiting">Aguardando o outro participante entrar…</p>
+      }
+    </div>
+
+    <video #localVideo class="video__local-el" autoplay playsinline muted></video>
+    <audio #remoteAudio></audio>
+
+    <div class="video__controls" role="group" aria-label="Controles da chamada">
+      <app-ds-icon-button
+        [icon]="micOn() ? 'microphone' : 'microphone-slash'"
+        [label]="micOn() ? 'Desligar microfone' : 'Ligar microfone'"
+        (click)="toggleMic()"
+      />
+      <app-ds-icon-button
+        [icon]="camOn() ? 'video-camera' : 'video-camera-slash'"
+        [label]="camOn() ? 'Desligar câmera' : 'Ligar câmera'"
+        (click)="toggleCam()"
+      />
+      <app-ds-icon-button icon="phone-x" label="Sair da chamada" (click)="leave()" />
+    </div>
+  </div>
+</div>

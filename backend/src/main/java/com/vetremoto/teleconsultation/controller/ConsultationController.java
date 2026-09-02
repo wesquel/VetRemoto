@@ -6,6 +6,7 @@ import com.vetremoto.teleconsultation.domain.Consultation;
 import com.vetremoto.teleconsultation.dto.ConsultationResponse;
 import com.vetremoto.teleconsultation.dto.CreateMessageRequest;
 import com.vetremoto.teleconsultation.dto.MessageResponse;
+import com.vetremoto.teleconsultation.dto.VideoCredentialsResponse;
 import com.vetremoto.teleconsultation.service.ConsultationMessageService;
 import com.vetremoto.teleconsultation.service.ConsultationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,7 +36,7 @@ public class ConsultationController {
     @Operation(summary = "Iniciar sessao de video da teleconsulta")
     public ResponseEntity<ApiResponse<ConsultationResponse>> start(@PathVariable UUID appointmentId) {
         Consultation consultation = consultationService.start(appointmentId);
-        return ResponseEntity.ok(ApiResponse.ok(ConsultationResponse.from(consultation, null)));
+        return ResponseEntity.ok(ApiResponse.ok(ConsultationResponse.from(consultation)));
     }
 
     @PostMapping("/{appointmentId}/end")
@@ -43,7 +44,7 @@ public class ConsultationController {
     @Operation(summary = "Encerrar sessao, registrando duracao")
     public ResponseEntity<ApiResponse<ConsultationResponse>> end(@PathVariable UUID appointmentId) {
         Consultation consultation = consultationService.end(appointmentId);
-        return ResponseEntity.ok(ApiResponse.ok(ConsultationResponse.from(consultation, null)));
+        return ResponseEntity.ok(ApiResponse.ok(ConsultationResponse.from(consultation)));
     }
 
     @GetMapping("/by-appointment/{appointmentId}")
@@ -51,7 +52,15 @@ public class ConsultationController {
     @Operation(summary = "Resolver a consultation do proprio appointment — unico jeito do cidadao chegar nela")
     public ResponseEntity<ApiResponse<ConsultationResponse>> byAppointment(@PathVariable UUID appointmentId) {
         Consultation consultation = consultationService.getByAppointmentForCurrentActor(appointmentId);
-        return ResponseEntity.ok(ApiResponse.ok(ConsultationResponse.from(consultation, null)));
+        return ResponseEntity.ok(ApiResponse.ok(ConsultationResponse.from(consultation)));
+    }
+
+    @GetMapping("/{appointmentId}/video-credentials")
+    @PreAuthorize("hasAnyRole('citizen','veterinarian')")
+    @Operation(summary = "Credenciais de entrada na sala de video (Chime SDK) — vet designado ou cidadao dono; so com a consulta em andamento")
+    public ResponseEntity<ApiResponse<VideoCredentialsResponse>> videoCredentials(@PathVariable UUID appointmentId) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                VideoCredentialsResponse.from(consultationService.videoCredentials(appointmentId))));
     }
 
     @GetMapping("/{consultationId}/messages")

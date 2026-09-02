@@ -43,6 +43,14 @@ public class Consultation extends BaseEntity {
     @Column(name = "connection_fallback_used", nullable = false)
     private boolean connectionFallbackUsed = false;
 
+    /**
+     * ID da sala no provedor de video (Chime SDK Meetings em prod). NULL ate o
+     * {@code start} da consulta, ou sempre NULL se {@link #channel} != video.
+     * Ver {@code V20} e {@link com.vetremoto.shared.integration.VideoSessionService}.
+     */
+    @Column(name = "video_meeting_id")
+    private String videoMeetingId;
+
     /** FK para {@code consents} — modulo LGPD (4E). Nao usado nesta fase. */
     @Column(name = "consent_id")
     private UUID consentId;

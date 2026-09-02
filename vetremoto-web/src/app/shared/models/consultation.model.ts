@@ -13,9 +13,23 @@ export interface ConsultationResponse {
   started_at?: string;
   ended_at?: string;
   channel: ConsultationChannel;
-  /** Stub local — nunca é uma URL de vídeo real (Chime SDK fica pra Fase 6 do backend). */
-  join_url?: string;
-  session_token?: string;
+  /** true quando já existe sala de vídeo (canal `video` + consulta iniciada). */
+  video_ready: boolean;
+}
+
+/**
+ * GET /api/v1/consultations/{appointmentId}/video-credentials
+ *
+ * `meeting` = resposta do CreateMeeting, `attendee` = resposta do CreateAttendee,
+ * ambas no shape PascalCase da API do Chime — passar direto pro
+ * `MeetingSessionConfiguration` do `amazon-chime-sdk-js` (envolto em
+ * `{ Meeting }` / `{ Attendee }`). O endpoint devolve 200 com corpo `null`
+ * quando o ambiente não tem provedor de vídeo (perfil local) — nesse caso o
+ * componente mostra um aviso no lugar da chamada.
+ */
+export interface VideoCredentialsResponse {
+  meeting: Record<string, unknown>;
+  attendee: Record<string, unknown>;
 }
 
 /** POST /api/v1/consultations/{consultationId}/messages */

@@ -48,6 +48,9 @@
       }
 
       @if (appt.status === 'in_progress' && consultationId(); as cId) {
+        <h3 class="appointment-detail__chat-title">Vídeo com o veterinário</h3>
+        <app-consultation-video [appointmentId]="appt.id" />
+
         <h3 class="appointment-detail__chat-title">Chat com o veterinário</h3>
         <app-consultation-chat [consultationId]="cId" />
       }

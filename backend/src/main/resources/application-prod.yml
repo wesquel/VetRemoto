@@ -63,6 +63,17 @@ vetremoto:
   tenant:
     header: X-Tenant-ID
 
+  # Video da teleconsulta (Chime SDK Meetings) — regiao de midia das salas.
+  # So o perfil prod tem ChimeVideoSessionService; nos demais e stub local.
+  video:
+    media-region: ${VETREMOTO_VIDEO_MEDIA_REGION:us-east-1}
+    # StaleVideoMeetingSweeper: encerra salas de consultas ja terminadas ou
+    # abertas ha mais de N horas (vet nunca clicou "Encerrar"). Roda a cada
+    # sweep-interval-ms. Defaults abaixo sao os do codigo — so declarados aqui
+    # pra ficarem visiveis.
+    stale-after-hours: ${VETREMOTO_VIDEO_STALE_AFTER_HOURS:3}
+    sweep-interval-ms: ${VETREMOTO_VIDEO_SWEEP_INTERVAL_MS:1200000}
+
   # CORS — obrigatorio via env var, nunca hardcoded e nunca wildcard.
   # Ex.: CORS_ALLOWED_ORIGINS=https://app.vetremoto.com.br
   cors:
