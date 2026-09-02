@@ -58,8 +58,10 @@ public class AppointmentService {
 
     @Transactional
     public Appointment createAppointment(CreateAppointmentRequest request) {
+        // Sem tutor = sem pet cadastrado. Nao e "proibido" (403 → /acesso-negado
+        // no front), e uma pre-condicao de negocio: cadastre um pet primeiro.
         Tutor tutor = tutorRepository.findByUserId(SecurityUtils.getCurrentUserId())
-                .orElseThrow(() -> new ForbiddenException("Tutor sem pets cadastrados."));
+                .orElseThrow(() -> new BusinessRuleException("Cadastre um pet antes de solicitar um atendimento."));
 
         Pet pet = petRepository.findById(request.petId())
                 .orElseThrow(() -> new ResourceNotFoundException("Pet", request.petId()));
@@ -83,8 +85,14 @@ public class AppointmentService {
 
     @Transactional(readOnly = true)
     public Page<Appointment> listForCurrentCitizen(Pageable pageable) {
-        Tutor tutor = tutorRepository.findByUserId(SecurityUtils.getCurrentUserId())
-                .orElseThrow(() -> new ForbiddenException("Tutor sem pets cadastrados."));
+        // Cidadao sem tutor ainda (nunca cadastrou um pet) e um estado NORMAL,
+        // nao um acesso proibido — a lista dele so esta vazia. O 403 aqui
+        // derrubava o cidadao pra /acesso-negado ao abrir "Meus Atendimentos"
+        // antes de cadastrar o primeiro pet.
+        Tutor tutor = tutorRepository.findByUserId(SecurityUtils.getCurrentUserId()).orElse(null);
+        if (tutor == null) {
+            return Page.empty(pageable);
+        }
         List<UUID> petIds = petRepository.findIdsByTutorId(tutor.getId());
         if (petIds.isEmpty()) {
             return Page.empty(pageable);

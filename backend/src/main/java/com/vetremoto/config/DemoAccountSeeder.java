@@ -4,6 +4,11 @@ import com.vetremoto.appointment.domain.AvailabilityStatus;
 import com.vetremoto.appointment.domain.Veterinarian;
 import com.vetremoto.appointment.repository.VeterinarianRepository;
 import com.vetremoto.identity.domain.Role;
+import com.vetremoto.pets.domain.Pet;
+import com.vetremoto.pets.domain.PetSpecies;
+import com.vetremoto.pets.domain.Tutor;
+import com.vetremoto.pets.repository.PetRepository;
+import com.vetremoto.pets.repository.TutorRepository;
 import com.vetremoto.identity.domain.Tenant;
 import com.vetremoto.identity.domain.User;
 import com.vetremoto.identity.domain.UserRole;
@@ -40,6 +45,8 @@ public class DemoAccountSeeder {
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
     private final VeterinarianRepository veterinarianRepository;
+    private final TutorRepository tutorRepository;
+    private final PetRepository petRepository;
     private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     /** Idempotente: usuarios/tenant ja existentes (por email/slug) sao reaproveitados. */
@@ -98,7 +105,7 @@ public class DemoAccountSeeder {
 
         // "veterinarian" e um papel de RBAC, mas atuar como vet exige tambem um
         // perfil na tabela `veterinarians` (crmv, especialidades, disponibilidade)
-        // — nao provisionado automaticamente, ao contrario do Tutor (lazy no PetService).
+        // — nao provisionado automaticamente.
         if ("veterinarian".equals(roleCode) && veterinarianRepository.findByUserId(user.getId()).isEmpty()) {
             Veterinarian vet = new Veterinarian();
             vet.setTenantId(tenantId);
@@ -107,6 +114,29 @@ public class DemoAccountSeeder {
             vet.setAvailabilityStatus(AvailabilityStatus.available);
             veterinarianRepository.save(vet);
             log.info("[seed] Perfil de veterinario criado para {}", email);
+        }
+
+        // "citizen": tutor + 1 pet de demonstracao. Em producao o tutor e criado
+        // lazy pelo PetService no 1o pet; aqui pre-criamos pra o ambiente de
+        // teste ja sair usavel ponta a ponta (cidadao -> solicitar atendimento
+        // -> vet atende -> video). Idempotente pela unique de tutors.user_id.
+        if ("citizen".equals(roleCode) && tutorRepository.findByUserId(user.getId()).isEmpty()) {
+            Tutor tutor = new Tutor();
+            tutor.setTenantId(tenantId);
+            tutor.setUserId(user.getId());
+            tutor = tutorRepository.save(tutor);
+            log.info("[seed] Tutor criado para {}", email);
+
+            if (petRepository.findIdsByTutorId(tutor.getId()).isEmpty()) {
+                Pet pet = new Pet();
+                pet.setTenantId(tenantId);
+                pet.setTutorId(tutor.getId());
+                pet.setName("Rex");
+                pet.setSpecies(PetSpecies.dog);
+                pet.setDeduplicationKey("seed-demo-rex-" + tutor.getId());
+                petRepository.save(pet);
+                log.info("[seed] Pet demo criado para {}", email);
+            }
         }
     }
 

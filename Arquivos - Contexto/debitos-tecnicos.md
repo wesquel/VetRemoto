@@ -51,6 +51,22 @@ verdade. Avisar se quiserem que eu prepare isso.
 
 ## Resolvidos
 
+### Cidadão sem pet caía em `/acesso-negado` ao abrir "Meus Atendimentos"
+
+**Encontrado em:** 2026-09-02, ao logar como o cidadão semeado (que não tinha
+`tutor`/`pet`). `GET /api/v1/appointments` → `AppointmentService.listForCurrentCitizen`
+fazia `tutorRepository.findByUserId(...).orElseThrow(ForbiddenException)` — mas
+cidadão sem tutor é um estado **normal** (nunca cadastrou pet), não um acesso
+proibido. O 403 batia no `error.interceptor` do front (403 → `router.navigate
+(['/acesso-negado'])`), então qualquer navegação pra "Meus Atendimentos" antes
+do 1º pet jogava o cidadão na tela de erro.
+
+**Correção:** `listForCurrentCitizen` devolve `Page.empty()` quando não há tutor
+(igual ao que já fazia pra `petIds.isEmpty()`). `createAppointment` troca o
+`ForbiddenException` por `BusinessRuleException("Cadastre um pet antes...")` —
+4xx de negócio, não 403. `DemoAccountSeeder` passou a criar tutor + 1 pet demo
+("Rex") pro cidadão, então um banco recém-semeado já sai usável ponta a ponta.
+
 ### `prod` subia sem nenhum usuário — precisava re-bootstrap manual a cada `destroy`+`apply`
 
 **Resolvido em:** 2026-09-02. `DevDataSeeder` só roda em `dev`/`docker` e não há
