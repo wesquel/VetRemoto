@@ -51,6 +51,21 @@ verdade. Avisar se quiserem que eu prepare isso.
 
 ## Resolvidos
 
+### `prod` subia sem nenhum usuário — precisava re-bootstrap manual a cada `destroy`+`apply`
+
+**Resolvido em:** 2026-09-02. `DevDataSeeder` só roda em `dev`/`docker` e não há
+endpoint de cadastro, então todo RDS novo (recriado a cada `terraform destroy`)
+ficava sem tenant nem usuário — dependia do fluxo manual ECS Exec + `psql`.
+
+**Correção:** lógica de semeadura extraída pro `DemoAccountSeeder` (compartilhado);
+`DevDataSeeder` virou um runner fino. Novo `ProdBootstrapSeeder`
+(`@Profile("prod")` + `@ConditionalOnProperty vetremoto.bootstrap.enabled`) que,
+**só com `users` vazia**, cria o tenant `joaopessoa` + os 5 usuários (mesmos
+logins, senha via `vetremoto.bootstrap.password`, default `Senha@123`). Nunca
+toca num banco populado. Terraform: `variable "bootstrap_seed"` (default `true`)
+→ env `VETREMOTO_BOOTSTRAP_ENABLED` na task def. Virar `false` (junto do
+`skip_final_snapshot` do RDS) quando o ambiente tiver dado real.
+
 ### Vídeo real da teleconsulta (Chime SDK Meetings) — implementado ponta a ponta
 
 **Aberto desde:** 2026-08-26 (era o item "Fase 6"). **Resolvido em:** 2026-09-01, depois que

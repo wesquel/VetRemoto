@@ -66,6 +66,10 @@ resource "aws_ecs_task_definition" "backend" {
         # cadeia de regiao do AWS SDK (usada pelo ChimeVideoSessionService).
         { name = "AWS_REGION", value = var.aws_region },
         { name = "VETREMOTO_VIDEO_MEDIA_REGION", value = var.aws_region },
+        # Semeia tenant + usuarios de acesso quando o banco sobe vazio (so age
+        # com `users` vazia — inofensivo em re-deploys). Virar false quando
+        # houver dado real. Ver variables.tf / ProdBootstrapSeeder.
+        { name = "VETREMOTO_BOOTSTRAP_ENABLED", value = tostring(var.bootstrap_seed) },
         { name = "DB_URL", value = "jdbc:postgresql://${aws_db_instance.main.address}:5432/${var.db_name}?sslmode=require" },
         { name = "DB_USERNAME", value = var.db_username },
         { name = "REDIS_HOST", value = aws_elasticache_cluster.main.cache_nodes[0].address },

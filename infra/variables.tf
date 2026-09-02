@@ -105,3 +105,9 @@ variable "cloudfront_price_class" {
   type        = string
   default     = "PriceClass_200"
 }
+
+variable "bootstrap_seed" {
+  description = "Liga o ProdBootstrapSeeder do backend: com o banco vazio (ex. após destroy+apply), cria tenant + 5 usuários de acesso (logins do DevDataSeeder, senha Senha@123). Nunca toca num banco que já tem usuários. Deixar true nesta fase de testes; virar false quando houver dado real (junto do skip_final_snapshot do RDS)."
+  type        = bool
+  default     = true
+}

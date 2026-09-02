@@ -63,6 +63,15 @@ vetremoto:
   tenant:
     header: X-Tenant-ID
 
+  # Bootstrap de conta: quando enabled=true E a tabela `users` esta vazia
+  # (RDS recem-criado, ex. apos destroy+apply num ambiente de teste), o
+  # ProdBootstrapSeeder cria o tenant `joaopessoa` + 5 usuarios (mesmos logins
+  # do DevDataSeeder). NUNCA toca num banco que ja tem usuarios. Desligar
+  # (enabled=false) quando o ambiente tiver dado real.
+  bootstrap:
+    enabled: ${VETREMOTO_BOOTSTRAP_ENABLED:false}
+    password: ${VETREMOTO_BOOTSTRAP_PASSWORD:Senha@123}
+
   # Video da teleconsulta (Chime SDK Meetings) — regiao de midia das salas.
   # So o perfil prod tem ChimeVideoSessionService; nos demais e stub local.
   video:

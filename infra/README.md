@@ -52,6 +52,19 @@ terraform output frontend_url
 terraform output backend_url
 ```
 
+### Usuários / login
+
+O RDS sobe **vazio** e o `DevDataSeeder` não roda em `prod`. Com
+`bootstrap_seed = true` (default — ver `variables.tf`), o `ProdBootstrapSeeder`
+do backend cria, **só quando a tabela `users` está vazia**, o tenant
+`joaopessoa` + 5 usuários (mesmos logins do `DevDataSeeder`, senha `Senha@123`:
+`platform@vetremoto.dev.local`, `admin@joaopessoa.dev.local`,
+`vet@joaopessoa.dev.local`, `cidadao@joaopessoa.dev.local`). Ou seja: após um
+`terraform destroy` + `apply` + `deploy-backend.sh`, a stack já sobe com login
+funcionando, sem passo manual. Confirme no log da task: `[bootstrap] ...`.
+Virar `bootstrap_seed = false` (e o `skip_final_snapshot` do RDS) quando o
+ambiente tiver dado real.
+
 Entre o passo 1 e o 2 a stack está de pé mas **sem aplicação** — a task ECS
 reinicia em loop e o alvo do ALB fica "unhealthy" até a imagem existir no
 ECR. Isso é esperado, não é erro do Terraform. `terraform apply` só precisa
