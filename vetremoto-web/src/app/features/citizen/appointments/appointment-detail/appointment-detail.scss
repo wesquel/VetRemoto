@@ -22,48 +22,36 @@
   }
 }
 
-// Enquanto a consulta está `in_progress` (vídeo + chat presentes), duas
-// colunas: dados do atendimento à esquerda, vídeo/chat à direita. Nos demais
-// estados só o card de dados — capado numa largura de leitura porque é só um
-// punhado de linhas dl. Abaixo de 900px vira 1 coluna com o vídeo/chat em cima.
-.appointment-detail-layout {
-  display: grid;
-  gap: var(--space-6) var(--space-9);
-  margin-top: var(--space-6);
-  align-items: start;
-}
-
-.appointment-detail-layout--live {
-  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-}
-
-.appointment-detail-layout:not(.appointment-detail-layout--live) .appointment-detail-card {
-  max-width: 640px;
-}
-
-.appointment-detail-comms {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  min-width: 0;
-}
-
-@media (max-width: 900px) {
-  .appointment-detail-layout--live {
-    grid-template-columns: 1fr;
-  }
-
-  .appointment-detail-comms {
-    order: -1;
-  }
-}
-
+// Card de dados do atendimento no topo (só um punhado de linhas dl — capado
+// numa largura de leitura, full width ficaria vazio). Abaixo dele, enquanto a
+// consulta está `in_progress`, vídeo e chat lado a lado pra o cidadão
+// acompanhar os dois no computador. Abaixo de 960px empilha (vídeo em cima).
 .appointment-detail-card {
+  max-width: 720px;
+  margin-top: var(--space-6);
   padding: var(--card-pad-l);
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+}
+
+.appointment-detail-comms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-6) var(--space-8);
+  align-items: start;
+  margin-top: var(--space-7);
+}
+
+.appointment-detail-comms__pane {
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .appointment-detail-comms {
+    grid-template-columns: 1fr;
+  }
 }
 
 .appointment-detail__header-row {

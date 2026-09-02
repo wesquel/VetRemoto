@@ -1,4 +1,14 @@
-import { Component, ElementRef, inject, input, OnDestroy, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  HostBinding,
+  HostListener,
+  inject,
+  input,
+  OnDestroy,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import type { AudioVideoObserver, DefaultMeetingSession, VideoTileState } from 'amazon-chime-sdk-js';
 import { ConsultationService } from '../../../features/veterinarian/consultations/consultation.service';
@@ -34,6 +44,18 @@ export class ConsultationVideo implements OnDestroy {
   protected readonly micOn = signal(true);
   protected readonly camOn = signal(true);
   protected readonly remotePresent = signal(false);
+  protected readonly expanded = signal(false);
+
+  /** Em modo expandido o vídeo vira um overlay fixo grande (ver .scss). */
+  @HostBinding('class.video-host--expanded') get isExpanded(): boolean {
+    return this.expanded();
+  }
+
+  @HostListener('document:keydown.escape') onEscape(): void {
+    if (this.expanded()) {
+      this.expanded.set(false);
+    }
+  }
 
   private readonly localVideo = viewChild<ElementRef<HTMLVideoElement>>('localVideo');
   private readonly remoteVideo = viewChild<ElementRef<HTMLVideoElement>>('remoteVideo');
@@ -76,6 +98,11 @@ export class ConsultationVideo implements OnDestroy {
     this.teardown();
     this.phase.set('idle');
     this.remotePresent.set(false);
+    this.expanded.set(false);
+  }
+
+  protected toggleExpanded(): void {
+    this.expanded.update((v) => !v);
   }
 
   protected toggleMic(): void {

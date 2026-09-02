@@ -42,4 +42,17 @@ describe('ConsultationVideo', () => {
     expect(fixture.componentInstance['phase']()).toBe('error');
     expect(fixture.nativeElement.textContent).toContain('Tentar novamente');
   });
+
+  it('toggles the expanded overlay state and reflects it as a host class', async () => {
+    const fixture = await setup(() => of(null));
+
+    fixture.componentInstance['toggleExpanded']();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['expanded']()).toBe(true);
+    expect((fixture.nativeElement as HTMLElement).classList).toContain('video-host--expanded');
+
+    fixture.componentInstance['onEscape']();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['expanded']()).toBe(false);
+  });
 });

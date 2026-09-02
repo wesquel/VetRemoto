@@ -1,4 +1,8 @@
 <div class="video">
+  @if (expanded()) {
+    <div class="video__backdrop" (click)="toggleExpanded()" aria-hidden="true"></div>
+  }
+
   @switch (phase()) {
     @case ('idle') {
       <div class="video__cta">
@@ -46,6 +50,11 @@
         [icon]="camOn() ? 'video-camera' : 'video-camera-slash'"
         [label]="camOn() ? 'Desligar câmera' : 'Ligar câmera'"
         (click)="toggleCam()"
+      />
+      <app-ds-icon-button
+        [icon]="expanded() ? 'arrows-in' : 'arrows-out'"
+        [label]="expanded() ? 'Reduzir vídeo' : 'Ampliar vídeo'"
+        (click)="toggleExpanded()"
       />
       <app-ds-icon-button icon="phone-x" label="Sair da chamada" (click)="leave()" />
     </div>

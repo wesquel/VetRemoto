@@ -106,3 +106,31 @@
   background: rgb(0 0 0 / 0.45);
   border-radius: var(--radius-pill, 999px);
 }
+
+// ── Modo ampliado: o stage vira um overlay fixo grande, centralizado, com
+//    um backdrop escuro. Os <video>/<audio> continuam montados no mesmo DOM,
+//    então a chamada não é interrompida — só o CSS de posição muda. Esc ou
+//    clique no backdrop reduz de volta.
+.video__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgb(0 0 0 / 0.62);
+}
+
+:host(.video-host--expanded) .video__stage {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 1400px);
+  height: min(86vh, 880px);
+  aspect-ratio: auto;
+  z-index: 1001;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.45);
+}
+
+:host(.video-host--expanded) .video__local-el {
+  width: 20%;
+  max-width: 260px;
+}

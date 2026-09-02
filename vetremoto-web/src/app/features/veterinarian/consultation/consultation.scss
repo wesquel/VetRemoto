@@ -25,7 +25,7 @@
 // 1 coluna e o contexto (vídeo/chat) sobe pra cima do formulário.
 .consultation-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) 420px;
   gap: var(--space-6) var(--space-9);
   align-items: start;
 }
