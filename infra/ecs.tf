@@ -62,6 +62,10 @@ resource "aws_ecs_task_definition" "backend" {
 
       environment = [
         { name = "SPRING_PROFILES_ACTIVE", value = "prod" },
+        # Fargate normalmente ja injeta AWS_REGION, mas explicito garante a
+        # cadeia de regiao do AWS SDK (usada pelo ChimeVideoSessionService).
+        { name = "AWS_REGION", value = var.aws_region },
+        { name = "VETREMOTO_VIDEO_MEDIA_REGION", value = var.aws_region },
         { name = "DB_URL", value = "jdbc:postgresql://${aws_db_instance.main.address}:5432/${var.db_name}?sslmode=require" },
         { name = "DB_USERNAME", value = var.db_username },
         { name = "REDIS_HOST", value = aws_elasticache_cluster.main.cache_nodes[0].address },

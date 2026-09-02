@@ -45,24 +45,26 @@ resource "aws_iam_role" "ecs_task" {
 }
 
 # Chime SDK Meetings — sem isso, `CreateMeeting`/`CreateAttendee` (chamados
-# pelo backend quando `ConsultationService` trocar o stub local pela
-# integração real) dão AccessDenied. Não precisa de nenhum recurso "Chime"
-# provisionado à parte — é um serviço 100% gerenciado por API, a única
-# infraestrutura de verdade é esta permissão. `chime-sdk-meetings` é o
-# namespace de IAM atual da API de Meetings (substituiu o antigo `chime:*`
-# unificado) — resource "*" porque essa API não suporta escopo por
-# meeting/attendee individual (são criados em tempo de execução, sem ARN
-# conhecido de antemão).
+# pelo `ChimeVideoSessionService`) dão AccessDenied. Não precisa de nenhum
+# recurso "Chime" provisionado à parte — é um serviço 100% gerenciado por API,
+# a única infraestrutura de verdade é esta permissão.
+#
+# ATENÇÃO ao prefixo: a API do Chime SDK Meetings (namespace de SERVIÇO
+# `chimesdkmeetings`) autoriza contra ações no prefixo IAM **`chime:`**, não
+# `chime-sdk-meetings:` (esse prefixo de ação não existe). Confirmado ao vivo:
+# com `chime-sdk-meetings:*` a task recebia "not authorized to perform:
+# chime:CreateMeeting". resource "*" porque `CreateMeeting` não tem ARN de
+# antemão (a sala é criada em tempo de execução).
 data "aws_iam_policy_document" "ecs_task_chime" {
   statement {
     actions = [
-      "chime-sdk-meetings:CreateMeeting",
-      "chime-sdk-meetings:GetMeeting",
-      "chime-sdk-meetings:DeleteMeeting",
-      "chime-sdk-meetings:CreateAttendee",
-      "chime-sdk-meetings:BatchCreateAttendee",
-      "chime-sdk-meetings:ListAttendees",
-      "chime-sdk-meetings:DeleteAttendee",
+      "chime:CreateMeeting",
+      "chime:GetMeeting",
+      "chime:DeleteMeeting",
+      "chime:CreateAttendee",
+      "chime:BatchCreateAttendee",
+      "chime:ListAttendees",
+      "chime:DeleteAttendee",
     ]
     resources = ["*"]
   }
