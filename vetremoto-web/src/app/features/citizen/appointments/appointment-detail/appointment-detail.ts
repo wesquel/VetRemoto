@@ -13,6 +13,7 @@ import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
 import { ConsultationChat } from '../../../../shared/components/consultation-chat/consultation-chat';
+import { ConsultationVideo } from '../../../../shared/components/consultation-video/consultation-video';
 import { AppointmentService } from '../appointment.service';
 import { PetService } from '../../pets/pet.service';
 import { ConsultationService } from '../../../veterinarian/consultations/consultation.service';
@@ -45,7 +46,18 @@ const STATUS_MESSAGES: Partial<Record<AppointmentStatus, string>> = {
  * vídeo continua sendo stub local (Chime SDK fica pra Fase 6 do backend).
  */
 @Component({
-  imports: [RouterLink, PageHeader, StatusBadge, DsButton, Alert, StatusLabelPipe, DateBrPipe, EmptyState, ConsultationChat],
+  imports: [
+    RouterLink,
+    PageHeader,
+    StatusBadge,
+    DsButton,
+    Alert,
+    StatusLabelPipe,
+    DateBrPipe,
+    EmptyState,
+    ConsultationChat,
+    ConsultationVideo,
+  ],
   selector: 'app-appointment-detail',
   styleUrl: './appointment-detail.scss',
   templateUrl: './appointment-detail.html',

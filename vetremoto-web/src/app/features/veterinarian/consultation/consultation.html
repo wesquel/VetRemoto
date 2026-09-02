@@ -13,6 +13,9 @@
   </div>
 
   @if (consultationId(); as cId) {
+    <h2 class="consultation-section-title">Vídeo da consulta</h2>
+    <app-consultation-video [appointmentId]="appointmentId" />
+
     <h2 class="consultation-section-title">Chat da consulta</h2>
     <app-consultation-chat [consultationId]="cId" />
   }

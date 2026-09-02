@@ -34,7 +34,21 @@
         <totp.version>1.7.1</totp.version>
         <zxing.version>3.5.4</zxing.version>
         <pdfbox.version>3.0.8</pdfbox.version>
+        <aws-sdk.version>2.31.6</aws-sdk.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- AWS SDK for Java v2 — BOM alinha as versoes de todos os modulos. -->
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
 
@@ -180,6 +194,31 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>${pdfbox.version}</version>
+        </dependency>
+
+        <!--
+            VIDEO DA TELECONSULTA: Amazon Chime SDK Meetings (so no perfil prod;
+            ver ChimeVideoSessionService / LocalVideoSessionService). Uso
+            sincrono e de baixo volume — troca o cliente HTTP netty (default,
+            pesado) pelo url-connection-client, mais leve.
+        -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>chimesdkmeetings</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>url-connection-client</artifactId>
         </dependency>
 
         <!-- TESTES -->

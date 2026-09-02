@@ -1,0 +1,109 @@
+:host {
+  display: block;
+  max-width: 560px;
+  margin: 0 0 var(--space-5);
+}
+
+.video__cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-card);
+}
+
+.video__cta-text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}
+
+.video__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}
+
+.video__spinner {
+  animation: video-spin 1s linear infinite;
+}
+
+@keyframes video-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video__spinner {
+    animation: none;
+  }
+}
+
+.video__stage {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #101114;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+
+  &--hidden {
+    display: none;
+  }
+}
+
+.video__remote {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video__remote-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video__waiting {
+  position: absolute;
+  margin: 0;
+  padding: 0 var(--space-4);
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: rgb(255 255 255 / 0.7);
+}
+
+.video__local-el {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  width: 28%;
+  max-width: 140px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #1c1e22;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: var(--radius-md);
+}
+
+.video__controls {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-3);
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  background: rgb(0 0 0 / 0.45);
+  border-radius: var(--radius-pill, 999px);
+}

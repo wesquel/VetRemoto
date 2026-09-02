@@ -15,6 +15,7 @@ const CONSULTATION_STUB: ConsultationResponse = {
   id: 'c1',
   appointment_id: 'a2',
   channel: 'video',
+  video_ready: true,
 };
 
 describe('ConsultationPage', () => {

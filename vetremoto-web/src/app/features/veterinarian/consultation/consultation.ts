@@ -18,6 +18,7 @@ import { DsIconButton } from '../../../shared/ui/icon-button/ds-icon-button';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { EmptyState } from '../../../shared/components/empty-state/empty-state';
 import { ConsultationChat } from '../../../shared/components/consultation-chat/consultation-chat';
+import { ConsultationVideo } from '../../../shared/components/consultation-video/consultation-video';
 import { DateBrPipe } from '../../../shared/pipes/date-br.pipe';
 import { AppointmentResponse, AttachmentResponse } from '../../../shared/models/appointment.model';
 import { PetResponse } from '../../../shared/models/pet.model';
@@ -50,6 +51,7 @@ import { ErrorResponse } from '../../../shared/models/api-response.model';
     EmptyState,
     DateBrPipe,
     ConsultationChat,
+    ConsultationVideo,
   ],
   selector: 'app-consultation',
   styleUrl: './consultation.scss',
@@ -66,7 +68,7 @@ export class ConsultationPage {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
-  private readonly appointmentId = this.route.snapshot.paramMap.get('id') ?? '';
+  protected readonly appointmentId = this.route.snapshot.paramMap.get('id') ?? '';
 
   protected readonly appointment = signal<AppointmentResponse | null>(null);
   protected readonly pet = signal<PetResponse | null>(null);

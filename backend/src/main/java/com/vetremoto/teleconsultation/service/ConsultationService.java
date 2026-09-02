@@ -4,10 +4,13 @@ import com.vetremoto.appointment.domain.Appointment;
 import com.vetremoto.appointment.domain.AppointmentStatus;
 import com.vetremoto.appointment.domain.Veterinarian;
 import com.vetremoto.appointment.service.AppointmentService;
+import com.vetremoto.shared.exception.BusinessRuleException;
 import com.vetremoto.shared.exception.ForbiddenException;
 import com.vetremoto.shared.exception.ResourceNotFoundException;
 import com.vetremoto.shared.integration.VideoSessionService;
+import com.vetremoto.shared.security.SecurityUtils;
 import com.vetremoto.teleconsultation.domain.Consultation;
+import com.vetremoto.teleconsultation.domain.ConsultationChannel;
 import com.vetremoto.teleconsultation.event.ConsultationEndedEvent;
 import com.vetremoto.teleconsultation.repository.ConsultationRepository;
 import lombok.RequiredArgsConstructor;
@@ -56,7 +59,12 @@ public class ConsultationService {
         }
         consultation = consultationRepository.save(consultation);
 
-        videoSessionService.createSession(consultation.getId());
+        // Cria a sala de video (idempotente no provedor) e persiste o ID nela,
+        // pra o cidadao entrar na MESMA sala e sobreviver a um refresh.
+        if (consultation.getChannel() == ConsultationChannel.video && consultation.getVideoMeetingId() == null) {
+            consultation.setVideoMeetingId(videoSessionService.createSession(consultation.getId()));
+            consultation = consultationRepository.save(consultation);
+        }
 
         if (appointment.getStatus() == AppointmentStatus.queued || appointment.getStatus() == AppointmentStatus.scheduled) {
             appointmentService.updateStatus(appointmentId, AppointmentStatus.in_progress);
@@ -79,7 +87,7 @@ public class ConsultationService {
         consultation.setEndedAt(OffsetDateTime.now());
         consultation = consultationRepository.save(consultation);
 
-        videoSessionService.endSession(consultation.getId());
+        videoSessionService.endSession(consultation.getId(), consultation.getVideoMeetingId());
         appointmentService.updateStatus(appointmentId, AppointmentStatus.completed);
 
         eventPublisher.publishEvent(new ConsultationEndedEvent(
@@ -99,6 +107,32 @@ public class ConsultationService {
         appointmentService.getAppointmentForCurrentActor(appointmentId);
         return consultationRepository.findByAppointmentId(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Consultation para appointment", appointmentId));
+    }
+
+    /**
+     * Credenciais de entrada na sala de video (Chime SDK) para o ator autenticado
+     * — veterinario designado ou cidadao dono do pet do atendimento (mesma autz de
+     * {@link AppointmentService#getAppointmentForCurrentActor}). So enquanto a
+     * consulta esta em andamento (start feito, end nao).
+     *
+     * @return {@code null} quando o perfil ativo nao tem video real (ambiente local)
+     */
+    @Transactional(readOnly = true)
+    public VideoSessionService.JoinCredentials videoCredentials(UUID appointmentId) {
+        appointmentService.getAppointmentForCurrentActor(appointmentId);
+
+        Consultation consultation = consultationRepository.findByAppointmentId(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Consultation para appointment", appointmentId));
+
+        if (consultation.getChannel() != ConsultationChannel.video) {
+            throw new BusinessRuleException("Esta teleconsulta nao usa canal de video.");
+        }
+        if (consultation.getStartedAt() == null || consultation.getEndedAt() != null) {
+            throw new BusinessRuleException("A teleconsulta nao esta em andamento.");
+        }
+
+        return videoSessionService.joinCredentials(
+                consultation.getId(), consultation.getVideoMeetingId(), SecurityUtils.getCurrentUserId());
     }
 
     public Duration durationOf(Consultation consultation) {

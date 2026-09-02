@@ -8,6 +8,7 @@ import {
   ConsultationResponse,
   CreateMessageRequest,
   MessageResponse,
+  VideoCredentialsResponse,
 } from '../../../shared/models/consultation.model';
 import { AttachmentResponse } from '../../../shared/models/appointment.model';
 
@@ -38,6 +39,17 @@ export class ConsultationService {
   getByAppointment(appointmentId: string): Observable<ConsultationResponse> {
     return this.http
       .get<ApiResponse<ConsultationResponse>>(`${this.baseUrl}/by-appointment/${appointmentId}`)
+      .pipe(map((res) => res.data));
+  }
+
+  /**
+   * Credenciais de entrada na sala de vídeo (Chime SDK) — vet designado ou
+   * cidadão dono, só com a consulta em andamento. Retorna `null` quando o
+   * ambiente não tem provedor de vídeo (perfil local do backend).
+   */
+  videoCredentials(appointmentId: string): Observable<VideoCredentialsResponse | null> {
+    return this.http
+      .get<ApiResponse<VideoCredentialsResponse | null>>(`${this.baseUrl}/${appointmentId}/video-credentials`)
       .pipe(map((res) => res.data));
   }
 

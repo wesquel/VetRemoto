@@ -49,27 +49,58 @@ verdade. Avisar se quiserem que eu prepare isso.
 
 ---
 
-## Backend
+## Resolvidos
 
-### 1. Vídeo real da teleconsulta depende de Fase 6 (Chime SDK ou equivalente) — fora de escopo até lá
+### Vídeo real da teleconsulta (Chime SDK Meetings) — implementado ponta a ponta
 
-**Encontrado em:** 2026-08-26. **Atualizado em:** 2026-08-28 — a parte de **chat** deste
-item já foi resolvida (ver "Resolvidos"): `GET /consultations/by-appointment/{appointmentId}`
-existe e é acessível a `citizen`, e `AppointmentDetail` mostra o `ConsultationChat` de
-verdade quando `status=in_progress`. Só o **vídeo** continua sendo stub local — depende de
-infraestrutura de terceiros (Chime SDK ou equivalente), então fica propositalmente fora de
-qualquer rodada "sem AWS/terceiros".
+**Aberto desde:** 2026-08-26 (era o item "Fase 6"). **Resolvido em:** 2026-09-01, depois que
+a conta AWS foi criada e o `aws chime-sdk-meetings create-meeting` confirmou que o plano
+gratuito restrito libera o serviço.
 
-**Atualizado em:** 2026-08-29 — a permissão IAM (`chime-sdk-meetings:CreateMeeting`/
-`CreateAttendee`/etc., ver `infra/iam.tf`) já está preparada na role da task ECS, mas isso é
-só a permissão de infraestrutura; o código de aplicação (`LocalVideoSessionService`
-continua sendo o único `VideoSessionService` existente, confirmado — nenhuma integração
-Chime real) e o frontend (WebRTC via `amazon-chime-sdk-js`) ainda não foram escritos.
-Nenhuma ação necessária agora, item continua aberto.
+**Backend:** `ChimeVideoSessionService` (`@Profile("prod")`) — `CreateMeeting` idempotente
+(`ClientRequestToken = consultationId`, dedupe de 24h), `CreateAttendee` por participante,
+`GetMeeting` com fallback de recriação quando a sala expirou, `DeleteMeeting` tolerante a
+404. `LocalVideoSessionService` virou `@Profile("!prod")` e devolve credenciais `null`.
+`VideoSessionService` foi reformada: `createSession → String` (id da sala, persistido na
+nova coluna `consultations.video_meeting_id`, migration `V20`), `joinCredentials(...) →
+{meeting, attendee}` (maps no shape PascalCase que o `amazon-chime-sdk-js` consome),
+`endSession(id, meetingId)`. Novo endpoint `GET /consultations/{appointmentId}/video-credentials`
+(`citizen`/`veterinarian`, mesma autz de `getAppointmentForCurrentActor`, só com a consulta
+em andamento). `ConsultationResponse` trocou `join_url`/`session_token` (sempre null) por
+`video_ready`. Deps: `software.amazon.awssdk:chimesdkmeetings` + `url-connection-client`
+(BOM `2.31.6`); `AwsChimeConfig` cria o client; `AWS_REGION`/`VETREMOTO_VIDEO_MEDIA_REGION`
+na task def do ECS. A permissão IAM da task role (`infra/iam.tf`) existia mas com o prefixo
+errado — `chime-sdk-meetings:*` não é um namespace de ação IAM; a API do Chime SDK Meetings
+autoriza contra **`chime:*`** (`chime:CreateMeeting` etc.). Corrigido depois do primeiro 403
+ao vivo (`not authorized to perform: chime:CreateMeeting`).
+
+**Frontend:** componente `ConsultationVideo` (`amazon-chime-sdk-js@3.32`, carregado por
+`import()` dinâmico — fica num lazy chunk de ~230 kB, fora do bundle inicial). Câmera + mic
+(sem screen-share no v1), tiles local/remoto, mudo, liga/desliga câmera, sair. Montado no
+`ConsultationPage` (vet) e no `AppointmentDetail` (cidadão) quando `status=in_progress`.
+Credenciais `null` → mostra "vídeo indisponível neste ambiente" (perfil local).
+
+**Ajustes pós-deploy (2026-09-01, testando ao vivo):**
+- **IAM**: a policy da task role usava `chime-sdk-meetings:*` — prefixo de ação **inexistente**.
+  A API do Chime SDK Meetings autoriza contra `chime:*` (`chime:CreateMeeting` etc.). Trocado
+  em `infra/iam.tf`; `terraform apply` (só a policy, sem redeploy).
+- **Frontend**: `import('amazon-chime-sdk-js')` (CJS) devolve os exports embaixo de `.default`
+  via o interop do esbuild — `chime.LogLevel` vinha `undefined`. `connect()` agora faz
+  `const chime = mod.ConsoleLogger ? mod : mod.default`.
+- **Custo / limpeza**: `ConsultationService.end()` já chama `DeleteMeeting`, mas consulta que
+  nunca é "encerrada" deixaria a sala até o teto de 24h. Novo `StaleVideoMeetingSweeper`
+  (`@Scheduled`, a cada 20 min, via `TenantContext.runAsGlobalSystem`) encerra salas de
+  consultas já terminadas ou abertas há > 3h (`vetremoto.video.stale-after-hours`). Exigiu a
+  migration **V21** — `consultations` ganhou a política RLS dupla (tenant OU `is_global_scope`),
+  igual `user_roles`/`contracts`, pra o job varrer todos os tenants.
+
+**Verificado:** `mvn test` 124/124 (V20+V21 aplicam limpas; 6 testes do adaptador Chime + 3 do
+sweeper, todos com mocks). `ng build` limpo (SDK confirmado em lazy chunk). `ng test` 211/212
+— a única falha (`audit-log-list.spec.ts > "polls the export status until ready"`) reproduz
+igual no tree limpo, sem relação. **Ao vivo:** backend cria meeting+attendee de verdade (log
+`[chime] attendee criado`); fluxo de mídia WebRTC ainda em teste manual (2 dispositivos).
 
 ---
-
-## Resolvidos
 
 ### Infra Terraform tinha 2 bloqueadores que impediam a stack de funcionar após `terraform apply`
 
