@@ -101,10 +101,91 @@
   bottom: var(--space-3);
   transform: translateX(-50%);
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-2);
   background: rgb(0 0 0 / 0.45);
   border-radius: var(--radius-pill, 999px);
+  backdrop-filter: blur(4px);
+}
+
+// Botões da barra de chamada com o visual clássico de teleconsulta: círculo
+// sólido, ícone branco. `--off` (mudo / câmera desligada) e `--hangup` ficam
+// vermelhos; `--active` (painel de dispositivos aberto) fica na cor da marca.
+// `::ng-deep` porque o `.ds-icon-btn` mora dentro do `app-ds-icon-button`.
+.video__ctrl ::ng-deep .ds-icon-btn {
+  color: #fff;
+  background: rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  transition: background 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.3);
+  }
+}
+
+.video__ctrl--active ::ng-deep .ds-icon-btn {
+  background: var(--teal-500, #16736a);
+
+  &:hover:not(:disabled) {
+    background: var(--teal-600, #0f5c55);
+  }
+}
+
+.video__ctrl--off ::ng-deep .ds-icon-btn,
+.video__ctrl--hangup ::ng-deep .ds-icon-btn {
+  background: var(--red-500, #c13527);
+
+  &:hover:not(:disabled) {
+    background: var(--red-700, #8e241a);
+  }
+}
+
+// Painel de seleção de dispositivos, ancorado logo acima da barra de controles.
+.video__settings {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--space-3) + 56px);
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(88%, 340px);
+  padding: var(--space-4);
+  background: rgb(0 0 0 / 0.78);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+}
+
+.video__settings-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.video__settings-label {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-size);
+  font-weight: var(--weight-semibold);
+  color: rgb(255 255 255 / 0.85);
+}
+
+.video__settings-select {
+  width: 100%;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: #fff;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: var(--radius-control, 8px);
+  cursor: pointer;
+
+  option {
+    color: initial;
+  }
 }
 
 // ── Modo ampliado: o stage vira um overlay fixo grande, centralizado, com

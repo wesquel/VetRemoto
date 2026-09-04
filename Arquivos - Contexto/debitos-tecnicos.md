@@ -131,6 +131,17 @@ sweeper, todos com mocks). `ng build` limpo (SDK confirmado em lazy chunk). `ng 
 igual no tree limpo, sem relação. **Ao vivo:** backend cria meeting+attendee de verdade (log
 `[chime] attendee criado`); fluxo de mídia WebRTC ainda em teste manual (2 dispositivos).
 
+**Ajuste 2026-09-03 — seleção de câmera/mic:** `connect()` fixava `cams[0]`/`mics[0]` da lista
+que o navegador devolve (ordem não-determinística), ignorando o que o usuário escolhe no prompt
+de permissão — parecia pegar câmera aleatória. Agora `pickDevice()` honra a preferência salva
+(`localStorage` `vetremoto:video:cameraId` / `:micId`, casada por `deviceId`) e cai pro primeiro
+só como fallback. Botão de engrenagem na barra de controles abre um painel com dois `<select>`
+(câmera + microfone) que trocam o dispositivo ao vivo via `startVideoInput`/`startAudioInput` e
+persistem a escolha; `addDeviceChangeObserver` mantém as listas em dia quando algo é plugado.
+Barra de controles reestilizada (`.video__ctrl` + `::ng-deep .ds-icon-btn`): círculo sólido,
+ícone branco; `--off` (mudo/câmera off) e `--hangup` em `--red-500`, `--active` (painel aberto)
+em `--teal-500`.
+
 ---
 
 ### Infra Terraform tinha 2 bloqueadores que impediam a stack de funcionar após `terraform apply`

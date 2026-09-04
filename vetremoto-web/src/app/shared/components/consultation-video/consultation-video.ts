@@ -18,6 +18,15 @@ import { Alert } from '../../ui/alert/alert';
 
 type Phase = 'idle' | 'connecting' | 'in-call' | 'unavailable' | 'error';
 
+interface MediaChoice {
+  deviceId: string;
+  label: string;
+}
+
+/** Preferência de câmera/mic escolhida pelo usuário, lembrada entre chamadas. */
+const CAMERA_PREF_KEY = 'vetremoto:video:cameraId';
+const MIC_PREF_KEY = 'vetremoto:video:micId';
+
 /**
  * Vídeo 1:1 da teleconsulta via Amazon Chime SDK. Reusado pelo veterinário
  * (`ConsultationPage`) e pelo cidadão (`AppointmentDetail`) — precisa só do
@@ -46,12 +55,23 @@ export class ConsultationVideo implements OnDestroy {
   protected readonly remotePresent = signal(false);
   protected readonly expanded = signal(false);
 
+  /** Seletor de dispositivos (engrenagem) aberto sobre a barra de controles. */
+  protected readonly settingsOpen = signal(false);
+  protected readonly cameras = signal<MediaChoice[]>([]);
+  protected readonly mics = signal<MediaChoice[]>([]);
+  protected readonly selectedCameraId = signal('');
+  protected readonly selectedMicId = signal('');
+
   /** Em modo expandido o vídeo vira um overlay fixo grande (ver .scss). */
   @HostBinding('class.video-host--expanded') get isExpanded(): boolean {
     return this.expanded();
   }
 
   @HostListener('document:keydown.escape') onEscape(): void {
+    if (this.settingsOpen()) {
+      this.settingsOpen.set(false);
+      return;
+    }
     if (this.expanded()) {
       this.expanded.set(false);
     }
@@ -99,10 +119,15 @@ export class ConsultationVideo implements OnDestroy {
     this.phase.set('idle');
     this.remotePresent.set(false);
     this.expanded.set(false);
+    this.settingsOpen.set(false);
   }
 
   protected toggleExpanded(): void {
     this.expanded.update((v) => !v);
+  }
+
+  protected toggleSettings(): void {
+    this.settingsOpen.update((v) => !v);
   }
 
   protected toggleMic(): void {
@@ -137,6 +162,50 @@ export class ConsultationVideo implements OnDestroy {
     }
   }
 
+  /** Troca a câmera ao vivo e lembra a escolha pra próxima chamada. */
+  protected async selectCamera(deviceId: string): Promise<void> {
+    const av = this.session?.audioVideo;
+    if (!av || !deviceId || deviceId === this.selectedCameraId()) {
+      return;
+    }
+    this.selectedCameraId.set(deviceId);
+    this.videoDeviceId = deviceId;
+    this.writePref(CAMERA_PREF_KEY, deviceId);
+    try {
+      await av.startVideoInput(deviceId);
+      if (this.camOn()) {
+        av.startLocalVideoTile();
+      }
+    } catch (err) {
+      console.error('[video] falha ao trocar de câmera', err);
+      this.snackBar.open('Não foi possível ativar essa câmera.', 'Fechar', { duration: 4000 });
+    }
+  }
+
+  /** Troca o microfone ao vivo e lembra a escolha pra próxima chamada. */
+  protected async selectMic(deviceId: string): Promise<void> {
+    const av = this.session?.audioVideo;
+    if (!av || !deviceId || deviceId === this.selectedMicId()) {
+      return;
+    }
+    this.selectedMicId.set(deviceId);
+    this.writePref(MIC_PREF_KEY, deviceId);
+    try {
+      await av.startAudioInput(deviceId);
+    } catch (err) {
+      console.error('[video] falha ao trocar de microfone', err);
+      this.snackBar.open('Não foi possível ativar esse microfone.', 'Fechar', { duration: 4000 });
+    }
+  }
+
+  protected onCameraChange(event: Event): void {
+    void this.selectCamera((event.target as HTMLSelectElement).value);
+  }
+
+  protected onMicChange(event: Event): void {
+    void this.selectMic((event.target as HTMLSelectElement).value);
+  }
+
   private async connect(meeting: Record<string, unknown>, attendee: Record<string, unknown>): Promise<void> {
     // amazon-chime-sdk-js (via protobufjs) referencia `global`, que existe no
     // Node mas não no navegador — o esbuild do Angular não faz esse polyfill.
@@ -158,15 +227,26 @@ export class ConsultationVideo implements OnDestroy {
     this.session = session;
     const av = session.audioVideo;
 
-    const mics = await av.listAudioInputDevices();
-    if (mics[0]) {
-      await av.startAudioInput(mics[0].deviceId);
+    const micList = await av.listAudioInputDevices();
+    const chosenMic = this.pickDevice(micList, this.readPref(MIC_PREF_KEY));
+    if (chosenMic) {
+      this.selectedMicId.set(chosenMic.deviceId);
+      await av.startAudioInput(chosenMic.deviceId);
     }
-    const cams = await av.listVideoInputDevices();
-    if (cams[0]) {
-      this.videoDeviceId = cams[0].deviceId;
-      await av.startVideoInput(cams[0].deviceId);
+
+    const camList = await av.listVideoInputDevices();
+    const chosenCam = this.pickDevice(camList, this.readPref(CAMERA_PREF_KEY));
+    if (chosenCam) {
+      this.selectedCameraId.set(chosenCam.deviceId);
+      this.videoDeviceId = chosenCam.deviceId;
+      await av.startVideoInput(chosenCam.deviceId);
     }
+
+    this.refreshDeviceLists(micList, camList);
+    av.addDeviceChangeObserver({
+      audioInputsChanged: (devices) => this.mics.set(this.toChoices(devices ?? [], 'Microfone')),
+      videoInputsChanged: (devices) => this.cameras.set(this.toChoices(devices ?? [], 'Câmera')),
+    });
 
     const audioEl = this.remoteAudio()?.nativeElement;
     if (audioEl) {
@@ -212,10 +292,53 @@ export class ConsultationVideo implements OnDestroy {
     this.phase.set('in-call');
   }
 
+  /**
+   * Escolhe o dispositivo a usar: o que o usuário fixou antes (por `deviceId`,
+   * ou por rótulo se o id mudou entre sessões), senão o primeiro da lista.
+   */
+  private pickDevice(devices: MediaDeviceInfo[], preferredId: string | null): MediaDeviceInfo | undefined {
+    if (preferredId) {
+      const byId = devices.find((d) => d.deviceId === preferredId);
+      if (byId) {
+        return byId;
+      }
+    }
+    return devices[0];
+  }
+
+  private refreshDeviceLists(micList: MediaDeviceInfo[], camList: MediaDeviceInfo[]): void {
+    this.mics.set(this.toChoices(micList, 'Microfone'));
+    this.cameras.set(this.toChoices(camList, 'Câmera'));
+  }
+
+  private toChoices(devices: MediaDeviceInfo[], fallbackLabel: string): MediaChoice[] {
+    return devices.map((d, i) => ({
+      deviceId: d.deviceId,
+      label: d.label || `${fallbackLabel} ${i + 1}`,
+    }));
+  }
+
+  private readPref(key: string): string | null {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  private writePref(key: string, value: string): void {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      /* storage indisponível (modo privado etc.) — segue sem lembrar */
+    }
+  }
+
   private teardown(): void {
     const session = this.session;
     this.session = null;
     this.remoteTileId = null;
+    this.settingsOpen.set(false);
     if (!session) {
       return;
     }

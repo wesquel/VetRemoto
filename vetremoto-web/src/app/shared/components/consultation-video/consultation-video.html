@@ -40,23 +40,69 @@
     <video #localVideo class="video__local-el" autoplay playsinline muted></video>
     <audio #remoteAudio></audio>
 
+    @if (settingsOpen()) {
+      <div class="video__settings" role="group" aria-label="Câmera e microfone">
+        <label class="video__settings-row">
+          <span class="video__settings-label">Câmera</span>
+          <select
+            class="video__settings-select"
+            [value]="selectedCameraId()"
+            (change)="onCameraChange($event)"
+          >
+            @for (cam of cameras(); track cam.deviceId) {
+              <option [value]="cam.deviceId">{{ cam.label }}</option>
+            }
+          </select>
+        </label>
+        <label class="video__settings-row">
+          <span class="video__settings-label">Microfone</span>
+          <select
+            class="video__settings-select"
+            [value]="selectedMicId()"
+            (change)="onMicChange($event)"
+          >
+            @for (mic of mics(); track mic.deviceId) {
+              <option [value]="mic.deviceId">{{ mic.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
+
     <div class="video__controls" role="group" aria-label="Controles da chamada">
       <app-ds-icon-button
+        class="video__ctrl"
+        [class.video__ctrl--off]="!micOn()"
         [icon]="micOn() ? 'microphone' : 'microphone-slash'"
         [label]="micOn() ? 'Desligar microfone' : 'Ligar microfone'"
         (click)="toggleMic()"
       />
       <app-ds-icon-button
+        class="video__ctrl"
+        [class.video__ctrl--off]="!camOn()"
         [icon]="camOn() ? 'video-camera' : 'video-camera-slash'"
         [label]="camOn() ? 'Desligar câmera' : 'Ligar câmera'"
         (click)="toggleCam()"
       />
       <app-ds-icon-button
+        class="video__ctrl"
+        [class.video__ctrl--active]="settingsOpen()"
+        icon="gear"
+        [label]="settingsOpen() ? 'Fechar seleção de câmera e microfone' : 'Escolher câmera e microfone'"
+        (click)="toggleSettings()"
+      />
+      <app-ds-icon-button
+        class="video__ctrl"
         [icon]="expanded() ? 'arrows-in' : 'arrows-out'"
         [label]="expanded() ? 'Reduzir vídeo' : 'Ampliar vídeo'"
         (click)="toggleExpanded()"
       />
-      <app-ds-icon-button icon="phone-x" label="Sair da chamada" (click)="leave()" />
+      <app-ds-icon-button
+        class="video__ctrl video__ctrl--hangup"
+        icon="phone-x"
+        label="Sair da chamada"
+        (click)="leave()"
+      />
     </div>
   </div>
 </div>
