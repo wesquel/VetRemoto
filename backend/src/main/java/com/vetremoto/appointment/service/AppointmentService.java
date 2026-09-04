@@ -3,10 +3,15 @@ package com.vetremoto.appointment.service;
 import com.vetremoto.appointment.domain.Appointment;
 import com.vetremoto.appointment.domain.AppointmentStatus;
 import com.vetremoto.appointment.domain.AppointmentStatusTransition;
+import com.vetremoto.appointment.domain.AppointmentType;
+import com.vetremoto.appointment.domain.AvailabilityStatus;
 import com.vetremoto.appointment.domain.Veterinarian;
 import com.vetremoto.appointment.dto.AttachmentResponse;
 import com.vetremoto.appointment.dto.CreateAppointmentRequest;
 import com.vetremoto.appointment.dto.PatientSummary;
+import com.vetremoto.appointment.dto.QueueStatusResponse;
+import com.vetremoto.appointment.event.AppointmentCallExpiredEvent;
+import com.vetremoto.appointment.event.AppointmentCalledEvent;
 import com.vetremoto.appointment.event.AppointmentClaimedEvent;
 import com.vetremoto.appointment.repository.AppointmentRepository;
 import com.vetremoto.appointment.repository.VeterinarianRepository;
@@ -24,15 +29,21 @@ import com.vetremoto.shared.integration.FileValidationService;
 import com.vetremoto.shared.repository.FileRepository;
 import com.vetremoto.shared.security.SecurityUtils;
 import com.vetremoto.shared.tenant.TenantContext;
+import com.vetremoto.teleconsultation.domain.Consultation;
+import com.vetremoto.teleconsultation.repository.ConsultationRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.security.MessageDigest;
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -44,17 +55,26 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AppointmentService {
 
-    private static final List<AppointmentStatus> BLOCKING_STATUSES =
-            List.of(AppointmentStatus.queued, AppointmentStatus.in_progress);
+    /** Estados que contam como "atendimento ativo" (1 por tutor; bloqueiam inativar o pet). */
+    private static final List<AppointmentStatus> BLOCKING_STATUSES = List.of(
+            AppointmentStatus.queued, AppointmentStatus.awaiting_citizen, AppointmentStatus.in_progress);
+
+    private static final int ETA_SAMPLE_SIZE = 10;
+    private static final int ETA_MIN_SAMPLES = 3;
 
     private final AppointmentRepository appointmentRepository;
     private final PetRepository petRepository;
     private final TutorRepository tutorRepository;
     private final VeterinarianRepository veterinarianRepository;
+    private final ConsultationRepository consultationRepository;
     private final FileRepository fileRepository;
     private final FileStorageService fileStorageService;
     private final FileValidationService fileValidationService;
     private final ApplicationEventPublisher eventPublisher;
+
+    /** Limite (s) pro cidadao entrar depois de chamado; alem disso o sweeper marca no_show. */
+    @Value("${vetremoto.queue.call-timeout-seconds:60}")
+    private long callTimeoutSeconds;
 
     @Transactional
     public Appointment createAppointment(CreateAppointmentRequest request) {
@@ -188,6 +208,98 @@ public class AppointmentService {
                 appointment.getTenantId(), appointment.getId(), appointment.getPetId(), vet.getId()));
 
         return appointment;
+    }
+
+    // ── Fila de atendimento (FIFO + "e a sua vez") ───────────────────────────
+
+    /**
+     * "Chamar proximo": pega a cabeca da fila de demanda ({@code on_demand},
+     * {@code queued}, sem vet) com {@code FOR UPDATE SKIP LOCKED} e a coloca em
+     * {@code awaiting_citizen}. O cidadao entao tem {@link #callTimeoutSeconds}s
+     * pra entrar (senao o {@code QueueCallTimeoutSweeper} marca {@code no_show}).
+     */
+    @Transactional
+    public Appointment callNextInQueue() {
+        Veterinarian vet = currentVeterinarian();
+
+        if (appointmentRepository.existsByVetIdAndStatusIn(vet.getId(),
+                List.of(AppointmentStatus.awaiting_citizen, AppointmentStatus.in_progress))) {
+            throw new BusinessRuleException(
+                    "Voce ja tem um atendimento em andamento. Conclua antes de chamar o proximo.");
+        }
+
+        Appointment head = appointmentRepository.lockNextInQueue(TenantContext.getRequired())
+                .orElseThrow(() -> new BusinessRuleException("Nao ha ninguem na fila de atendimento."));
+
+        head.setVetId(vet.getId());
+        head.setStatus(AppointmentStatus.awaiting_citizen);
+        head.setCalledAt(OffsetDateTime.now());
+        head = appointmentRepository.save(head);
+
+        eventPublisher.publishEvent(new AppointmentCalledEvent(
+                head.getTenantId(), head.getId(), head.getPetId(), vet.getId()));
+
+        return head;
+    }
+
+    /**
+     * Chamada expirou (cidadao nao entrou a tempo). Idempotente: se ele entrou
+     * no meio-tempo ({@code in_progress}), nao faz nada. Publica
+     * {@link AppointmentCallExpiredEvent} dentro da transacao pro
+     * {@code @TransactionalEventListener(AFTER_COMMIT)} do dispatcher disparar.
+     */
+    @Transactional
+    public void expireCall(UUID appointmentId) {
+        Appointment appointment = getAppointment(appointmentId);
+        if (appointment.getStatus() != AppointmentStatus.awaiting_citizen) {
+            return;
+        }
+        appointment.setStatus(AppointmentStatus.no_show);
+        appointment = appointmentRepository.save(appointment);
+        eventPublisher.publishEvent(new AppointmentCallExpiredEvent(
+                appointment.getTenantId(), appointment.getId(), appointment.getPetId()));
+    }
+
+    /** Situacao do cidadao na fila — polida pela tela de espera a cada ~5s. */
+    @Transactional(readOnly = true)
+    public QueueStatusResponse getQueueStatus(UUID appointmentId) {
+        Appointment appointment = getAppointmentForCurrentActor(appointmentId);
+        int availableVets = (int) veterinarianRepository.countByAvailabilityStatus(AvailabilityStatus.available);
+
+        if (appointment.getStatus() == AppointmentStatus.awaiting_citizen) {
+            OffsetDateTime deadline = appointment.getCalledAt() == null
+                    ? null
+                    : appointment.getCalledAt().plusSeconds(callTimeoutSeconds);
+            return new QueueStatusResponse(
+                    appointment.getStatus(), 0, 0, null, availableVets, appointment.getCalledAt(), deadline);
+        }
+
+        boolean inDemandQueue = appointment.getStatus() == AppointmentStatus.queued
+                && appointment.getAppointmentType() == AppointmentType.on_demand;
+        if (!inDemandQueue) {
+            return new QueueStatusResponse(appointment.getStatus(), 0, 0, null, availableVets, null, null);
+        }
+
+        int peopleAhead = (int) appointmentRepository.countByAppointmentTypeAndStatusAndCreatedAtLessThan(
+                AppointmentType.on_demand, AppointmentStatus.queued, appointment.getCreatedAt());
+        return new QueueStatusResponse(
+                appointment.getStatus(), peopleAhead + 1, peopleAhead,
+                estimateWaitMinutes(peopleAhead), availableVets, null, null);
+    }
+
+    private Integer estimateWaitMinutes(int peopleAhead) {
+        if (peopleAhead == 0) {
+            return 0;
+        }
+        List<Consultation> recent = consultationRepository.findRecentCompleted(PageRequest.of(0, ETA_SAMPLE_SIZE));
+        if (recent.size() < ETA_MIN_SAMPLES) {
+            return null;
+        }
+        double avgMinutes = recent.stream()
+                .mapToLong(c -> Math.max(0, Duration.between(c.getStartedAt(), c.getEndedAt()).toMinutes()))
+                .average()
+                .orElse(0);
+        return avgMinutes <= 0 ? null : (int) Math.round(avgMinutes * peopleAhead);
     }
 
     public boolean hasBlockingAppointment(UUID petId) {

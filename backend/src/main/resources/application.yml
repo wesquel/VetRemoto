@@ -75,6 +75,13 @@ vetremoto:
   ratelimit:
     max-requests: 100
     window-seconds: 60
+  queue:
+    # Fila de atendimento: tempo (s) que o cidadao tem pra entrar depois de
+    # chamado ("E a sua vez!"). Passado isso, o QueueCallTimeoutSweeper marca
+    # no_show e libera o veterinario. Os *-ms sao a cadencia/atraso do sweeper.
+    call-timeout-seconds: 60
+    call-timeout-sweep-ms: 15000
+    call-timeout-initial-delay-ms: 30000
   storage:
     local:
       # Usado só quando LocalFileStorageService.generateSignedUrl() não tem uma

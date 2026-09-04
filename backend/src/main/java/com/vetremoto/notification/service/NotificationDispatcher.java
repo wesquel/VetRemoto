@@ -1,5 +1,7 @@
 package com.vetremoto.notification.service;
 
+import com.vetremoto.appointment.event.AppointmentCallExpiredEvent;
+import com.vetremoto.appointment.event.AppointmentCalledEvent;
 import com.vetremoto.appointment.event.AppointmentClaimedEvent;
 import com.vetremoto.billing.event.BillingLimitAlertEvent;
 import com.vetremoto.identity.repository.UserRoleRepository;
@@ -55,6 +57,22 @@ public class NotificationDispatcher {
     public void onAppointmentClaimed(AppointmentClaimedEvent event) {
         resolveTutorUserId(event.petId()).ifPresent(tutorUserId -> notificationService.dispatch(
                 event.tenantId(), tutorUserId, NotificationChannel.app, "appointment_claimed",
+                Map.of("appointmentId", event.appointmentId())));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onAppointmentCalled(AppointmentCalledEvent event) {
+        resolveTutorUserId(event.petId()).ifPresent(tutorUserId -> notificationService.dispatch(
+                event.tenantId(), tutorUserId, NotificationChannel.app, "appointment_called",
+                Map.of("appointmentId", event.appointmentId())));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void onAppointmentCallExpired(AppointmentCallExpiredEvent event) {
+        resolveTutorUserId(event.petId()).ifPresent(tutorUserId -> notificationService.dispatch(
+                event.tenantId(), tutorUserId, NotificationChannel.app, "appointment_call_expired",
                 Map.of("appointmentId", event.appointmentId())));
     }
 

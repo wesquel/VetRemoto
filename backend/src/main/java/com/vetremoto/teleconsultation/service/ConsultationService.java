@@ -46,11 +46,46 @@ public class ConsultationService {
             throw new ForbiddenException("Atendimento nao esta atribuido a este veterinario.");
         }
 
-        Consultation consultation = consultationRepository.findByAppointmentId(appointmentId)
+        Consultation consultation = ensureRoom(appointment);
+
+        if (appointment.getStatus() == AppointmentStatus.queued || appointment.getStatus() == AppointmentStatus.scheduled) {
+            appointmentService.updateStatus(appointmentId, AppointmentStatus.in_progress);
+        }
+
+        return consultation;
+    }
+
+    /**
+     * Cidadao entra no atendimento depois de ser chamado ("E a sua vez!" →
+     * "Entrar no atendimento"). So vale em {@code awaiting_citizen}; transiciona
+     * pra {@code in_progress} e so entao cria a sala de video (se o cidadao nunca
+     * entra, nenhuma sala Chime chega a nascer). Tudo numa transacao — se a
+     * criacao da sala falhar, a transicao volta atras.
+     */
+    @Transactional
+    public Consultation citizenJoin(UUID appointmentId) {
+        Appointment appointment = appointmentService.getAppointmentForCurrentActor(appointmentId);
+
+        if (appointment.getStatus() != AppointmentStatus.awaiting_citizen) {
+            throw new BusinessRuleException("Este atendimento nao esta chamando voce agora.");
+        }
+
+        appointmentService.updateStatus(appointmentId, AppointmentStatus.in_progress);
+        return ensureRoom(appointment);
+    }
+
+    /**
+     * Cria (ou recupera) a {@link Consultation} 1:1 do appointment, marca
+     * {@code startedAt} e provisiona a sala de video — idempotente no provedor,
+     * pra o outro participante entrar na MESMA sala e sobreviver a um refresh.
+     * Nao mexe no status do appointment (isso e do chamador).
+     */
+    private Consultation ensureRoom(Appointment appointment) {
+        Consultation consultation = consultationRepository.findByAppointmentId(appointment.getId())
                 .orElseGet(() -> {
                     Consultation c = new Consultation();
                     c.setTenantId(appointment.getTenantId());
-                    c.setAppointmentId(appointmentId);
+                    c.setAppointmentId(appointment.getId());
                     return c;
                 });
 
@@ -59,15 +94,9 @@ public class ConsultationService {
         }
         consultation = consultationRepository.save(consultation);
 
-        // Cria a sala de video (idempotente no provedor) e persiste o ID nela,
-        // pra o cidadao entrar na MESMA sala e sobreviver a um refresh.
         if (consultation.getChannel() == ConsultationChannel.video && consultation.getVideoMeetingId() == null) {
             consultation.setVideoMeetingId(videoSessionService.createSession(consultation.getId()));
             consultation = consultationRepository.save(consultation);
-        }
-
-        if (appointment.getStatus() == AppointmentStatus.queued || appointment.getStatus() == AppointmentStatus.scheduled) {
-            appointmentService.updateStatus(appointmentId, AppointmentStatus.in_progress);
         }
 
         return consultation;

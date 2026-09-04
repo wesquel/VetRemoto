@@ -8,10 +8,14 @@ import java.util.Set;
 /**
  * Maquina de estados de {@link Appointment#getStatus()}.
  *
- * <pre>queued -&gt; scheduled -&gt; in_progress -&gt; (completed | cancelled | no_show)</pre>
+ * <pre>queued -&gt; (awaiting_citizen | scheduled) -&gt; in_progress -&gt; (completed | cancelled | no_show)</pre>
  *
  * <p>{@code queued} tambem pode ir direto para {@code in_progress} (fluxo on-demand,
  * sem etapa "scheduled") ou para {@code cancelled}/{@code no_show}.</p>
+ *
+ * <p>{@code awaiting_citizen} (vet chamou o proximo da fila): entra em
+ * {@code in_progress} quando o cidadao clica "Entrar", volta para {@code no_show}
+ * se estourar o limite de espera, ou {@code cancelled} se o cidadao desistir.</p>
  */
 public final class AppointmentStatusTransition {
 
@@ -19,8 +23,10 @@ public final class AppointmentStatusTransition {
 
     static {
         ALLOWED.put(AppointmentStatus.queued, EnumSet.of(
-                AppointmentStatus.scheduled, AppointmentStatus.in_progress,
+                AppointmentStatus.awaiting_citizen, AppointmentStatus.scheduled, AppointmentStatus.in_progress,
                 AppointmentStatus.cancelled, AppointmentStatus.no_show));
+        ALLOWED.put(AppointmentStatus.awaiting_citizen, EnumSet.of(
+                AppointmentStatus.in_progress, AppointmentStatus.no_show, AppointmentStatus.cancelled));
         ALLOWED.put(AppointmentStatus.scheduled, EnumSet.of(
                 AppointmentStatus.in_progress, AppointmentStatus.cancelled, AppointmentStatus.no_show));
         ALLOWED.put(AppointmentStatus.in_progress, EnumSet.of(

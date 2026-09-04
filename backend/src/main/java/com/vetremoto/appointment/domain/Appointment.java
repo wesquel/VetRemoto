@@ -46,6 +46,10 @@ public class Appointment extends BaseEntity {
     @Column(name = "scheduled_at")
     private OffsetDateTime scheduledAt;
 
+    /** Instante em que o vet chamou o cidadao (status = {@code awaiting_citizen}); base do timeout de 60s. */
+    @Column(name = "called_at")
+    private OffsetDateTime calledAt;
+
     @Column(name = "reason_text", nullable = false)
     private String reasonText;
 

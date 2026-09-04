@@ -5,11 +5,13 @@ import com.vetremoto.appointment.dto.AppointmentResponse;
 import com.vetremoto.appointment.dto.AttachmentResponse;
 import com.vetremoto.appointment.dto.CreateAppointmentRequest;
 import com.vetremoto.appointment.dto.PatientSummary;
+import com.vetremoto.appointment.dto.QueueStatusResponse;
 import com.vetremoto.appointment.dto.UpdateAppointmentStatusRequest;
 import com.vetremoto.appointment.service.AppointmentService;
 import com.vetremoto.shared.dto.ApiResponse;
 import com.vetremoto.shared.dto.PageResponse;
 import com.vetremoto.shared.security.SecurityUtils;
+import com.vetremoto.teleconsultation.service.ConsultationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -34,6 +36,7 @@ import java.util.UUID;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final ConsultationService consultationService;
 
     @PostMapping
     @PreAuthorize("hasRole('citizen')")
@@ -85,6 +88,30 @@ public class AppointmentController {
     public ResponseEntity<ApiResponse<AppointmentResponse>> assign(@PathVariable UUID id) {
         Appointment appointment = appointmentService.claimForCurrentVet(id);
         return ResponseEntity.ok(ApiResponse.ok(AppointmentResponse.from(appointment)));
+    }
+
+    @PostMapping("/queue/call-next")
+    @PreAuthorize("hasRole('veterinarian')")
+    @Operation(summary = "Chamar o proximo da fila de demanda (FIFO) — entra em awaiting_citizen")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> callNext() {
+        Appointment appointment = appointmentService.callNextInQueue();
+        return ResponseEntity.ok(ApiResponse.ok(AppointmentResponse.from(appointment)));
+    }
+
+    @PostMapping("/{id}/join")
+    @PreAuthorize("hasRole('citizen')")
+    @Operation(summary = "Cidadao entra no atendimento depois de ser chamado (awaiting_citizen -> in_progress)")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> join(@PathVariable UUID id) {
+        consultationService.citizenJoin(id);
+        Appointment appointment = appointmentService.getAppointmentForCurrentActor(id);
+        return ResponseEntity.ok(ApiResponse.ok(AppointmentResponse.from(appointment)));
+    }
+
+    @GetMapping("/{id}/queue-status")
+    @PreAuthorize("hasAnyRole('citizen','veterinarian','municipal_admin','platform_admin')")
+    @Operation(summary = "Situacao na fila: posicao, pessoas a frente, ETA, vets disponiveis")
+    public ResponseEntity<ApiResponse<QueueStatusResponse>> queueStatus(@PathVariable UUID id) {
+        return ResponseEntity.ok(ApiResponse.ok(appointmentService.getQueueStatus(id)));
     }
 
     @PostMapping(value = "/{id}/attachments", consumes = "multipart/form-data")

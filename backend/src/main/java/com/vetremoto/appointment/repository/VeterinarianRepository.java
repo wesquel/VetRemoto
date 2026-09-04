@@ -1,5 +1,6 @@
 package com.vetremoto.appointment.repository;
 
+import com.vetremoto.appointment.domain.AvailabilityStatus;
 import com.vetremoto.appointment.domain.Veterinarian;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,6 +13,9 @@ import java.util.UUID;
 public interface VeterinarianRepository extends JpaRepository<Veterinarian, UUID> {
 
     Optional<Veterinarian> findByUserId(UUID userId);
+
+    /** "Veterinarios disponiveis" mostrado na tela de fila do cidadao — RLS ja restringe ao tenant. */
+    long countByAvailabilityStatus(AvailabilityStatus availabilityStatus);
 
     /**
      * {@code Veterinarian.userId} e uma FK crua (sem associacao JPA) — "fullName" so
