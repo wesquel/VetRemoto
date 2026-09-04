@@ -2,7 +2,11 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { AuditLogList } from './audit-log-list';
 import { AuditLogService } from '../audit-log.service';
+import { TenantService } from '../../tenants/tenant.service';
 import { AuditExportResponse, AuditLogCursorPage, AuditLogSummary } from '../../../../shared/models/audit.model';
+
+/** O construtor de AuditLogList busca a lista de municípios pro filtro — stub obrigatório. */
+const tenantServiceStub = { provide: TenantService, useValue: { list: () => of([]) } };
 
 describe('AuditLogList', () => {
   it('shows the empty state when there are no events', async () => {
@@ -10,7 +14,7 @@ describe('AuditLogList', () => {
 
     await TestBed.configureTestingModule({
       imports: [AuditLogList],
-      providers: [{ provide: AuditLogService, useValue: { list: () => of(page) } }],
+      providers: [{ provide: AuditLogService, useValue: { list: () => of(page) } }, tenantServiceStub],
     }).compileComponents();
 
     const fixture: ComponentFixture<AuditLogList> = TestBed.createComponent(AuditLogList);
@@ -33,7 +37,7 @@ describe('AuditLogList', () => {
 
     await TestBed.configureTestingModule({
       imports: [AuditLogList],
-      providers: [{ provide: AuditLogService, useValue: { list: () => of(page) } }],
+      providers: [{ provide: AuditLogService, useValue: { list: () => of(page) } }, tenantServiceStub],
     }).compileComponents();
 
     const fixture: ComponentFixture<AuditLogList> = TestBed.createComponent(AuditLogList);
@@ -69,6 +73,7 @@ describe('AuditLogList', () => {
               getExportStatus,
             },
           },
+          tenantServiceStub,
         ],
       }).compileComponents();
 
