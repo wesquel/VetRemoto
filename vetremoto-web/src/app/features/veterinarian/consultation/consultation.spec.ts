@@ -48,7 +48,13 @@ describe('ConsultationPage', () => {
             ...medicalRecordOverrides,
           },
         },
-        { provide: ConsultationService, useValue: { getByAppointment: () => of(CONSULTATION_STUB) } },
+        {
+          provide: ConsultationService,
+          // `videoCredentials` retorna null: o `app-consultation-video` monta em
+          // `in_progress` e agora entra na chamada sozinho (autoJoin) — sem o stub
+          // ele chamaria um método inexistente.
+          useValue: { getByAppointment: () => of(CONSULTATION_STUB), videoCredentials: () => of(null) },
+        },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap } } },
       ],
     }).compileComponents();

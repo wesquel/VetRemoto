@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   Component,
   ElementRef,
   HostBinding,
@@ -42,11 +43,19 @@ const MIC_PREF_KEY = 'vetremoto:video:micId';
   styleUrl: './consultation-video.scss',
   templateUrl: './consultation-video.html',
 })
-export class ConsultationVideo implements OnDestroy {
+export class ConsultationVideo implements AfterViewInit, OnDestroy {
   private readonly consultationService = inject(ConsultationService);
   private readonly snackBar = inject(MatSnackBar);
 
   readonly appointmentId = input.required<string>();
+
+  /**
+   * Entra na chamada (câmera + microfone) automaticamente assim que o componente
+   * monta — os dois lados já estão "na consulta" quando o vídeo aparece. O
+   * navegador ainda pede a permissão de câmera/mic na 1ª vez. Passe `false` pra
+   * exigir o clique manual em "Entrar na chamada de vídeo".
+   */
+  readonly autoJoin = input(true);
 
   protected readonly phase = signal<Phase>('idle');
   protected readonly errorMessage = signal('');
@@ -84,6 +93,12 @@ export class ConsultationVideo implements OnDestroy {
   private session: DefaultMeetingSession | null = null;
   private videoDeviceId: string | null = null;
   private remoteTileId: number | null = null;
+
+  ngAfterViewInit(): void {
+    if (this.autoJoin() && this.phase() === 'idle') {
+      this.join();
+    }
+  }
 
   ngOnDestroy(): void {
     this.teardown();
