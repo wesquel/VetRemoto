@@ -51,6 +51,26 @@ verdade. Avisar se quiserem que eu prepare isso.
 
 ## Resolvidos
 
+### Área de anexo de documento se confundia com o fundo (sem moldura própria)
+
+**Reportado em:** 2026-09-03 — o anexo de documento era só um botão secundário
+solto + texto de ajuda + lista, sem container; no `AppointmentDetail` ficava
+direto sobre o `--surface-page` (fora do card branco) e "sumia" no fundo.
+
+**Correção:** novo componente `app-upload-panel`
+(`shared/components/upload-panel/`) — moldura própria (borda tracejada
+`--border-strong` + fundo `--surface-sunken` + cabeçalho com ícone/título),
+cuida só do visual: cada tela projeta o próprio `<input type="file">` + botão no
+slot padrão e passa a lista pronta em `[files]`; `[removable]` liga o "x" por
+item (emite `remove` com o índice). Aplicado em `AppointmentRequest` (anexos em
+staging, removíveis) e `AppointmentDetail` (anexos do servidor como links, com
+`mime_type` trocado por rótulo amigável — "Documento PDF" etc. via `MIME_LABELS`).
+`EmptyState`/`DsIconButton` e o CSS de lista duplicado saíram das duas telas.
+Spec do componente (3 casos) + `ng build`/`ng test` limpos (215/216; a falha
+`audit-log-list` é a pré-existente sem relação). **Não** aplicado ao upload de
+foto do pet (`PetForm`) — é outro padrão (preview de avatar, imagem única) nem
+ao paperclip do chat da consulta (ícone de toolbar, não bloco solto).
+
 ### Cidadão conseguia abrir vários atendimentos ao mesmo tempo (furava a fila)
 
 **Encontrado em:** 2026-09-03, reportado em uso — um cidadão solicitava um 2º

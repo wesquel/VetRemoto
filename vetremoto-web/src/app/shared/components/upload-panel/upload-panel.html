@@ -1,0 +1,39 @@
+<div class="upload-panel">
+  <div class="upload-panel__head">
+    <i class="ph ph-{{ icon() }} upload-panel__head-icon" aria-hidden="true"></i>
+    <span class="upload-panel__head-title">{{ title() }}</span>
+  </div>
+
+  @if (files().length > 0) {
+    <ul class="upload-panel__list">
+      @for (file of files(); track $index) {
+        <li class="upload-panel__item">
+          @if (file.href) {
+            <a class="upload-panel__name" [href]="file.href" target="_blank" rel="noopener">
+              <i class="ph ph-file-text" aria-hidden="true"></i>
+              <span class="upload-panel__name-text">{{ file.name }}</span>
+            </a>
+          } @else {
+            <span class="upload-panel__name">
+              <i class="ph ph-file-text" aria-hidden="true"></i>
+              <span class="upload-panel__name-text">{{ file.name }}</span>
+            </span>
+          }
+          @if (removable()) {
+            <app-ds-icon-button icon="x" label="Remover anexo" size="s" (click)="remove.emit($index)" />
+          }
+        </li>
+      }
+    </ul>
+  } @else if (emptyText(); as text) {
+    <p class="upload-panel__empty">{{ text }}</p>
+  }
+
+  <div class="upload-panel__actions">
+    <ng-content />
+  </div>
+
+  @if (hint(); as hintText) {
+    <p class="upload-panel__hint">{{ hintText }}</p>
+  }
+</div>

@@ -139,46 +139,8 @@
   color: var(--text-strong);
 }
 
-.appointment-detail__attachment-upload {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+// Painel de anexos: espaçamento acima, o visual fica no componente app-upload-panel.
+app-upload-panel {
+  display: block;
   margin-top: var(--space-5);
-}
-
-.appointment-detail__hint {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--text-body-s-size);
-  color: var(--text-muted);
-}
-
-.appointment-detail__attachments {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  a {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-4);
-    background: var(--surface-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    font-family: var(--font-sans);
-    font-size: var(--text-body-s-size);
-    color: var(--text-link);
-
-    &:hover {
-      color: var(--text-link-hover);
-    }
-
-    i {
-      font-size: 16px;
-    }
-  }
 }

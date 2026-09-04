@@ -11,7 +11,7 @@ import { DsButton } from '../../../../shared/ui/button/ds-button';
 import { Alert } from '../../../../shared/ui/alert/alert';
 import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
-import { EmptyState } from '../../../../shared/components/empty-state/empty-state';
+import { UploadPanel } from '../../../../shared/components/upload-panel/upload-panel';
 import { ConsultationChat } from '../../../../shared/components/consultation-chat/consultation-chat';
 import { ConsultationVideo } from '../../../../shared/components/consultation-video/consultation-video';
 import { AppointmentService } from '../appointment.service';
@@ -26,6 +26,12 @@ import { PetResponse } from '../../../../shared/models/pet.model';
 
 const POLL_INTERVAL_MS = 8000;
 const TERMINAL_STATUSES: AppointmentStatus[] = ['completed', 'cancelled', 'no_show'];
+
+const MIME_LABELS: Record<string, string> = {
+  'application/pdf': 'Documento PDF',
+  'image/jpeg': 'Imagem JPEG',
+  'image/png': 'Imagem PNG',
+};
 
 const STATUS_MESSAGES: Partial<Record<AppointmentStatus, string>> = {
   queued:
@@ -54,7 +60,7 @@ const STATUS_MESSAGES: Partial<Record<AppointmentStatus, string>> = {
     Alert,
     StatusLabelPipe,
     DateBrPipe,
-    EmptyState,
+    UploadPanel,
     ConsultationChat,
     ConsultationVideo,
   ],
@@ -79,6 +85,13 @@ export class AppointmentDetail implements OnDestroy {
   protected readonly notFound = signal(false);
   protected readonly uploadingAttachment = signal(false);
   protected readonly statusMessages = STATUS_MESSAGES;
+
+  protected readonly attachmentRows = computed(() =>
+    this.attachments().map((attachment) => ({
+      name: MIME_LABELS[attachment.mime_type] ?? attachment.mime_type,
+      href: attachment.url,
+    })),
+  );
 
   protected readonly canUploadAttachments = computed(() => {
     const appointment = this.appointment();

@@ -115,6 +115,6 @@ describe('AppointmentDetail', () => {
     fixture.detectChanges();
 
     expect(uploadAttachment).toHaveBeenCalledWith('1', file);
-    expect(fixture.nativeElement.textContent).toContain('application/pdf');
+    expect(fixture.nativeElement.textContent).toContain('Documento PDF');
   });
 });

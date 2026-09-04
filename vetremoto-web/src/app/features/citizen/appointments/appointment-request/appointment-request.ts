@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -15,8 +15,8 @@ import { DsInput } from '../../../../shared/ui/input/ds-input';
 import { DsSelect, DsSelectOption } from '../../../../shared/ui/select/ds-select';
 import { DsRadioGroup, DsRadioOption } from '../../../../shared/ui/radio-group/ds-radio-group';
 import { DsButton } from '../../../../shared/ui/button/ds-button';
-import { DsIconButton } from '../../../../shared/ui/icon-button/ds-icon-button';
 import { Alert } from '../../../../shared/ui/alert/alert';
+import { UploadPanel } from '../../../../shared/components/upload-panel/upload-panel';
 
 const TRIAGE_OPTIONS: DsSelectOption[] = [
   { value: 'routine', label: 'Rotina' },
@@ -38,8 +38,8 @@ const APPOINTMENT_TYPE_OPTIONS: DsRadioOption[] = [
     DsSelect,
     DsRadioGroup,
     DsButton,
-    DsIconButton,
     Alert,
+    UploadPanel,
   ],
   selector: 'app-appointment-request',
   styleUrl: './appointment-request.scss',
@@ -59,6 +59,7 @@ export class AppointmentRequest {
   protected readonly loadingPets = signal(true);
   protected readonly saving = signal(false);
   protected readonly attachments = signal<File[]>([]);
+  protected readonly attachmentRows = computed(() => this.attachments().map((file) => ({ name: file.name })));
 
   protected readonly form = this.fb.nonNullable.group({
     petId: ['', [Validators.required]],

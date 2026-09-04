@@ -49,7 +49,12 @@
 
     <app-ds-radio-group formControlName="appointmentType" layout="row" [options]="appointmentTypeOptions" />
 
-    <div class="appointment-request__field">
+    <app-upload-panel
+      hint="JPEG, PNG ou PDF, até 5MB cada. Opcional."
+      [files]="attachmentRows()"
+      [removable]="true"
+      (remove)="removeAttachment($event)"
+    >
       <input
         #attachmentsInput
         type="file"
@@ -61,19 +66,7 @@
       <app-ds-button variant="secondary" size="s" type="button" iconLeft="paperclip" (click)="attachmentsInput.click()">
         Anexar documento ou imagem
       </app-ds-button>
-      <p class="appointment-request__hint">JPEG, PNG ou PDF, até 5MB cada. Opcional.</p>
-
-      @if (attachments().length > 0) {
-        <ul class="appointment-request__attachments">
-          @for (file of attachments(); track $index) {
-            <li>
-              <span>{{ file.name }}</span>
-              <app-ds-icon-button icon="x" label="Remover anexo" size="s" (click)="removeAttachment($index)" />
-            </li>
-          }
-        </ul>
-      }
-    </div>
+    </app-upload-panel>
 
     @if (form.controls.appointmentType.value === 'scheduled') {
       <app-ds-input
