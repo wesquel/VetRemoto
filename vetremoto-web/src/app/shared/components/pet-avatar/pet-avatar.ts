@@ -15,6 +15,8 @@ import { Component, effect, input, signal } from '@angular/core';
 })
 export class PetAvatar {
   readonly photoUrl = input<string>();
+  /** `s` 40px (default, listas densas), `m` 56px, `l` 72px (card / preview). */
+  readonly size = input<'s' | 'm' | 'l'>('s');
 
   protected readonly broken = signal(false);
 

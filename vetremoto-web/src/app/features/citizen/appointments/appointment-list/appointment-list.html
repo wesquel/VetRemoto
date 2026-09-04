@@ -13,48 +13,26 @@
     <app-ds-button emptyStateAction routerLink="/cidadao/atendimentos/novo">Solicitar atendimento</app-ds-button>
   </app-empty-state>
 } @else {
-  <div class="ds-table-wrap">
-  <table mat-table [dataSource]="appointments()" matSort (matSortChange)="onSortChange($event)" class="ds-table">
-    <ng-container matColumnDef="pet">
-      <th mat-header-cell *matHeaderCellDef>Pet</th>
-      <td mat-cell *matCellDef="let appointment">{{ petName(appointment.pet_id) }}</td>
-    </ng-container>
+  <ul class="appt-grid">
+    @for (appointment of appointments(); track appointment.id) {
+      <li>
+        <a class="appt-card" [routerLink]="['/cidadao/atendimentos', appointment.id]">
+          <div class="appt-card__head">
+            <h2 class="appt-card__pet">{{ petName(appointment.pet_id) }}</h2>
+            <app-status-badge domain="appointment" [value]="appointment.status" />
+            <i class="ph ph-caret-right appt-card__chevron" aria-hidden="true"></i>
+          </div>
 
-    <ng-container matColumnDef="reason">
-      <th mat-header-cell *matHeaderCellDef>Motivo</th>
-      <td mat-cell *matCellDef="let appointment" class="appointment-table__reason">
-        {{ appointment.reason_text }}
-      </td>
-    </ng-container>
+          <p class="appt-card__reason">{{ appointment.reason_text }}</p>
 
-    <ng-container matColumnDef="triage">
-      <th mat-header-cell *matHeaderCellDef>Classificação</th>
-      <td mat-cell *matCellDef="let appointment">
-        <app-status-badge domain="triage" [value]="appointment.triage_classification" />
-      </td>
-    </ng-container>
-
-    <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header="status">Status</th>
-      <td mat-cell *matCellDef="let appointment">
-        <app-status-badge domain="appointment" [value]="appointment.status" />
-      </td>
-    </ng-container>
-
-    <ng-container matColumnDef="createdAt">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header="createdAt">Solicitado em</th>
-      <td mat-cell *matCellDef="let appointment">{{ appointment.created_at | dateBr }}</td>
-    </ng-container>
-
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr
-      mat-row
-      *matRowDef="let row; columns: displayedColumns"
-      class="ds-table__row--clickable"
-      (click)="openDetail(row)"
-    ></tr>
-  </table>
-  </div>
+          <div class="appt-card__meta">
+            <app-status-badge domain="triage" [value]="appointment.triage_classification" />
+            <span class="appt-card__date">Solicitado em {{ appointment.created_at | dateBr }}</span>
+          </div>
+        </a>
+      </li>
+    }
+  </ul>
 
   <mat-paginator
     [length]="totalElements()"

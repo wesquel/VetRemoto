@@ -1,4 +1,4 @@
-<div class="pet-avatar">
+<div class="pet-avatar" [class.pet-avatar--m]="size() === 'm'" [class.pet-avatar--l]="size() === 'l'">
   @if (photoUrl() && !broken()) {
     <img class="pet-avatar__img" [src]="photoUrl()" alt="" (error)="onError()" />
   } @else {

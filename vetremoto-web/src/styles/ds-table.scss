@@ -10,6 +10,10 @@
 @mixin ds-table($min-width: 560px, $row-height: 56px, $clickable: false) {
   .ds-table-wrap {
     width: 100%;
+    // Trava contra o container: nunca mais largo que o pai, mesmo se algum
+    // ancestral inline atrapalhar o cálculo de `width: 100%`. Sem isto, a
+    // `min-width` da tabela abaixo consegue esticar este wrap no mobile.
+    max-width: 100%;
     background: var(--surface-card);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-card);

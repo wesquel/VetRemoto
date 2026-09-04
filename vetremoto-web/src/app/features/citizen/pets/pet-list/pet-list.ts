@@ -1,8 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { MatTableModule } from '@angular/material/table';
-import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -19,13 +17,9 @@ import { DsButton } from '../../../../shared/ui/button/ds-button';
 import { DsIconButton } from '../../../../shared/ui/icon-button/ds-icon-button';
 import { PetSpeciesPipe } from '../../../../shared/pipes/pet-species.pipe';
 
-const DISPLAYED_COLUMNS = ['pet', 'species', 'status', 'actions'];
-
 @Component({
   imports: [
     RouterLink,
-    MatTableModule,
-    MatSortModule,
     MatPaginatorModule,
     MatProgressBarModule,
     PageHeader,
@@ -45,13 +39,11 @@ export class PetList {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
 
-  protected readonly displayedColumns = DISPLAYED_COLUMNS;
   protected readonly pets = signal<PetResponse[]>([]);
   protected readonly loading = signal(true);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(20);
   protected readonly totalElements = signal(0);
-  protected readonly sort = signal<string | undefined>(undefined);
 
   constructor() {
     this.loadPets();
@@ -60,12 +52,6 @@ export class PetList {
   protected onPageChange(event: PageEvent): void {
     this.pageIndex.set(event.pageIndex);
     this.pageSize.set(event.pageSize);
-    this.loadPets();
-  }
-
-  protected onSortChange(sortState: Sort): void {
-    this.sort.set(sortState.direction ? `${sortState.active},${sortState.direction}` : undefined);
-    this.pageIndex.set(0);
     this.loadPets();
   }
 
@@ -96,7 +82,7 @@ export class PetList {
 
   private loadPets(): void {
     this.loading.set(true);
-    this.petService.list(this.pageIndex(), this.pageSize(), this.sort()).subscribe({
+    this.petService.list(this.pageIndex(), this.pageSize()).subscribe({
       next: (page) => {
         this.pets.set(page.data);
         this.totalElements.set(page.meta.total_elements);

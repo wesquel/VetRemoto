@@ -194,6 +194,16 @@
 
 .app-layout__content {
   flex: 1;
+  // `min-width: 0` deixa este item de flex encolher até a largura real da
+  // coluna (o default `min-width: auto` o mantém tão largo quanto o
+  // min-content do filho mais largo — ex.: uma `mat-table` com
+  // `min-width: 640px` ou uma `mat-paginator` que não quebra linha —
+  // empurrando a tela toda pra rolar na horizontal no mobile).
+  // `overflow-x: hidden` é a garantia final: nada numa tela pode fazer o
+  // shell rolar de lado. Tabelas largas continuam roláveis dentro do
+  // próprio `.ds-table-wrap` (que tem `overflow-x: auto`).
+  min-width: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: var(--space-8);
 }

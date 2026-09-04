@@ -28,7 +28,7 @@ describe('PetList', () => {
     expect(fixture.nativeElement.textContent).toContain('Nenhum pet cadastrado ainda');
   });
 
-  it('renders a row per pet when there are results', async () => {
+  it('renders a card per pet when there are results', async () => {
     const pet: PetResponse = {
       id: '1',
       tutor_id: 't1',

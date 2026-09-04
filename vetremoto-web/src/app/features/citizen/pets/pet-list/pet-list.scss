@@ -1,19 +1,77 @@
-@use 'ds-table' as *;
-@include ds-table($min-width: 640px, $row-height: 60px);
-
-.pet-table__pet {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-  font-weight: var(--weight-medium);
-  color: var(--text-strong);
+.pet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--gap-default);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.pet-table__actions {
+.pet-card {
   display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.pet-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.pet-card__id {
+  flex: 1;
+  min-width: 0;
+}
+
+.pet-card__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-s-size);
+  line-height: var(--text-title-s-lh);
+  letter-spacing: var(--text-title-s-track);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pet-card__species {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+
+  .pet-card__breed {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.pet-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+
+  // "Desativar" (ícone) encostado na direita, separado das duas ações de texto.
+  app-ds-icon-button {
+    margin-left: auto;
+  }
 }
 
 mat-paginator {

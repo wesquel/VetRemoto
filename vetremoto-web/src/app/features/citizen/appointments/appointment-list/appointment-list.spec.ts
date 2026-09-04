@@ -43,7 +43,7 @@ describe('AppointmentList', () => {
     expect(fixture.nativeElement.textContent).toContain('Nenhum atendimento solicitado ainda');
   });
 
-  it('shows the pet name (not the raw id) for each appointment row', async () => {
+  it('shows the pet name (not the raw id) on each appointment card', async () => {
     const appointment: AppointmentResponse = {
       id: 'a1',
       pet_id: 'p1',

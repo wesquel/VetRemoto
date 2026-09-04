@@ -5,59 +5,62 @@
 @if (loading()) {
   <mat-progress-bar mode="indeterminate" />
 } @else if (pets().length === 0) {
-  <app-empty-state icon="pets" title="Nenhum pet cadastrado ainda" message="Cadastre o primeiro pet da sua família para começar a usar o VetRemoto.">
+  <app-empty-state
+    icon="pets"
+    title="Nenhum pet cadastrado ainda"
+    message="Cadastre o primeiro pet da sua família para começar a usar o VetRemoto."
+  >
     <app-ds-button emptyStateAction routerLink="/cidadao/pets/novo">Cadastrar pet</app-ds-button>
   </app-empty-state>
 } @else {
-  <div class="ds-table-wrap">
-  <table mat-table [dataSource]="pets()" matSort (matSortChange)="onSortChange($event)" class="ds-table">
-    <ng-container matColumnDef="pet">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header="name">Pet</th>
-      <td mat-cell *matCellDef="let pet">
-        <div class="pet-table__pet">
-          <app-pet-avatar [photoUrl]="pet.photo_url" />
-          <span>{{ pet.name }}</span>
+  <ul class="pet-grid">
+    @for (pet of pets(); track pet.id) {
+      <li class="pet-card">
+        <div class="pet-card__head">
+          <app-pet-avatar [photoUrl]="pet.photo_url" size="m" />
+          <div class="pet-card__id">
+            <h2 class="pet-card__name">{{ pet.name }}</h2>
+            <p class="pet-card__species">
+              <span>{{ pet.species | petSpecies }}</span>
+              @if (pet.breed; as breed) {
+                <span class="pet-card__dot" aria-hidden="true">·</span>
+                <span class="pet-card__breed">{{ breed }}</span>
+              }
+            </p>
+          </div>
+          <app-status-badge domain="pet" [value]="pet.status" />
         </div>
-      </td>
-    </ng-container>
 
-    <ng-container matColumnDef="species">
-      <th mat-header-cell *matHeaderCellDef>Espécie</th>
-      <td mat-cell *matCellDef="let pet">
-        {{ pet.species | petSpecies }}
-        @if (pet.breed) {
-          ({{ pet.breed }})
-        }
-      </td>
-    </ng-container>
-
-    <ng-container matColumnDef="status">
-      <th mat-header-cell *matHeaderCellDef mat-sort-header="status">Status</th>
-      <td mat-cell *matCellDef="let pet">
-        <app-status-badge domain="pet" [value]="pet.status" />
-      </td>
-    </ng-container>
-
-    <ng-container matColumnDef="actions">
-      <th mat-header-cell *matHeaderCellDef class="ds-table__col--narrow"><span class="sr-only">Ações</span></th>
-      <td mat-cell *matCellDef="let pet" class="pet-table__actions ds-table__col--narrow">
-        <app-ds-icon-button
-          icon="clock-counter-clockwise"
-          label="Ver prontuário"
-          size="s"
-          [routerLink]="['/cidadao/pets', pet.id, 'prontuario']"
-        />
-        <app-ds-icon-button icon="pencil-simple" label="Editar pet" size="s" [routerLink]="['/cidadao/pets', pet.id, 'editar']" />
-        @if (pet.status === 'active') {
-          <app-ds-icon-button icon="prohibit" label="Desativar pet" size="s" tone="danger" (click)="deactivate(pet)" />
-        }
-      </td>
-    </ng-container>
-
-    <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-  </table>
-  </div>
+        <div class="pet-card__actions">
+          <app-ds-button
+            variant="secondary"
+            size="s"
+            iconLeft="clock-counter-clockwise"
+            [routerLink]="['/cidadao/pets', pet.id, 'prontuario']"
+          >
+            Prontuário
+          </app-ds-button>
+          <app-ds-button
+            variant="ghost"
+            size="s"
+            iconLeft="pencil-simple"
+            [routerLink]="['/cidadao/pets', pet.id, 'editar']"
+          >
+            Editar
+          </app-ds-button>
+          @if (pet.status === 'active') {
+            <app-ds-icon-button
+              icon="prohibit"
+              [label]="'Desativar ' + pet.name"
+              size="s"
+              tone="danger"
+              (click)="deactivate(pet)"
+            />
+          }
+        </div>
+      </li>
+    }
+  </ul>
 
   <mat-paginator
     [length]="totalElements()"

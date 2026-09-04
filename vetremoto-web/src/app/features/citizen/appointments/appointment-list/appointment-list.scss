@@ -1,15 +1,91 @@
-@use 'ds-table' as *;
-@include ds-table($min-width: 720px);
-
-.ds-table__row--clickable {
-  cursor: pointer;
+.appt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--gap-default);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.appointment-table__reason {
-  max-width: 280px;
+.appt-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  text-decoration: none;
+  transition: var(--transition-control);
+
+  &:hover {
+    background: var(--surface-sunken);
+    border-color: var(--border-default);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+.appt-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.appt-card__pet {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-s-size);
+  line-height: var(--text-title-s-lh);
+  letter-spacing: var(--text-title-s-track);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.appt-card__chevron {
+  flex: none;
+  font-size: 16px;
+  color: var(--text-faint);
+}
+
+.appt-card__reason {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  line-height: var(--text-body-s-lh);
+  color: var(--text-body);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.appt-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.appt-card__date {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--text-faint);
 }
 
 mat-paginator {
