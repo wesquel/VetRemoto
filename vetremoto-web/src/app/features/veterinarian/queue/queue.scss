@@ -11,11 +11,83 @@
   }
 }
 
+.queue-hint {
+  margin: 0 0 var(--space-5);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-muted);
+}
+
 .queue-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: var(--gap-default);
   margin-bottom: var(--space-6);
+}
+
+// Fila de demanda: lista ordinal (FIFO), só leitura.
+.queue-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.queue-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-5);
+  padding: var(--card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.queue-row__pos {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: var(--text-title-s-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.queue-row__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.queue-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.queue-row__pet {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title-s-size);
+  font-weight: var(--weight-semibold);
+  color: var(--text-strong);
+}
+
+.queue-row__reason {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-s-size);
+  color: var(--text-body);
+}
+
+.queue-row__date {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: var(--text-faint);
 }
 
 .queue-card {

@@ -22,18 +22,23 @@
   }
 }
 
-// Card de dados do atendimento no topo (só um punhado de linhas dl — capado
-// numa largura de leitura, full width ficaria vazio). Abaixo dele, enquanto a
-// consulta está `in_progress`, vídeo e chat lado a lado pra o cidadão
-// acompanhar os dois no computador. Abaixo de 960px empilha (vídeo em cima).
+// Card de dados do atendimento no topo — ocupa toda a largura do conteúdo,
+// alinhado com a grade de vídeo/chat abaixo. Enquanto a consulta está
+// `in_progress`, vídeo e chat ficam lado a lado pra o cidadão acompanhar os
+// dois no computador; abaixo de 960px empilha (vídeo em cima).
 .appointment-detail-card {
-  max-width: 720px;
   margin-top: var(--space-6);
   padding: var(--card-pad-l);
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+}
+
+// Botão "Cancelar solicitação" — encostado na direita do card.
+.appointment-detail__actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .appointment-detail-comms {
@@ -143,4 +148,10 @@
 app-upload-panel {
   display: block;
   margin-top: var(--space-5);
+}
+
+// Herói da fila (aguardando / "é a sua vez") — acima do card de dados.
+.appointment-detail__queue {
+  display: block;
+  margin-top: var(--space-6);
 }

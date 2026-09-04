@@ -1,7 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { debounceTime } from 'rxjs';
+import { debounceTime, Subscription, switchMap, timer } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatDialog } from '@angular/material/dialog';
@@ -57,7 +57,7 @@ import { ErrorResponse } from '../../../shared/models/api-response.model';
   styleUrl: './consultation.scss',
   templateUrl: './consultation.html',
 })
-export class ConsultationPage {
+export class ConsultationPage implements OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -86,6 +86,21 @@ export class ConsultationPage {
   protected readonly downloadingId = signal<string | null>(null);
   protected readonly blockedMessage = signal<string | null>(null);
   protected readonly prontuarioOpen = signal(true);
+
+  /** Enquanto o cidadão foi chamado mas ainda não entrou. */
+  protected readonly awaitingCitizen = computed(() => this.appointment()?.status === 'awaiting_citizen');
+  private readonly acceptDeadline = signal<string | null>(null);
+  private readonly now = signal(Date.now());
+  private readonly ticker = setInterval(() => this.now.set(Date.now()), 1000);
+  protected readonly acceptCountdown = computed(() => {
+    const deadline = this.acceptDeadline();
+    if (!deadline) {
+      return null;
+    }
+    const secs = Math.max(0, Math.round((Date.parse(deadline) - this.now()) / 1000));
+    return `${Math.floor(secs / 60)}:${(secs % 60).toString().padStart(2, '0')}`;
+  });
+  private awaitPollSubscription: Subscription | null = null;
 
   protected readonly recordForm = this.fb.nonNullable.group({
     queixa: [''],
@@ -117,29 +132,76 @@ export class ConsultationPage {
           .listAttachments(this.appointmentId)
           .subscribe({ next: (attachments) => this.attachments.set(attachments) });
         this.loading.set(false);
-
-        if (appointment.status === 'in_progress') {
-          this.consultationService.getByAppointment(this.appointmentId).subscribe({
-            next: (consultation) => {
-              this.consultationId.set(consultation.id);
-              this.medicalRecordService.getByConsultation(consultation.id).subscribe({
-                next: (record) => this.applyRecoveredRecord(record),
-                error: () => {
-                  this.blockedMessage.set(
-                    'Este atendimento está em andamento, mas não foi possível recuperar o prontuário. Tente novamente ou complete o registro pelo Prontuário do pet.',
-                  );
-                },
-              });
-            },
-          });
-        } else if (appointment.status !== 'queued' && appointment.status !== 'scheduled') {
-          this.blockedMessage.set('Este atendimento não está mais disponível para edição.');
-        }
+        this.handleStatus(appointment);
       },
       error: () => this.loading.set(false),
     });
 
     this.recordForm.valueChanges.pipe(debounceTime(1200)).subscribe(() => this.autosave());
+  }
+
+  ngOnDestroy(): void {
+    clearInterval(this.ticker);
+    this.awaitPollSubscription?.unsubscribe();
+  }
+
+  /** Decide o modo da tela a partir do status do atendimento. */
+  private handleStatus(appointment: AppointmentResponse): void {
+    if (appointment.status === 'in_progress') {
+      this.recoverInProgress();
+      return;
+    }
+    if (appointment.status === 'awaiting_citizen') {
+      this.startAwaitingPoll();
+      return;
+    }
+    if (appointment.status !== 'queued' && appointment.status !== 'scheduled') {
+      this.blockedMessage.set(
+        appointment.status === 'no_show'
+          ? 'O cidadão não entrou a tempo. Volte à fila e chame o próximo.'
+          : 'Este atendimento não está mais disponível para edição.',
+      );
+    }
+  }
+
+  private recoverInProgress(): void {
+    this.consultationService.getByAppointment(this.appointmentId).subscribe({
+      next: (consultation) => {
+        this.consultationId.set(consultation.id);
+        this.medicalRecordService.getByConsultation(consultation.id).subscribe({
+          next: (record) => this.applyRecoveredRecord(record),
+          error: () => {
+            this.blockedMessage.set(
+              'Este atendimento está em andamento, mas não foi possível recuperar o prontuário. Tente novamente ou complete o registro pelo Prontuário do pet.',
+            );
+          },
+        });
+      },
+    });
+  }
+
+  /**
+   * Cidadão chamado mas ainda não entrou: mostra o aviso + countdown e faz um
+   * poll leve até ele entrar (`in_progress` → segue o fluxo normal) ou o tempo
+   * estourar (`no_show` → bloqueia com aviso pra voltar à fila).
+   */
+  private startAwaitingPoll(): void {
+    this.appointmentService
+      .queueStatus(this.appointmentId)
+      .subscribe({ next: (queue) => this.acceptDeadline.set(queue.accept_deadline ?? null) });
+
+    this.awaitPollSubscription = timer(5000, 5000)
+      .pipe(switchMap(() => this.appointmentService.get(this.appointmentId)))
+      .subscribe({
+        next: (appointment) => {
+          if (appointment.status === 'awaiting_citizen') {
+            return;
+          }
+          this.awaitPollSubscription?.unsubscribe();
+          this.appointment.set(appointment);
+          this.handleStatus(appointment);
+        },
+      });
   }
 
   protected openFullHistory(): void {

@@ -16,6 +16,20 @@
       </app-alert>
     }
 
+    @if (isWaiting()) {
+      <app-queue-waiting-panel
+        class="appointment-detail__queue"
+        [status]="appt.status"
+        [position]="queueStatus()?.position ?? 0"
+        [peopleAhead]="queueStatus()?.people_ahead ?? 0"
+        [estimatedWaitMinutes]="queueStatus()?.estimated_wait_minutes"
+        [availableVets]="queueStatus()?.available_vets ?? 0"
+        [acceptDeadline]="queueStatus()?.accept_deadline"
+        [joining]="joining()"
+        (join)="onJoin()"
+      />
+    }
+
     <div class="appointment-detail-card">
       <div class="appointment-detail__header-row">
         <h2>{{ pet()?.name ?? 'Pet' }}</h2>
@@ -47,14 +61,16 @@
         <p class="appointment-detail__status-message">{{ message }}</p>
       }
 
-      @if (appt.status === 'queued') {
-        <app-ds-button variant="secondary" [loading]="cancelling()" [disabled]="cancelling()" (click)="cancel()">
-          @if (cancelling()) {
-            Cancelando...
-          } @else {
-            Cancelar solicitação
-          }
-        </app-ds-button>
+      @if (isWaiting()) {
+        <div class="appointment-detail__actions">
+          <app-ds-button variant="danger" [loading]="cancelling()" [disabled]="cancelling()" (click)="cancel()">
+            @if (cancelling()) {
+              Cancelando...
+            } @else {
+              Cancelar solicitação
+            }
+          </app-ds-button>
+        </div>
       }
     </div>
 

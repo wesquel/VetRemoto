@@ -1,0 +1,52 @@
+@if (isMyTurn()) {
+  <div class="queue-panel queue-panel--turn">
+    <i class="ph ph-bell-ringing queue-panel__icon" aria-hidden="true"></i>
+    <h2 class="queue-panel__title">É a sua vez!</h2>
+    <p class="queue-panel__lead">Um veterinário está disponível para atender você.</p>
+
+    <app-ds-button size="l" iconLeft="video-camera" [loading]="joining()" [disabled]="joining()" (click)="join.emit()">
+      @if (joining()) {
+        Entrando...
+      } @else {
+        Entrar no atendimento
+      }
+    </app-ds-button>
+
+    @if (countdownLabel(); as label) {
+      <p class="queue-panel__countdown">
+        Entre em <strong>{{ label }}</strong> — depois disso a vaga é liberada para o próximo.
+      </p>
+    }
+
+    <span class="sr-only" aria-live="assertive">É a sua vez. Entre no atendimento por vídeo.</span>
+  </div>
+} @else {
+  <div class="queue-panel">
+    <i class="ph ph-circle-notch queue-panel__spinner" aria-hidden="true"></i>
+    <h2 class="queue-panel__title">Aguardando atendimento</h2>
+
+    <p class="queue-panel__position">
+      Você está em <strong>{{ position() }}º</strong> lugar na fila.
+    </p>
+    <p class="queue-panel__ahead">{{ peopleAheadLabel() }}</p>
+
+    <dl class="queue-panel__meta">
+      @if (estimatedWaitMinutes() != null) {
+        <div class="queue-panel__meta-row">
+          <dt>Tempo estimado de espera</dt>
+          <dd>~{{ estimatedWaitMinutes() }} min</dd>
+        </div>
+      }
+      <div class="queue-panel__meta-row">
+        <dt>Veterinários</dt>
+        <dd>{{ vetsLabel() }}</dd>
+      </div>
+    </dl>
+
+    <p class="queue-panel__reassure">Assim que chegar a sua vez, avisaremos você por aqui.</p>
+
+    <span class="sr-only" aria-live="polite">
+      {{ position() }}º lugar na fila. {{ peopleAheadLabel() }}
+    </span>
+  </div>
+}

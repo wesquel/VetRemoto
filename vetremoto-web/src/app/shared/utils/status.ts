@@ -28,6 +28,7 @@ const LABELS: Record<StatusDomain, Record<string, string>> = {
   },
   appointment: {
     queued: 'Na fila',
+    awaiting_citizen: 'É a sua vez',
     scheduled: 'Agendado',
     in_progress: 'Em atendimento',
     completed: 'Concluído',
@@ -86,6 +87,7 @@ const TONES: Record<StatusDomain, Record<string, BadgeTone>> = {
   },
   appointment: {
     queued: 'pending',
+    awaiting_citizen: 'live',
     scheduled: 'confirmed',
     in_progress: 'live',
     completed: 'neutral',

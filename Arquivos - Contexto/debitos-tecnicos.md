@@ -51,6 +51,63 @@ verdade. Avisar se quiserem que eu prepare isso.
 
 ## Resolvidos
 
+### Fila de atendimento FIFO com posição/ETA em tempo real + estado "é a sua vez"
+
+**Entregue em:** 2026-09-04. Antes "a fila" era só `appointments WHERE status='queued'
+AND vet_id IS NULL`: o cidadão não sabia a posição, não havia previsão de espera, e o
+vet pegava qualquer card via "Assumir" (sem FIFO garantido). Faltava o momento
+"chamaram você" com prazo pra entrar.
+
+**Decisões (com o usuário):** polling ~5s (padrão do app, sem SSE/WebSocket);
+timeout de 60s sem entrar → `no_show`; ETA = média das últimas ~10 consultas
+concluídas do tenant × pessoas à frente (oculta com <3 amostras); "Chamar próximo"
+FIFO estrito só pra `on_demand` (agendados mantêm "Assumir").
+
+**Backend:**
+- Novo status `awaiting_citizen` (entre `queued` e `in_progress`) + coluna
+  `appointments.called_at` + índice parcial. Migration **V22**, que também troca a
+  policy RLS de `appointments` pela **dupla** (tenant OU escopo global), como a V21 fez
+  com `consultations` — necessário pro sweeper `@Scheduled`.
+- `AppointmentStatusTransition`: `queued → awaiting_citizen → (in_progress | no_show |
+  cancelled)`. `BLOCKING_STATUSES` (1 ativo por tutor) passou a incluir `awaiting_citizen`.
+- Endpoints (`AppointmentController`): `POST /appointments/queue/call-next` (vet, pega a
+  cabeça da FIFO com `FOR UPDATE SKIP LOCKED`, seta `awaiting_citizen`+`called_at`+`vet_id`,
+  publica `AppointmentCalledEvent`); `POST /appointments/{id}/join` (citizen dono, só em
+  `awaiting_citizen` → `in_progress` + cria a sala Chime via `ConsultationService.ensureRoom`,
+  extraído do `start()`); `GET /appointments/{id}/queue-status` (`position`, `people_ahead`,
+  `estimated_wait_minutes` nullable, `available_vets` por `availability_status='available'`,
+  `accept_deadline`).
+- `QueueCallTimeoutSweeper` (`@Scheduled` 15s, `runAsGlobalSystem`) → `AppointmentService.expireCall`
+  transiciona `awaiting_citizen`→`no_show` e publica `AppointmentCallExpiredEvent`. A sala só
+  nasce no `/join`, então timeout não deixa sala órfã.
+- `NotificationDispatcher`: `appointment_called` / `appointment_call_expired` (in-app, ao tutor).
+- Config `vetremoto.queue.call-timeout-seconds: 60` (+ cadência do sweeper) em `application.yml`.
+
+**Frontend:**
+- Novo `app-queue-waiting-panel` (`shared/components/`): modo "Aguardando atendimento"
+  (posição, pessoas à frente, ETA, vets disponíveis, spinner) e modo "É a sua vez!"
+  (botão **Entrar no atendimento** + countdown regressivo). `AppointmentStatus` +
+  `status.ts` ganharam `awaiting_citizen` ("É a sua vez" / tom `live`).
+- `AppointmentDetail`: poll de `queue-status` a 5s enquanto `queued`/`awaiting_citizen`,
+  renderiza o painel acima do card de dados; `joinCall` no botão; cancelar liberado nos
+  dois estados de espera.
+- Vet `Queue`: passou a ter polling (5s); seção "Aguardando atendimento (N)" virou lista
+  ordinal FIFO só-leitura; botão **"Chamar próximo"** no header (desabilitado com fila
+  vazia ou vet já com atendimento em aberto); "Assumir" só sobra nos agendados.
+- Vet `ConsultationPage`: trata `awaiting_citizen` (aviso "Aguardando o cidadão entrar…"
+  + countdown, poll leve até `in_progress`/`no_show`), não bloqueia mais a tela.
+
+**Verificado:** `mvn test` 140/140 (+`AppointmentStatusTransitionTest`,
+`AppointmentQueueCallTest`, `QueueCallTimeoutSweeperTest`). `ng build` limpo; `ng test`
+225/225 (+`queue-waiting-panel.spec` e specs de `queue`/`appointment-detail` estendidos;
+o flake `audit-log-list` foi corrigido à parte — stub de `TenantService`). O card do
+`AppointmentDetail` passou a ocupar a largura toda e o "Cancelar solicitação" virou
+vermelho encostado à direita, no mesmo passe. **Não testado ao vivo** (2 navegadores).
+
+> Nota: a suíte `ng test` desta máquina é instável sob carga — checks de axe-core e testes
+> de `MatDialog` (`::ng-deep`) falham de forma não-determinística, variando a cada run.
+> Os specs desta entrega passam consistentemente.
+
 ### Upload de arquivo dava 500 em produção — storage local (disco) rodando no ECS
 
 **Encontrado em:** 2026-09-03, ao anexar documento num atendimento em prod:

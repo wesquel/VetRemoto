@@ -2,6 +2,7 @@ export type TriageClassification = 'routine' | 'attention' | 'emergency_redirect
 export type AppointmentType = 'on_demand' | 'scheduled';
 export type AppointmentStatus =
   | 'queued'
+  | 'awaiting_citizen'
   | 'scheduled'
   | 'in_progress'
   | 'completed'
@@ -42,6 +43,24 @@ export interface AppointmentResponse {
 export interface UpdateAppointmentStatusRequest {
   status: AppointmentStatus;
   cancellation_reason?: string;
+}
+
+/**
+ * GET /api/v1/appointments/{id}/queue-status — situação do cidadão na fila,
+ * polida pela tela de espera enquanto o status é `queued`/`awaiting_citizen`.
+ */
+export interface QueueStatusResponse {
+  status: AppointmentStatus;
+  /** Posição na fila (pessoas à frente + 1); 0 quando não está em fila. */
+  position: number;
+  people_ahead: number;
+  /** `null`/ausente quando não há amostras suficientes pra estimar. */
+  estimated_wait_minutes?: number;
+  available_vets: number;
+  /** Só em `awaiting_citizen`: quando o veterinário chamou. */
+  called_at?: string;
+  /** Só em `awaiting_citizen`: até quando o cidadão pode entrar. */
+  accept_deadline?: string;
 }
 
 /** GET/POST /api/v1/appointments/{id}/attachments — documento/imagem anexado pelo tutor. */

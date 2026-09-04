@@ -12,6 +12,7 @@ import { Alert } from '../../../../shared/ui/alert/alert';
 import { StatusLabelPipe } from '../../../../shared/pipes/status-label.pipe';
 import { DateBrPipe } from '../../../../shared/pipes/date-br.pipe';
 import { UploadPanel } from '../../../../shared/components/upload-panel/upload-panel';
+import { QueueWaitingPanel } from '../../../../shared/components/queue-waiting-panel/queue-waiting-panel';
 import { ConsultationChat } from '../../../../shared/components/consultation-chat/consultation-chat';
 import { ConsultationVideo } from '../../../../shared/components/consultation-video/consultation-video';
 import { AppointmentService } from '../appointment.service';
@@ -21,11 +22,13 @@ import {
   AppointmentResponse,
   AppointmentStatus,
   AttachmentResponse,
+  QueueStatusResponse,
 } from '../../../../shared/models/appointment.model';
 import { PetResponse } from '../../../../shared/models/pet.model';
 
-const POLL_INTERVAL_MS = 8000;
+const POLL_INTERVAL_MS = 5000;
 const TERMINAL_STATUSES: AppointmentStatus[] = ['completed', 'cancelled', 'no_show'];
+const WAITING_STATUSES: AppointmentStatus[] = ['queued', 'awaiting_citizen'];
 
 const MIME_LABELS: Record<string, string> = {
   'application/pdf': 'Documento PDF',
@@ -34,8 +37,6 @@ const MIME_LABELS: Record<string, string> = {
 };
 
 const STATUS_MESSAGES: Partial<Record<AppointmentStatus, string>> = {
-  queued:
-    'Você está na fila de atendimento. Assim que um veterinário disponível assumir seu caso, esta página é atualizada automaticamente.',
   scheduled: 'Seu atendimento está agendado.',
   in_progress: 'Sua consulta está em andamento com o veterinário.',
   completed: 'Atendimento concluído.',
@@ -61,6 +62,7 @@ const STATUS_MESSAGES: Partial<Record<AppointmentStatus, string>> = {
     StatusLabelPipe,
     DateBrPipe,
     UploadPanel,
+    QueueWaitingPanel,
     ConsultationChat,
     ConsultationVideo,
   ],
@@ -80,11 +82,18 @@ export class AppointmentDetail implements OnDestroy {
   protected readonly pet = signal<PetResponse | null>(null);
   protected readonly attachments = signal<AttachmentResponse[]>([]);
   protected readonly consultationId = signal<string | null>(null);
+  protected readonly queueStatus = signal<QueueStatusResponse | null>(null);
   protected readonly loading = signal(true);
   protected readonly cancelling = signal(false);
+  protected readonly joining = signal(false);
   protected readonly notFound = signal(false);
   protected readonly uploadingAttachment = signal(false);
   protected readonly statusMessages = STATUS_MESSAGES;
+
+  protected readonly isWaiting = computed(() => {
+    const appointment = this.appointment();
+    return !!appointment && WAITING_STATUSES.includes(appointment.status);
+  });
 
   protected readonly attachmentRows = computed(() =>
     this.attachments().map((attachment) => ({
@@ -182,6 +191,29 @@ export class AppointmentDetail implements OnDestroy {
     });
   }
 
+  /** "Entrar no atendimento" — só habilitado quando já foi chamado (`awaiting_citizen`). */
+  protected onJoin(): void {
+    const appointment = this.appointment();
+    if (!appointment || this.joining()) {
+      return;
+    }
+    this.joining.set(true);
+    this.appointmentService.joinCall(appointment.id).subscribe({
+      next: (updated) => {
+        this.joining.set(false);
+        this.appointment.set(updated); // o próximo tick já resolve a consultation
+      },
+      error: () => {
+        this.joining.set(false);
+        this.snackBar.open(
+          'O tempo para entrar acabou. Você voltou para a fila — aguarde ser chamado novamente.',
+          'Fechar',
+          { duration: 6000 },
+        );
+      },
+    });
+  }
+
   private startPolling(id: string): void {
     this.pollSubscription = timer(0, POLL_INTERVAL_MS)
       .pipe(switchMap(() => this.appointmentService.get(id)))
@@ -195,6 +227,13 @@ export class AppointmentDetail implements OnDestroy {
             this.appointmentService
               .listAttachments(appointment.id)
               .subscribe({ next: (attachments) => this.attachments.set(attachments) });
+          }
+          if (WAITING_STATUSES.includes(appointment.status)) {
+            this.appointmentService
+              .queueStatus(appointment.id)
+              .subscribe({ next: (queue) => this.queueStatus.set(queue) });
+          } else {
+            this.queueStatus.set(null);
           }
           if (appointment.status === 'in_progress' && !this.consultationId()) {
             this.consultationService

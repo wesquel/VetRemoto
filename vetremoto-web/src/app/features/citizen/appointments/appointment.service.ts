@@ -9,6 +9,7 @@ import {
   AttachmentResponse,
   CreateAppointmentRequest,
   PatientSummary,
+  QueueStatusResponse,
 } from '../../../shared/models/appointment.model';
 
 /**
@@ -52,6 +53,27 @@ export class AppointmentService {
   assign(id: string): Observable<AppointmentResponse> {
     return this.http
       .post<ApiResponse<AppointmentResponse>>(`${this.baseUrl}/${id}/assign`, {})
+      .pipe(map((res) => res.data));
+  }
+
+  /** `POST /appointments/queue/call-next` — só `veterinarian`. Chama o próximo da fila (FIFO on-demand). */
+  callNext(): Observable<AppointmentResponse> {
+    return this.http
+      .post<ApiResponse<AppointmentResponse>>(`${this.baseUrl}/queue/call-next`, {})
+      .pipe(map((res) => res.data));
+  }
+
+  /** `POST /appointments/{id}/join` — só `citizen` dono, e só depois de chamado (`awaiting_citizen`). */
+  joinCall(id: string): Observable<AppointmentResponse> {
+    return this.http
+      .post<ApiResponse<AppointmentResponse>>(`${this.baseUrl}/${id}/join`, {})
+      .pipe(map((res) => res.data));
+  }
+
+  /** `GET /appointments/{id}/queue-status` — posição, pessoas à frente, ETA, vets disponíveis. */
+  queueStatus(id: string): Observable<QueueStatusResponse> {
+    return this.http
+      .get<ApiResponse<QueueStatusResponse>>(`${this.baseUrl}/${id}/queue-status`)
       .pipe(map((res) => res.data));
   }
 

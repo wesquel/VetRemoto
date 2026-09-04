@@ -7,6 +7,15 @@
     <app-alert tone="info">{{ message }}</app-alert>
   }
 
+  @if (awaitingCitizen()) {
+    <app-alert tone="info">
+      Aguardando <strong>{{ pet()?.name ?? 'o cidadão' }}</strong> entrar na chamada…
+      @if (acceptCountdown(); as label) {
+        <span> (tempo restante: {{ label }})</span>
+      }
+    </app-alert>
+  }
+
   <div class="consultation-grid">
     <aside class="consultation-aside">
       @if (consultationId(); as cId) {

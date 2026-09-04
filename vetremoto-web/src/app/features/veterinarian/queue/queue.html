@@ -1,23 +1,55 @@
-<app-page-header title="Fila de Atendimento" />
+<app-page-header title="Fila de Atendimento">
+  <app-ds-button
+    pageHeaderActions
+    iconLeft="phone-call"
+    [loading]="callingNext()"
+    [disabled]="!canCallNext()"
+    (click)="callNext()"
+  >
+    Chamar próximo
+  </app-ds-button>
+</app-page-header>
 
 <span class="sr-only" aria-live="polite" aria-atomic="true">{{ announcement() }}</span>
 
 @if (loading()) {
   <mat-progress-bar mode="indeterminate" />
 } @else {
-  <h2 class="queue-section-title">Aguardando veterinário</h2>
-  @if (waiting().length === 0) {
-    <app-empty-state icon="check_circle" title="Ninguém na fila agora" />
+  <h2 class="queue-section-title">Aguardando atendimento ({{ demandQueue().length }})</h2>
+  @if (hasActiveCall()) {
+    <p class="queue-hint">Conclua o atendimento em aberto para chamar o próximo da fila.</p>
+  }
+  @if (demandQueue().length === 0) {
+    <app-empty-state icon="check_circle" title="Ninguém na fila de demanda agora" />
   } @else {
+    <ol class="queue-list">
+      @for (appointment of demandQueue(); track appointment.id; let i = $index) {
+        <li class="queue-row">
+          <span class="queue-row__pos">{{ i + 1 }}º</span>
+          <div class="queue-row__body">
+            <div class="queue-row__head">
+              <span class="queue-row__pet">{{ petName(appointment.pet_id) }}</span>
+              <app-status-badge domain="triage" [value]="appointment.triage_classification" />
+            </div>
+            <p class="queue-row__reason">{{ appointment.reason_text }}</p>
+            <p class="queue-row__date">Na fila desde {{ appointment.created_at | dateBr: true }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+
+  @if (scheduledWaiting().length > 0) {
+    <h2 class="queue-section-title">Agendados aguardando</h2>
     <div class="queue-grid">
-      @for (appointment of waiting(); track appointment.id) {
+      @for (appointment of scheduledWaiting(); track appointment.id) {
         <div class="queue-card">
           <div class="queue-card__header">
             <h3 class="queue-card__pet">{{ petName(appointment.pet_id) }}</h3>
             <app-status-badge domain="triage" [value]="appointment.triage_classification" />
           </div>
           <p class="queue-card__reason">{{ appointment.reason_text }}</p>
-          <p class="queue-card__date">{{ appointment.created_at | dateBr: true }}</p>
+          <p class="queue-card__date">{{ appointment.scheduled_at | dateBr: true }}</p>
           <app-ds-button
             size="s"
             [fullWidth]="true"
@@ -48,7 +80,11 @@
             <app-status-badge domain="appointment" [value]="appointment.status" />
           </div>
           <p class="queue-card__reason">{{ appointment.reason_text }}</p>
-          @if (appointment.status === 'queued' || appointment.status === 'scheduled') {
+          @if (appointment.status === 'awaiting_citizen') {
+            <app-ds-button size="s" [fullWidth]="true" (click)="openConsultation(appointment)">
+              Aguardando o cidadão
+            </app-ds-button>
+          } @else if (appointment.status === 'queued' || appointment.status === 'scheduled') {
             <app-ds-button size="s" variant="secondary" [fullWidth]="true" (click)="openConsultation(appointment)">
               Iniciar atendimento
             </app-ds-button>
