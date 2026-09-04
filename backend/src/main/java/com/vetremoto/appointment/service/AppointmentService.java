@@ -59,6 +59,10 @@ public class AppointmentService {
     private static final List<AppointmentStatus> BLOCKING_STATUSES = List.of(
             AppointmentStatus.queued, AppointmentStatus.awaiting_citizen, AppointmentStatus.in_progress);
 
+    /** Estados visiveis na fila do vet (sem vet_id) — permite visualizar dados do pet antes de assumir. */
+    private static final List<AppointmentStatus> QUEUE_VISIBLE_STATUSES = List.of(
+            AppointmentStatus.queued, AppointmentStatus.awaiting_citizen);
+
     private static final int ETA_SAMPLE_SIZE = 10;
     private static final int ETA_MIN_SAMPLES = 3;
 
@@ -309,6 +313,19 @@ public class AppointmentService {
     /** Usado pelo modulo de Pets para liberar a visualizacao de um pet ao vet atribuido. */
     public boolean vetHasAppointmentForPet(UUID vetId, UUID petId) {
         return appointmentRepository.existsByPetIdAndVetId(petId, vetId);
+    }
+
+    /**
+     * Verifica se o pet possui algum appointment na fila (queued/awaiting_citizen)
+     * sem vet_id atribuido. Usado pelo modulo de Pets para permitir que veterinarios
+     * do mesmo tenant vejam os dados do pet na tela de fila antes de assumir.
+     *
+     * <p>Seguranca: o RLS do PostgreSQL garante que so appointments do mesmo tenant
+     * do vet sao visiveis — nao ha risco de cross-tenant.</p>
+     */
+    public boolean petHasQueuedAppointment(UUID petId) {
+        return appointmentRepository.existsByPetIdAndVetIdIsNullAndStatusIn(
+                petId, QUEUE_VISIBLE_STATUSES);
     }
 
     public Veterinarian currentVeterinarian() {

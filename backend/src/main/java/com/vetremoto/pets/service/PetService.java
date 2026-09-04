@@ -101,14 +101,26 @@ public class PetService {
         return pet;
     }
 
-    /** Detalhe de pet: tutor dono OU veterinario com atendimento vinculado a este pet. */
+    /**
+     * Detalhe de pet: tutor dono OU veterinario com atendimento vinculado a este pet
+     * OU veterinario do mesmo tenant visualizando um pet na fila (queued/scheduled sem vet_id).
+     *
+     * <p>O vet precisa ver o nome/dados do pet na fila de atendimento antes de assumir
+     * ou chamar o proximo — sem esta permissao, qualquer pet recem-solicitado por um
+     * cidadao retornaria 403 no GET /pets/{id} para o veterinario.</p>
+     */
     @Transactional(readOnly = true)
     public Pet getPetForCurrentActor(UUID petId) {
         Pet pet = getPetOrThrow(petId);
 
         if (SecurityUtils.hasRole("veterinarian")) {
             Veterinarian vet = appointmentService.currentVeterinarian();
+            // Vet ja tem atendimento vinculado (atribuido, em andamento, concluido, etc.)
             if (appointmentService.vetHasAppointmentForPet(vet.getId(), petId)) {
+                return pet;
+            }
+            // Pet esta na fila visivel ao vet (queued/awaiting sem vet_id, mesmo tenant)
+            if (appointmentService.petHasQueuedAppointment(petId)) {
                 return pet;
             }
             throw new ForbiddenException("Nenhum atendimento vincula este veterinario a este pet.");

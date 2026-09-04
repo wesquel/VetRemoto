@@ -29,6 +29,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     boolean existsByPetIdAndVetId(UUID petId, UUID vetId);
 
+    /** Pet na fila sem vet atribuido — permite ao vet visualizar dados do pet antes de assumir. */
+    boolean existsByPetIdAndVetIdIsNullAndStatusIn(UUID petId, List<AppointmentStatus> statuses);
+
     /** Um veterinario nao pode chamar o proximo enquanto ainda tem um atendimento em aberto. */
     boolean existsByVetIdAndStatusIn(UUID vetId, List<AppointmentStatus> statuses);
 
