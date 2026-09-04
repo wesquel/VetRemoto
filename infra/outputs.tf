@@ -23,6 +23,11 @@ output "frontend_bucket_name" {
   value       = aws_s3_bucket.frontend.bucket
 }
 
+output "uploads_bucket_name" {
+  description = "Bucket S3 dos uploads da aplicação (anexos, fotos, PDFs) — injetado no backend como VETREMOTO_UPLOADS_BUCKET."
+  value       = aws_s3_bucket.uploads.bucket
+}
+
 output "cloudfront_distribution_id" {
   description = "ID da distribuição CloudFront — necessário pra invalidar o cache após cada deploy do frontend."
   value       = aws_cloudfront_distribution.frontend.id

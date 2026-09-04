@@ -70,6 +70,9 @@ resource "aws_ecs_task_definition" "backend" {
         # com `users` vazia — inofensivo em re-deploys). Virar false quando
         # houver dado real. Ver variables.tf / ProdBootstrapSeeder.
         { name = "VETREMOTO_BOOTSTRAP_ENABLED", value = tostring(var.bootstrap_seed) },
+        # Bucket dos uploads (S3FileStorageService, só no perfil prod). Ver
+        # infra/s3-uploads.tf.
+        { name = "VETREMOTO_UPLOADS_BUCKET", value = aws_s3_bucket.uploads.id },
         { name = "DB_URL", value = "jdbc:postgresql://${aws_db_instance.main.address}:5432/${var.db_name}?sslmode=require" },
         { name = "DB_USERNAME", value = var.db_username },
         { name = "REDIS_HOST", value = aws_elasticache_cluster.main.cache_nodes[0].address },

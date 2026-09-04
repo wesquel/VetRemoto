@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,7 @@ import java.util.Locale;
  */
 @RestController
 @RequestMapping("/api/v1/files")
+@Profile("!prod")
 @RequiredArgsConstructor
 @Tag(name = "LocalFiles", description = "Serve arquivos do stub local de storage (dev/MVP) — substituído por S3 real na Fase 6")
 public class LocalFileController {

@@ -106,6 +106,13 @@ Depois do `destroy`, o custo para de contar.
 ./scripts/deploy-frontend.sh
 ```
 
+> **Ordem importa ao introduzir o bucket de uploads (`s3-uploads.tf`):** rode
+> `terraform apply` **antes** do `deploy-backend.sh`. A nova imagem do backend
+> usa `S3FileStorageService`, que exige a env `VETREMOTO_UPLOADS_BUCKET`
+> (injetada pelo Terraform na task definition) — sem ela o container não sobe
+> (placeholder `${vetremoto.storage.s3.bucket}` não resolvido). `apply` também
+> cria o bucket e a permissão `s3:PutObject/GetObject` na task role.
+
 ## O que existe (e o que não existe ainda)
 
 | Arquivo | Provisiona |
@@ -114,7 +121,8 @@ Depois do `destroy`, o custo para de contar.
 | `ecr.tf` | Repositório de imagem do backend |
 | `rds.tf` | Postgres `db.t4g.micro` (default reduzido pro free tier; roadmap 6.3 = `db.t4g.medium`), sem backup automático (`backup_retention_period = 0`), senha gerada automaticamente (`random_password`) e guardada só no Secrets Manager |
 | `redis.tf` | ElastiCache `cache.t4g.micro` (default reduzido pro free tier; roadmap 6.3 = `cache.t4g.small`), sem TLS — nó único não suporta encryption pra Redis |
-| `iam.tf` | Role de execução do ECS (agente — pull de imagem, logs, secrets) e role da task (o app em si — vazia hoje, ainda não chama nenhuma API da AWS) |
+| `iam.tf` | Role de execução do ECS (agente — pull de imagem, logs, secrets) e role da task (o app em si — Chime SDK Meetings, ECS Exec/SSM, e `s3:PutObject/GetObject` no bucket de uploads via `s3-uploads.tf`) |
+| `s3-uploads.tf` | Bucket S3 **privado** dos uploads da aplicação (anexos de atendimento, foto de pet, PDF de receita, anexo do chat) — SSE AES256, versionamento, block-public-access total. Em prod o backend grava aqui (`S3FileStorageService`) e serve por URL pré-assinada; em dev/MVP é disco local. Injetado no backend como `VETREMOTO_UPLOADS_BUCKET`. |
 | `alb.tf` | Load balancer público do backend, health check em `/actuator/health` |
 | `ecs.tf` | Cluster + task definition + serviço Fargate do backend |
 | `frontend.tf` | Bucket S3 (privado) + CloudFront com Origin Access Control — o bucket nunca é público, só o CloudFront lê. O CloudFront também faz proxy de `/api/*` pro ALB do backend (comportamento dedicado, cache desligado), então o SPA usa `/api/v1` relativo, tudo no mesmo domínio/HTTPS, sem CORS. Rotas do Angular Router caem no `index.html` via CloudFront Function (não mais via `custom_error_response`, que afetaria também respostas de erro da API). |
@@ -125,6 +133,5 @@ A role da task ECS (`iam.tf`) tem permissão pra chamar a API do **Chime SDK Mee
 **Fora de escopo de propósito** (nada disso está nos arquivos, adicionar quando fizer sentido):
 - **Deploy automático via CI** — os scripts em `scripts/` são pra rodar manualmente; wire-los no `.github/workflows/ci.yml` fica pra quando as credenciais da AWS existirem como secret do GitHub.
 - **Backend remoto do state do Terraform** (S3 + lock) — comentado em `versions.tf`; o state fica local (`infra/terraform.tfstate`, no `.gitignore`) até haver mais de uma pessoa aplicando isto.
-- **S3 pra upload de arquivo do app** (fotos de pet, PDF de receita) — é integração da aplicação em si (`FileStorageService` trocar de local pra S3), não infraestrutura de deploy.
 - **Auto-scaling do ECS** — `backend_desired_count` é fixo (padrão 1); o roadmap fala em "1-2 tasks" mas não há política de scaling automático ainda.
 - **WAF** — nenhuma proteção de aplicação web na frente do ALB/CloudFront ainda; considerar antes de expor a um público real (serviço governamental é alvo comum).

@@ -88,6 +88,14 @@ vetremoto:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS}
 
+  # Armazenamento de arquivos (anexos de atendimento, foto de pet, PDF de
+  # receita, anexo do chat). So o perfil prod usa S3 (S3FileStorageService);
+  # nos demais e disco local. Bucket criado pelo Terraform (infra/s3-uploads.tf)
+  # e injetado como env na task definition do ECS.
+  storage:
+    s3:
+      bucket: ${VETREMOTO_UPLOADS_BUCKET}
+
 # Swagger DESABILITADO em producao
 springdoc:
   api-docs:

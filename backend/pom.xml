@@ -221,6 +221,28 @@
             <artifactId>url-connection-client</artifactId>
         </dependency>
 
+        <!--
+            ARMAZENAMENTO DE ARQUIVOS: Amazon S3 (so no perfil prod;
+            ver S3FileStorageService / LocalFileStorageService). Mesmo motivo do
+            Chime pra excluir os clientes HTTP pesados — o uso e sincrono e de
+            baixo volume, roda no url-connection-client. O S3Presigner (URLs
+            pre-assinadas) ja vem neste mesmo artefato.
+        -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>apache-client</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
         <!-- TESTES -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -51,6 +51,43 @@ verdade. Avisar se quiserem que eu prepare isso.
 
 ## Resolvidos
 
+### Upload de arquivo dava 500 em produção — storage local (disco) rodando no ECS
+
+**Encontrado em:** 2026-09-03, ao anexar documento num atendimento em prod:
+`POST /appointments/{id}/attachments` → 500 "Erro interno. Contate o suporte."
+
+**Causa:** não existia implementação S3 do `FileStorageService` — só o
+`LocalFileStorageService` (MVP, grava em `data/uploads/…` em disco), e **sem
+`@Profile`**, então rodava no ECS. O container roda como usuário não-root
+(`USER vetremoto` no Dockerfile), mas só o `app.jar` recebe `chown` — o dir
+`/app` é do root. `Files.createDirectories("/app/data/uploads/…")` → *permission
+denied* → `UncheckedIOException` → handler genérico → 500. Afetava **todo**
+upload em prod (anexo de atendimento, foto de pet, PDF de receita, anexo do
+chat). Mesmo com permissão, o disco do Fargate é efêmero (perde tudo a cada
+deploy) e não é compartilhado entre tasks.
+
+**Correção (S3 real, "Fase 6" do roadmap):**
+- **Backend:** novo `S3FileStorageService` (`@Profile("prod")`) — `PutObject` num
+  bucket privado + `generateSignedUrl` via `S3Presigner` (GetObject pré-assinado,
+  TTL 15min). `AwsS3Config` (`@Profile("prod")`) cria `S3Client`
+  (`UrlConnectionHttpClient`, igual ao Chime) + `S3Presigner`.
+  `LocalFileStorageService`/`LocalFileController`/`LocalFileSigningService` viraram
+  `@Profile("!prod")`. Dep `software.amazon.awssdk:s3` (BOM 2.31.6, netty/apache
+  excluídos). Chave do objeto nunca inclui o nome do arquivo do cliente
+  (`<tenant>/<ownerType>/<ownerId>/<uuid><ext>`); Content-Type derivado da
+  extensão pra o S3 servir inline. Env nova `VETREMOTO_UPLOADS_BUCKET`
+  (obrigatória, sem default — se faltar o container não sobe).
+- **Infra:** `infra/s3-uploads.tf` — bucket `*-uploads-<account>` privado (block
+  public access total, SSE AES256, versionamento, `force_destroy`), policy
+  `s3:PutObject/GetObject` na **task role** (não na de execução), env var na task
+  definition (`ecs.tf`), output `uploads_bucket_name`.
+- **Deploy:** `terraform apply` **antes** do `deploy-backend.sh` (a nova imagem
+  precisa da env que o Terraform injeta). Documentado no `infra/README.md`.
+
+**Verificado:** `mvn test` 129/129 (+3 `S3FileStorageServiceTest`, cliente/presigner
+mockados); `terraform validate` OK. **Não testado ao vivo ainda** — depende do
+`apply` + redeploy na conta AWS.
+
 ### Área de anexo de documento se confundia com o fundo (sem moldura própria)
 
 **Reportado em:** 2026-09-03 — o anexo de documento era só um botão secundário

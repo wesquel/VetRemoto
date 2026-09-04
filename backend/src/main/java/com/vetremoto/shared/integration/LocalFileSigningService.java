@@ -1,5 +1,6 @@
 package com.vetremoto.shared.integration;
 
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
@@ -27,6 +28,7 @@ import java.util.HexFormat;
  * tem a mesma limitacao de expirar, so que por design, nao por reinicio).</p>
  */
 @Component
+@Profile("!prod")
 public class LocalFileSigningService {
 
     private static final String ALGORITHM = "HmacSHA256";
