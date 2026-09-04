@@ -22,6 +22,9 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
 
     boolean existsByPetIdAndStatusIn(UUID petId, List<AppointmentStatus> statuses);
 
+    /** Um cidadao so pode ter um atendimento ativo por vez, somando todos os pets dele. */
+    boolean existsByPetIdInAndStatusIn(List<UUID> petIds, List<AppointmentStatus> statuses);
+
     boolean existsByPetIdAndVetId(UUID petId, UUID vetId);
 
     /** Usado pelo gauge de metricas {@code vetremoto.appointments.queue.size} (roadmap 5.2). */

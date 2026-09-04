@@ -51,6 +51,28 @@ verdade. Avisar se quiserem que eu prepare isso.
 
 ## Resolvidos
 
+### Cidadão conseguia abrir vários atendimentos ao mesmo tempo (furava a fila)
+
+**Encontrado em:** 2026-09-03, reportado em uso — um cidadão solicitava um 2º
+(3º, …) atendimento mesmo com um já `queued`/`in_progress`. `AppointmentService`
+já tinha o conceito (`hasBlockingAppointment` / `BLOCKING_STATUSES =
+[queued, in_progress]`), mas só era consultado pra impedir **inativar um pet** —
+`createAppointment` não checava nada.
+
+**Correção:** `createAppointment` agora, depois da checagem de posse do pet,
+busca todos os `petIds` do tutor (`petRepository.findIdsByTutorId`) e recusa com
+`BusinessRuleException` (→ 422, mensagem "Você já possui um atendimento na fila
+ou em andamento…") se `appointmentRepository.existsByPetIdInAndStatusIn(petIds,
+BLOCKING_STATUSES)`. Regra é **por cidadão (tutor)**, somando todos os pets — não
+por pet. Novo método no repositório + `AppointmentQueueRuleTest` (2 casos:
+2ª solicitação pro mesmo pet e pra outro pet do mesmo tutor). `mvn test` 126/126.
+O front já exibe a mensagem do 422 no snackbar (`AppointmentRequest.showError`);
+não há pré-bloqueio do botão "Solicitar atendimento" (a lista é paginada, um
+ativo poderia estar fora da 1ª página) — fica como polimento futuro.
+**Concorrência:** dois POST simultâneos (duplo-clique) ainda podem passar os dois
+pela checagem; sem `tutor_id` desnormalizado em `appointments` não dá índice
+parcial único por tutor. Mitigar com advisory lock por tutor se virar problema.
+
 ### Cidadão sem pet caía em `/acesso-negado` ao abrir "Meus Atendimentos"
 
 **Encontrado em:** 2026-09-02, ao logar como o cidadão semeado (que não tinha

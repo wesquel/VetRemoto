@@ -70,6 +70,15 @@ public class AppointmentService {
             throw new ForbiddenException("Este pet nao pertence ao tutor autenticado.");
         }
 
+        // Um cidadao so pode ter UM atendimento ativo (na fila ou em andamento)
+        // por vez, somando todos os seus pets — sem isto da pra abrir varias
+        // solicitacoes de uma vez e ocupar a fila em duplicidade.
+        List<UUID> tutorPetIds = petRepository.findIdsByTutorId(tutor.getId());
+        if (appointmentRepository.existsByPetIdInAndStatusIn(tutorPetIds, BLOCKING_STATUSES)) {
+            throw new BusinessRuleException(
+                    "Voce ja possui um atendimento na fila ou em andamento. Conclua-o antes de solicitar outro.");
+        }
+
         Appointment appointment = new Appointment();
         appointment.setTenantId(TenantContext.getRequired());
         appointment.setPetId(pet.getId());
