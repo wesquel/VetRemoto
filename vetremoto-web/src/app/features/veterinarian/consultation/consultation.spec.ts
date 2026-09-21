@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { ConsultationPage } from './consultation';
 import { AppointmentService } from '../../citizen/appointments/appointment.service';
@@ -128,6 +129,44 @@ describe('ConsultationPage', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('não foi possível recuperar o prontuário');
+  });
+
+  it('creates the medical record (so prontuário/prescrição render) when an in-progress consultation has none yet', async () => {
+    const appointment: AppointmentResponse = {
+      id: 'a2',
+      pet_id: 'p1',
+      reason_text: 'Mancando',
+      triage_classification: 'attention',
+      appointment_type: 'on_demand',
+      status: 'in_progress',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    };
+    const record: MedicalRecordResponse = {
+      id: 'mr1',
+      tenant_id: 't1',
+      pet_id: 'p1',
+      consultation_id: 'c1',
+      vet_id: 'v1',
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    };
+    const create = vi.fn().mockReturnValue(of(record));
+    await setup(appointment, {
+      getByConsultation: () =>
+        throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' })),
+      create,
+      listPrescriptions: () => of([]),
+    });
+    const fixture: ComponentFixture<ConsultationPage> = TestBed.createComponent(ConsultationPage);
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    expect(create).toHaveBeenCalledWith({ consultation_id: 'c1' });
+    expect(fixture.componentInstance['medicalRecord']()).toEqual(record);
+    expect(fixture.nativeElement.textContent).toContain('Prescrição');
+    expect(fixture.nativeElement.textContent).not.toContain('não foi possível recuperar o prontuário');
   });
 
   it('accumulates prescription items locally and only calls the API once, on "emitir"', async () => {

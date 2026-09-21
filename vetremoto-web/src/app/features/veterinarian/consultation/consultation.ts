@@ -170,12 +170,43 @@ export class ConsultationPage implements OnDestroy {
         this.consultationId.set(consultation.id);
         this.medicalRecordService.getByConsultation(consultation.id).subscribe({
           next: (record) => this.applyRecoveredRecord(record),
-          error: () => {
+          error: (error: unknown) => {
+            if (error instanceof HttpErrorResponse && error.status === 404) {
+              // O atendimento entrou em andamento pela fila ("Chamar próximo" →
+              // cidadão "Entrar no atendimento"), sem ninguém passar pelo botão
+              // "Iniciar atendimento" que cria o prontuário. Cria agora — senão
+              // o prontuário e a prescrição nunca aparecem pro veterinário.
+              this.createRecordForRecoveredConsultation(consultation.id);
+              return;
+            }
             this.blockedMessage.set(
               'Este atendimento está em andamento, mas não foi possível recuperar o prontuário. Tente novamente ou complete o registro pelo Prontuário do pet.',
             );
           },
         });
+      },
+    });
+  }
+
+  /** Cria o prontuário de um atendimento já `in_progress` (fluxo de fila) que ainda não tem um. */
+  private createRecordForRecoveredConsultation(consultationId: string): void {
+    this.medicalRecordService.create({ consultation_id: consultationId }).subscribe({
+      next: (record) => this.medicalRecord.set(record),
+      error: (error: unknown) => {
+        if (error instanceof HttpErrorResponse && error.status === 409) {
+          // Corrida com outra aba/refresh: o prontuário já foi criado nesse meio-tempo.
+          this.medicalRecordService.getByConsultation(consultationId).subscribe({
+            next: (record) => this.applyRecoveredRecord(record),
+            error: () =>
+              this.blockedMessage.set(
+                'Este atendimento está em andamento, mas não foi possível recuperar o prontuário. Tente novamente ou complete o registro pelo Prontuário do pet.',
+              ),
+          });
+          return;
+        }
+        this.blockedMessage.set(
+          'Este atendimento está em andamento, mas não foi possível abrir o prontuário. Tente novamente ou complete o registro pelo Prontuário do pet.',
+        );
       },
     });
   }
