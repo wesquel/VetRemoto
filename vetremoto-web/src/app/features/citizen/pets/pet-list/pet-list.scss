@@ -1,6 +1,13 @@
+:host {
+  display: block;
+}
+
 .pet-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  // Mesmo padrão do `.queue-grid` do vet (comprovado): quantas colunas de
+  // 260px+ couberem, o resto do espaço dividido igualmente. O shell tem
+  // `overflow-x: hidden`, então nem precisa do `min(100%, …)` pra telas < 260px.
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: var(--gap-default);
   margin: 0;
   padding: 0;

@@ -49,10 +49,17 @@
   margin-top: var(--space-7);
 }
 
+// Cada pane (vídeo / chat) é um card próprio — sem o fundo distinto o chat se
+// confundia com o fundo da página.
 .appointment-detail-comms__pane {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  padding: var(--card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 
   app-consultation-video,
   app-consultation-chat {

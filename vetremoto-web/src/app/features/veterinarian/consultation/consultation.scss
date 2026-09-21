@@ -2,9 +2,15 @@
 // chat + histórico do paciente sempre à vista; coluna direita (área de
 // trabalho) rola normalmente com o prontuário colapsável, prescrição e ações.
 // Abaixo de 1120px vira 1 coluna e a esquerda deixa de ser sticky.
+:host {
+  display: block;
+}
+
 .consultation-grid {
   display: grid;
-  grid-template-columns: 460px minmax(0, 1fr);
+  // `minmax(0, 460px)` (não `460px` fixo) pra a coluna encolher em telas
+  // médias em vez de estourar a largura do conteúdo.
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
   gap: var(--space-8);
   align-items: start;
 }
@@ -29,10 +35,22 @@
   }
 }
 
+// Cada painel da coluna esquerda (Vídeo / Chat / Histórico) é um card próprio —
+// sem isto o fundo do chat e do histórico se confundia com o fundo da página.
 .consultation-panel {
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  // `flex-shrink: 0`: os painéis nunca encolhem abaixo do próprio conteúdo.
+  // Antes (`min-height: 0`) o painel do chat encolhia pra caber no `max-height`
+  // sticky da aside e a barra de digitar ficava por baixo do painel de
+  // "Histórico do paciente". Quando não couber tudo, quem rola é a aside
+  // (`overflow-y: auto`).
+  flex-shrink: 0;
+  padding: var(--card-pad);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 
   &--grow {
     flex: 1 0 auto;

@@ -1,5 +1,6 @@
 :host {
   display: block;
+  max-width: 100%;
 }
 
 .alert {
@@ -22,6 +23,7 @@
 
 .alert__content {
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .alert--warning {
